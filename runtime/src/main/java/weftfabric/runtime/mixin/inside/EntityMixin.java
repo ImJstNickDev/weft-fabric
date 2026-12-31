@@ -27,6 +27,12 @@ abstract class EntityMixin {
 	@Shadow
 	protected abstract AABB makeBoundingBox(Vec3 position);
 
+	@Shadow
+	public abstract int getRemainingFireTicks();
+
+	@Shadow
+	public abstract int getTicksFrozen();
+
 	/** Only used in verify mode. */
 	@Unique
 	private boolean weft$expectedToBeCalm;
@@ -38,17 +44,21 @@ abstract class EntityMixin {
 		if (!calm) {
 			original.call(steps, effects);
 		} else if (InsideBlocks.VERIFY != null) {
-			InsideBlocks.VERIFY.countComparison();
 			weft$expectedToBeCalm = true;
 			original.call(steps, effects);
 			weft$expectedToBeCalm = false;
+
+			// the game does this next anyway
+			int fire = getRemainingFireTicks(), ice = getTicksFrozen();
+			effects.applyAndClear((Entity) (Object) this);
+			InsideBlocks.VERIFY.compare(true, fire == getRemainingFireTicks() && ice == getTicksFrozen(), () -> this + " feels the blocks it is inside of");
 		}
 	}
 
 	/** Every block along the way. */
 	@ModifyExpressionValue(method = "method_67632", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"))
 	private BlockState weft$look(BlockState state) {
-		if (weft$expectedToBeCalm && InsideBlocks.reacts(state)) InsideBlocks.VERIFY.report(() -> this + " is inside of " + state);
+		if (weft$expectedToBeCalm && InsideBlocks.reacts(state, InsideBlocks.burns((Entity) (Object) this))) InsideBlocks.VERIFY.report(() -> this + " is inside of " + state);
 		return state;
 	}
 }

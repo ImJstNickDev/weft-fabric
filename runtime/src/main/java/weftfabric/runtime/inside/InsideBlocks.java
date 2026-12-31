@@ -23,11 +23,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -91,11 +92,22 @@ public final class InsideBlocks {
 		}
 	}
 
+	/** Whether some entity is affected by the inside of this block. */
 	public static boolean reacts(BlockState state) {
-		if (state.isAir()) return false;
+		return !state.isAir() && (REACTING_BLOCK.get(state.getBlock().getClass()) || !state.getFluidState().isEmpty());
+	}
 
-		Block block = state.getBlock();
-		return REACTING_BLOCK.get(block.getClass()) || !state.getFluidState().isEmpty();
+	/** Whether this entity is. Water only puts out a fire, so animals that live in it do not feel it. */
+	public static boolean reacts(BlockState state, boolean burns) {
+		return reacts(state) && (burns || !isWater(state.getFluidState()) || REACTING_BLOCK.get(state.getBlock().getClass()));
+	}
+
+	private static boolean isWater(FluidState fluid) {
+		return fluid.getType() == Fluids.WATER || fluid.getType() == Fluids.FLOWING_WATER;
+	}
+
+	public static boolean burns(Entity entity) {
+		return entity.getRemainingFireTicks() > 0;
 	}
 
 	/**
@@ -107,15 +119,17 @@ public final class InsideBlocks {
 		if (!(entity.level() instanceof ServerLevel level) || level.isDebug() || REACTING_ENTITY.get(entity.getClass())
 				|| level.getServer().debugSubscribers().hasAnySubscriberFor(DebugSubscriptions.ENTITY_BLOCK_INTERSECTIONS)) return false;
 
+		boolean burns = burns(entity);
+
 		for (int i = 0; i < steps.size(); i++) {
 			Step step = (Step) steps.get(i);
-			if (!isCalm(level, step, boxAt.apply(step.weft$to()))) return false;
+			if (!isCalm(level, step, boxAt.apply(step.weft$to()), burns)) return false;
 		}
 
 		return true;
 	}
 
-	private static boolean isCalm(ServerLevel level, Step step, AABB box) {
+	private static boolean isCalm(ServerLevel level, Step step, AABB box, boolean burns) {
 		double x = step.weft$from().x - step.weft$to().x, y = step.weft$from().y - step.weft$to().y, z = step.weft$from().z - step.weft$to().z;
 		// The game makes the box 1.0E-5 smaller on each side, and is up to 1.0E-5 off along the way. Both are left with some room.
 		double margin = x * x + y * y + z * z < 1.0E-12 ? -5.0E-6 : 1.0E-4;
@@ -138,7 +152,7 @@ public final class InsideBlocks {
 					int fromX = Math.max(minX, SectionPos.sectionToBlockCoord(chunkX)), toX = Math.min(maxX, SectionPos.sectionToBlockCoord(chunkX, 15));
 					int fromY = Math.max(minY, SectionPos.sectionToBlockCoord(sectionY)), toY = Math.min(maxY, SectionPos.sectionToBlockCoord(sectionY, 15));
 					int fromZ = Math.max(minZ, SectionPos.sectionToBlockCoord(chunkZ)), toZ = Math.min(maxZ, SectionPos.sectionToBlockCoord(chunkZ, 15));
-					if (!isCalm(section, fromX, toX, fromY, toY, fromZ, toZ)) return false;
+					if (!isCalm(section, fromX, toX, fromY, toY, fromZ, toZ, burns)) return false;
 				}
 			}
 		}
@@ -146,13 +160,13 @@ public final class InsideBlocks {
 		return true;
 	}
 
-	private static boolean isCalm(LevelChunkSection section, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+	private static boolean isCalm(LevelChunkSection section, int minX, int maxX, int minY, int maxY, int minZ, int maxZ, boolean burns) {
 		if ((maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1) > MOST_BLOCKS) return false;
 
 		for (int y = minY; y <= maxY; y++) {
 			for (int z = minZ; z <= maxZ; z++) {
 				for (int x = minX; x <= maxX; x++) {
-					if (reacts(section.getBlockState(x & 15, y & 15, z & 15))) return false;
+					if (reacts(section.getBlockState(x & 15, y & 15, z & 15), burns)) return false;
 				}
 			}
 		}

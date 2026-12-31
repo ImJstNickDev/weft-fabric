@@ -64,6 +64,8 @@
     "partsave.ListWrapperMixin",
     "partsave.NbtPredicateMixin",
     "partsave.TagValueOutputMixin",
-    "partsave.TypedListWrapperMixin"
+    "partsave.TypedListWrapperMixin",
+    "standing.EntityMixin",
+    "biomes.BiomeManagerMixin"
   ]
 }

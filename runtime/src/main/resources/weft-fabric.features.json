@@ -7,7 +7,8 @@
       "mixins": [
         "progress.AdvancementProgressMixin",
         "progress.CriterionProgressMixin"
-      ]
+      ],
+      "skips": "weftfabric.runtime.progress.Skipped"
     },
     {
       "name": "axiom-markers",
@@ -30,7 +31,8 @@
         "earlyfilter.EntitySelectorMixin",
         "earlyfilter.ExecuteCommandMixin",
         "earlyfilter.ServerLevelMixin"
-      ]
+      ],
+      "skips": "weftfabric.runtime.earlyfilter.Skipped"
     },
     {
       "name": "entity-index",
@@ -44,7 +46,8 @@
         "entityindex.PersistentEntitySectionManagerMixin",
         "entityindex.ReloadableServerResourcesMixin",
         "entityindex.ServerLevelMixin"
-      ]
+      ],
+      "skips": "weftfabric.runtime.entityindex.Skipped"
     },
     {
       "name": "ground-block",
@@ -79,7 +82,8 @@
         "itemcriteria.RecipeUnlockedTriggerMixin",
         "itemcriteria.ReloadableServerResourcesMixin",
         "itemcriteria.SimpleCriterionTriggerMixin"
-      ]
+      ],
+      "skips": "weftfabric.runtime.itemcriteria.Skipped"
     },
     {
       "name": "missing-classes",
@@ -123,22 +127,22 @@
     {
       "name": "sorter-network",
       "default": "on",
-      "needsMod": "automaticsorter",
       "summary": "Automatic Sorter walks through all its pipes only after a block in the area has changed",
       "mixins": [
         "sorter.InventoryAdapterMixin",
         "sorter.LevelChunkSectionMixin",
         "sorter.SorterControllerBlockEntityMixin"
-      ]
+      ],
+      "needsMod": "automaticsorter"
     },
     {
       "name": "vehicle-upgrade",
       "default": "on",
-      "needsMod": "vehicleupgrade",
       "summary": "Vehicle Upgrade looks up its settings for the shape of a block only for entities that ride",
       "mixins": [
         "vehicleupgrade.VehicleUpgradeHandlerMixin"
-      ]
+      ],
+      "needsMod": "vehicleupgrade"
     },
     {
       "name": "asked-chunks",
@@ -160,7 +164,8 @@
         "structures.ServerChunkCacheMixin",
         "structures.ServerLevelMixin",
         "structures.StructureManagerMixin"
-      ]
+      ],
+      "skips": "weftfabric.runtime.structures.Skipped"
     },
     {
       "name": "part-save",
@@ -174,7 +179,26 @@
         "partsave.NbtPredicateMixin",
         "partsave.TagValueOutputMixin",
         "partsave.TypedListWrapperMixin"
-      ]
+      ],
+      "skips": "weftfabric.runtime.partsave.Skipped"
+    },
+    {
+      "name": "standing",
+      "default": "on",
+      "summary": "An entity that stands on a whole block does not look at the blocks around it",
+      "mixins": [
+        "standing.EntityMixin"
+      ],
+      "skips": "weftfabric.runtime.standing.Skipped"
+    },
+    {
+      "name": "biome-lookup",
+      "default": "on",
+      "summary": "Does not choose between biomes where there is only one",
+      "mixins": [
+        "biomes.BiomeManagerMixin"
+      ],
+      "skips": "weftfabric.runtime.biomes.Skipped"
     }
   ]
 }

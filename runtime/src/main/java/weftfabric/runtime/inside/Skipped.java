@@ -11,6 +11,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.WaterFluid;
 
 /** Never executed, see docs/architecture.md. Extends Entity because one of the methods is protected. */
 abstract class Skipped extends Entity {
@@ -22,5 +23,12 @@ abstract class Skipped extends Entity {
 		state.getEntityInsideCollisionShape(level(), pos, this);
 		state.entityInside(level(), pos, this, effects, true);
 		onInsideBlock(state);
+		clearFire();
+	}
+
+	abstract static class Water extends WaterFluid {
+		void methods(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects) {
+			entityInside(level, pos, entity, effects);
+		}
 	}
 }
