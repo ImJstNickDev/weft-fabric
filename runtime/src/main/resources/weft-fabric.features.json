@@ -1,3 +1,54 @@
 {
-  "features": []
+  "features": [
+    {
+      "name": "advancement-done",
+      "default": "on",
+      "summary": "Remembers whether an advancement is complete until one of its criteria changes",
+      "mixins": [
+        "progress.AdvancementProgressMixin",
+        "progress.CriterionProgressMixin"
+      ]
+    },
+    {
+      "name": "entity-index",
+      "default": "on",
+      "summary": "Finds entities of one type without looking at all others",
+      "mixins": [
+        "entityindex.EntityLookupMixin"
+      ]
+    },
+    {
+      "name": "nbt-tags",
+      "default": "on",
+      "summary": "Reads scoreboard tags directly when an NBT check asks for nothing else",
+      "mixins": [
+        "nbttags.NbtPredicateMixin",
+        "nbttags.EntitySelectorOptionsMixin"
+      ],
+      "skips": "weftfabric.runtime.nbttags.Skipped"
+    },
+    {
+      "name": "player-criteria",
+      "default": "on",
+      "summary": "Asks the criteria of a player only when they can be met, and shared conditions once",
+      "mixins": [
+        "criteria.SimpleCriterionTriggerMixin",
+        "criteria.PlayerTriggerInstanceMixin",
+        "criteria.ContextAwarePredicateAccessor",
+        "criteria.PlayerAdvancementsMixin",
+        "criteria.AdvancementProgressMixin",
+        "criteria.CriterionProgressMixin"
+      ],
+      "skips": "weftfabric.runtime.criteria.Skipped"
+    },
+    {
+      "name": "puzzleslib-events",
+      "default": "on",
+      "summary": "Makes the method handle of an event listener of Puzzles Lib once instead of on every call",
+      "mixins": [
+        "puzzleslib.FabricEventFactoryMixin"
+      ],
+      "needsMod": "puzzleslib"
+    }
+  ]
 }

@@ -6,5 +6,19 @@
   "server": [],
   "injectors": {
     "defaultRequire": 0
-  }
+  },
+  "mixins": [
+    "progress.AdvancementProgressMixin",
+    "progress.CriterionProgressMixin",
+    "entityindex.EntityLookupMixin",
+    "nbttags.NbtPredicateMixin",
+    "nbttags.EntitySelectorOptionsMixin",
+    "criteria.SimpleCriterionTriggerMixin",
+    "criteria.PlayerTriggerInstanceMixin",
+    "criteria.ContextAwarePredicateAccessor",
+    "criteria.PlayerAdvancementsMixin",
+    "criteria.AdvancementProgressMixin",
+    "criteria.CriterionProgressMixin",
+    "puzzleslib.FabricEventFactoryMixin"
+  ]
 }

@@ -1,4 +1,5 @@
 """boot: starts one server and measures it for a moment."""
+import re
 import time
 
 from . import rundir
@@ -42,5 +43,8 @@ def run_boot(args):
         speed = server.sprint(args.ticks, timeout=90)
         code = server.stop()
     print(f"{arm.name}: loader {loader}, {mods} mods, ready after {seconds:.0f} s, {online} bots, {speed} ms per tick, exit code {code}")
+    verified = re.findall(r"^\[weft-fabric verify\] (\S+): (\d+) compared, (\d+) different$", server.text(), re.M)
+    for feature, compared, different in verified:
+        print(f"  {feature}: {compared} compared, {different} different")
     print(f"folder: {folder}")
-    return code if online == args.bots else 1
+    return code or online != args.bots or any(int(different) for _, _, different in verified)
