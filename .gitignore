@@ -24,5 +24,21 @@
 !/minecraft
 !/junit
 
+# weft-fabric
+!/governance
+!/runtime
+!/testkit
+!/tools
+!/docs
+!/LICENSE-GPL-3.0.txt
+!/NOTICE.md
+!/ROADMAP.md
+!/HEADER-GPL
+build/
+.gradle/
+/runtime/run/
+/testkit/*/run/
+__pycache__/
+
 # MacOS junk files
 .DS_Store

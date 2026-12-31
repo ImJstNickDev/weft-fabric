@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "weft-fabric",
+  "name": "weft-fabric",
+  "version": "${version}",
+  "environment": "server",
+  "description": "Optimisations and tick threads of the weft-fabric loader. Nested in the loader, do not install it separately.",
+  "contact": {
+    "homepage": "https://github.com/ImJstNickDev/weft-fabric",
+    "issues": "https://github.com/ImJstNickDev/weft-fabric/issues",
+    "sources": "https://github.com/ImJstNickDev/weft-fabric"
+  },
+  "license": "GPL-3.0-only",
+  "authors": [
+    "ImJstNickDev"
+  ],
+  "mixins": [
+    "weft-fabric.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.6",
+    "minecraft": "1.21.10",
+    "java": ">=21"
+  }
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs before every commit. Enable once with: git config core.hooksPath tools/hooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+python3 -I tools/privacy/privacy_check.py --staged
+python3 -I tools/guards.py
+if command -v gitleaks > /dev/null; then
+	gitleaks git --pre-commit --staged --redact --no-banner --log-level error .
+fi

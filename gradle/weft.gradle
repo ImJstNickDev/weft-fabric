@@ -1,0 +1,54 @@
+// Tasks and configurations that only weft-fabric needs, kept out of the upstream build file.
+
+// The interface between loader and runtime, for modules that must not see the rest of the loader.
+tasks.register('weftApiJar', Jar) {
+	archiveBaseName = 'weft-fabric-api'
+	from(sourceSets.main.output) { include 'weftfabric/**' }
+	destinationDirectory = layout.buildDirectory.dir('weft')
+}
+
+// Same content as the stock server.jar, but the loader entry points to our jar.
+def launcherJar = tasks.register('weftLauncherJar', Jar) {
+	archiveFileName = 'server-weft.jar'
+	destinationDirectory = layout.buildDirectory.dir('weft')
+
+	def libraries = configurations.installer.incoming.artifacts.resolvedArtifacts.map { artifacts ->
+		artifacts.collect {
+			def id = it.id.componentIdentifier
+			"libraries/${id.group.replace('.', '/')}/${id.module}/${id.version}/${id.module}-${id.version}.jar".toString()
+		}
+	}
+	def intermediary = "libraries/net/fabricmc/intermediary/${minecraft_version}/intermediary-${minecraft_version}.jar"
+	def loader = "libraries/net/fabricmc/fabric-loader/${version}/fabric-loader-${version}.jar"
+
+	inputs.property('libraries', libraries)
+	inputs.property('loader', loader.toString())
+
+	doFirst {
+		manifest.attributes(
+			'Main-Class': 'net.fabricmc.loader.impl.launch.server.FabricServerLauncher',
+			'Class-Path': (libraries.get() + [intermediary, loader]).join(' ')
+		)
+	}
+
+	from(resources.text.fromString('launch.mainClass=net.fabricmc.loader.impl.launch.knot.KnotServer\n')) {
+		rename { 'fabric-server-launch.properties' }
+	}
+}
+
+// Everything a server needs, in the folders where it belongs: unpack it over the server folder.
+tasks.register('weftOverlay', Zip) {
+	group = 'build'
+	description = 'Builds the files to add to an existing Fabric 1.21.10 server.'
+	archiveFileName = "weft-fabric-${version}.zip"
+	destinationDirectory = layout.buildDirectory.dir('weft')
+
+	from(launcherJar)
+	from(tasks.named('finalJar')) {
+		into "libraries/net/fabricmc/fabric-loader/${version}"
+	}
+}
+
+tasks.named('build') {
+	dependsOn 'weftOverlay'
+}

@@ -1,0 +1,25 @@
+// Runs inside the loader, before the game: mixin inventory, rules, final bytecode pass, checks.
+
+dependencies {
+	compileOnly project(':')
+	compileOnly project(':').sourceSets.main.output
+
+	testImplementation project(':')
+	testImplementation project(':').sourceSets.main.output
+	testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}
+
+test {
+	useJUnitPlatform()
+}

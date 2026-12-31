@@ -1,0 +1,9 @@
+# Harmless matches of the generic rules in privacy_check.py, one regular expression per line.
+^127\.0\.0\.1$
+^0\.0\.0\.0$
+^255\.255\.255\.255$
+^00000000-0000-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+@users\.noreply\.github\.com$
+^noreply@github\.com$
+@example\.(com|org)$
+^git@github\.com$

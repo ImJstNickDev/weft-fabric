@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Checks every commit that is about to become public, not only the latest state.
+set -euo pipefail
+exec python3 -I "$(git rev-parse --show-toplevel)/tools/privacy/privacy_check.py" --push

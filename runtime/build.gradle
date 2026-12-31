@@ -1,0 +1,46 @@
+// The mod nested in the loader jar: everything that touches Minecraft classes. Written with Mojang names.
+apply plugin: 'fabric-loom'
+
+base {
+	archivesName = 'weft-fabric-runtime'
+}
+
+loom {
+	serverOnlyMinecraftJar()
+}
+
+configurations {
+	nested {
+		canBeResolved = false
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${upstream_loader_version}"
+	// as a file, because our root project has the same coordinates as the loader above
+	compileOnly files(rootProject.tasks.named('weftApiJar'))
+}
+
+artifacts {
+	nested tasks.named('remapJar')
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}
+
+processResources {
+	inputs.property 'version', project.version
+
+	filesMatching('fabric.mod.json') {
+		expand 'version': inputs.properties.version
+	}
+}

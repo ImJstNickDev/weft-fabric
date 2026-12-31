@@ -1,0 +1,22 @@
+# Upstream files this fork changes. CI fails if another one changes, or if one listed here no longer differs.
+# "removed" marks files we deleted.
+
+# build and project files
+.gitignore
+README.md
+build.gradle
+gradle.properties
+settings.gradle
+.github/workflows/build.yml
+.github/workflows/manage_issues.yml removed
+.github/workflows/release.yml removed
+
+# version, display name and links
+src/main/java/net/fabricmc/loader/impl/FabricLoaderImpl.java
+src/main/resources/fabric.mod.json
+
+# the places where the loader calls weft-fabric, all marked with "// weft-fabric"
+src/main/java/net/fabricmc/loader/impl/launch/FabricMixinBootstrap.java
+src/main/java/net/fabricmc/loader/impl/launch/knot/Knot.java
+src/main/java/net/fabricmc/loader/impl/launch/knot/KnotClassDelegate.java
+src/main/java/net/fabricmc/loader/impl/launch/knot/MixinServiceKnot.java

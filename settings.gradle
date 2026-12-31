@@ -21,3 +21,9 @@ if (!JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_21)) {
 include "minecraft"
 include "junit"
 include "minecraft:minecraft-test"
+
+// weft-fabric
+include "governance"
+include "runtime"
+include "testkit:agent"
+include "testkit:probe"

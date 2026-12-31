@@ -1,0 +1,16 @@
+// Java agent for tests: fixes every source of randomness and records the final bytes of each class.
+apply plugin: 'com.gradleup.shadow'
+
+base {
+	archivesName = 'weft-testkit-agent'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}

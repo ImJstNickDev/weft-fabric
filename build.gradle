@@ -33,7 +33,8 @@ allprojects {
 	apply plugin: "com.diffplug.spotless"
 
 	def constantsSource = rootProject.file("src/main/java/net/fabricmc/loader/impl/FabricLoaderImpl.java").text
-	version = (constantsSource =~ /\s+VERSION\s*=\s*"(.*)";/)[0][1] + (ENV.GITHUB_ACTIONS ? "" : "+local")
+	// weft-fabric: the constant already ends with "+weft.N", so only mark builds that are not releases
+	version = (constantsSource =~ /\s+VERSION\s*=\s*"(.*)";/)[0][1] + (ENV.WEFT_RELEASE ? "" : ".dev")
 
 	repositories {
 		maven {
@@ -57,7 +58,8 @@ allprojects {
 
 sourceSets {
 	main {
-		java.srcDirs = ['src/main/java', 'src/main/legacyJava']
+		// weft-fabric: the small interface between the loader and our code is compiled with the loader
+		java.srcDirs = ['src/main/java', 'src/main/legacyJava', 'governance/src/api/java']
 	}
 	java17
 }
@@ -80,6 +82,12 @@ configurations {
 	}
 	development {
 		transitive = false
+	}
+
+	// weft-fabric: the runtime mod is nested in the loader jar next to MixinExtras
+	weftRuntime {
+		transitive = false
+		canBeConsumed = false
 	}
 
 	api {
@@ -117,6 +125,7 @@ dependencies {
 	include "net.fabricmc:mapping-io:0.7.1"
 
 	development "io.github.llamalad7:mixinextras-fabric:$mixin_extras_version"
+	weftRuntime project(path: ":runtime", configuration: "nested")
 
 	testCompileOnly 'org.jetbrains:annotations:23.0.0'
 
@@ -213,11 +222,12 @@ tasks.register('fatJar', ShadowJar) {
 	exclude 'META-INF/*.RSA'
 	exclude 'META-INF/*.SF'
 
-	inputs.files(project.configurations.development)
+	inputs.files(project.configurations.development, project.configurations.weftRuntime)
 	def devFiles = project.configurations.development.files
+	def weftRuntimeFiles = project.configurations.weftRuntime
 
 	doLast {
-		JarNester.nestJars(devFiles, archiveFile.get().asFile, LoggerFactory.getLogger("JiJ"))
+		JarNester.nestJars(devFiles + weftRuntimeFiles.files, archiveFile.get().asFile, LoggerFactory.getLogger("JiJ"))
 	}
 
 	outputs.upToDateWhen { false }
@@ -258,6 +268,10 @@ tasks.register('finalJar', Zip) {
 	into('META-INF/versions/17') {
 		from sourceSets.java17.output
 	}
+	// weft-fabric: Java 21 classes, only loaded through weftfabric.launch.LaunchHooks
+	from project(":governance").sourceSets.main.output
+	from("LICENSE-GPL-3.0.txt") { into "META-INF/weft-fabric" }
+	from("NOTICE.md") { into "META-INF/weft-fabric" }
 	destinationDirectory = file("build/libs")
 	archiveExtension = "jar"
 }
@@ -341,10 +355,14 @@ allprojects {
 		toolVersion = '8.44'
 	}
 
+	def ours = ["governance", "runtime", "testkit"].any { project.path == ":$it" || project.path.startsWith(":$it:") }
+
 	spotless {
 		java {
-			licenseHeaderFile(rootProject.file("HEADER"))
-			targetExclude '**/lib/gson/*.java'
+			licenseHeaderFile(rootProject.file(ours ? "HEADER-GPL" : "HEADER"))
+			targetExclude '**/lib/gson/*.java', 'governance/**'
+
+			if (ours) target 'src/**/*.java'
 		}
 	}
 }
@@ -452,3 +470,5 @@ task checkVersion {
 
 publish.mustRunAfter checkVersion
 github.mustRunAfter checkVersion
+
+apply from: rootProject.file('gradle/weft.gradle')

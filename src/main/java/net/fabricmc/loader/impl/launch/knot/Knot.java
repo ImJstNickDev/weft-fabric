@@ -158,6 +158,7 @@ public final class Knot extends FabricLauncherBase {
 			throw FormattedException.ofLocalized("exception.initializerFailure", e);
 		}
 
+		weftfabric.launch.LaunchHooks.get().beforeGame(cl); // weft-fabric
 		return cl;
 	}
 

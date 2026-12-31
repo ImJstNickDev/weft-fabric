@@ -81,7 +81,7 @@ public class MixinServiceKnot implements IMixinService, IClassProvider, IClassBy
 		ClassReader reader = new ClassReader(getClassBytes(name, runTransformers));
 		ClassNode node = new ClassNode();
 		reader.accept(node, readerFlags);
-		return node;
+		return weftfabric.launch.LaunchHooks.get().classNodeForMixin(name, node); // weft-fabric
 	}
 
 	@Override
@@ -168,7 +168,7 @@ public class MixinServiceKnot implements IMixinService, IClassProvider, IClassBy
 
 	@Override
 	public IMixinAuditTrail getAuditTrail() {
-		return null;
+		return weftfabric.launch.LaunchHooks.get().auditTrail(); // weft-fabric
 	}
 
 	@Override
