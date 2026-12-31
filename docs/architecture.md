@@ -54,12 +54,17 @@ A feature is one optimisation that is on or off as a whole. The runtime mod decl
 - `skips` names a class with a static method `methods(...)` that is never executed. Its body calls every method that the
   shortcut bypasses. Because it is ordinary code, the compiler checks the names and the build remaps them. If another
   mod has a mixin in one of these methods, the feature is off, with one log line that says which mod and which method.
+- Handlers of other mods in a bypassed method can be harmless for one feature. Those are listed, one per line, in
+  `weft-fabric.reviewed.txt` of the runtime mod: feature, mod id, mixin class and handler, the first 16 hex digits of
+  the SHA-256 of the handler's code, and the reason. A mod update that changes the code changes the hash, so the feature
+  goes off until somebody looks at the handler again. The log line contains the exact line to add.
 - `needsMod` (optional) is a mod id: without that mod the feature is not wanted and nothing is logged.
 - `default` is `on` or `off`.
 
 Order of decisions, the first that applies wins: quarantine, `-Dweftfabric.<name>=true|false|verify`,
 `-Dweftfabric.all=true|false|verify`, `[features]` in `rules.toml`, `default`. After that a feature still goes off if a
-bypassed method was changed by another mod, or if one of its own handlers is missing from the final class.
+bypassed method was changed by another mod in a way nobody reviewed, or if one of its own handlers is missing from the
+final class.
 
 Code asks `Features.isOn(name)` and keeps the answer in a `static final` field, so the JIT removes what is off.
 

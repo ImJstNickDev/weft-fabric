@@ -1,4 +1,4 @@
-"""The commands of testkit.py. Each one prints a short result and returns 0 only if the test passed."""
+"""boot: starts one server and measures it for a moment."""
 import time
 
 from . import rundir
