@@ -26,7 +26,7 @@ difference between Rs and Rn is a race.
 | 7 | Statistics: spawning, growth, farm output | S, D, Rn | within 2% |
 | 8 | A real client for 30 minutes | L, O, D, Rn | no error |
 | 9 | World opened by the fork, then by stock Fabric | L, O, Rn | same inventory |
-| 10 | Load with 25 synthetic players | S, O, D, Rn | mean at most 30 ms, p95 40, p99 50 |
+| 10 | Load with 25 synthetic players that have a past (`load --history`, or `--recipes`) | S, O, D, Rn | mean at most 30 ms, p95 40, p99 50 |
 | 11 | 24 hours with 25 synthetic players | O, Rn | 0 violations, 0 hidden errors, stable memory |
 
 What each release needs: `weft.1` tests 1, 2, 3 (S = L), 8 and 9. `weft.2` also 4, 6, 10 and 11 in mode O.

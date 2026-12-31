@@ -5,16 +5,16 @@ Target: Minecraft 1.21.10, based on Fabric Loader 0.18.6. Versions are `0.18.6+w
 ## Phase 0: test kit and baseline (in progress)
 
 - [ ] Agent and probe: stock Fabric equal to itself for 12,000 ticks with 3 seeds, exclusions written down
-- [ ] Baseline with 6, 12, 18 and 25 synthetic players
+- [x] Baseline with 6, 12, 18 and 25 synthetic players
 
 ## Phase 1: the loader, game unchanged → `weft.1`
 
-- [ ] Launch hooks behind one interface, everything off
-- [ ] Mixin inventory and conflict report
-- [ ] Final bytecode pass, checks before start, quarantine
-- [ ] Policy per foreign handler, rules file, list of handlers that must be present
+- [x] Launch hooks behind one interface, everything off
+- [x] Mixin inventory and conflict report
+- [x] Final bytecode pass, checks before start, quarantine
+- [x] Policy per foreign handler, rules file, list of handlers that must be present
 - [ ] Black box for stuck ticks, tick time per dimension, area and data pack
-- [ ] Opt-in file before an existing world is opened
+- [x] Opt-in file before an existing world is opened
 - [ ] Every class of the game and of the mods identical to stock, apart from an explained list
 
 ## Phase 2: remove wasted work, one thread → `weft.2`
