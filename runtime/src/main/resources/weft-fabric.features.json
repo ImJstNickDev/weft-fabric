@@ -217,6 +217,17 @@
       "mixins": [
         "mobcounts.MobCountsMixin"
       ]
+    },
+    {
+      "name": "structure-mobs",
+      "default": "on",
+      "summary": "Spawning mobs only asks structures that have mobs of their own",
+      "mixins": [
+        "structuremobs.ChunkAccessMixin",
+        "structuremobs.ChunkGeneratorMixin",
+        "structuremobs.StructureManagerAccessor"
+      ],
+      "skips": "weftfabric.runtime.structuremobs.Skipped"
     }
   ]
 }

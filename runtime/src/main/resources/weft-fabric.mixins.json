@@ -69,6 +69,9 @@
     "biomes.BiomeManagerMixin",
     "surroundings.EntityMixin",
     "surroundings.LevelChunkSectionMixin",
-    "mobcounts.MobCountsMixin"
+    "mobcounts.MobCountsMixin",
+    "structuremobs.ChunkAccessMixin",
+    "structuremobs.ChunkGeneratorMixin",
+    "structuremobs.StructureManagerAccessor"
   ]
 }
