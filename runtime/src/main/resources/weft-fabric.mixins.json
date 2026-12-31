@@ -40,6 +40,15 @@
     "puzzleslib.FabricEventFactoryMixin",
     "sorter.InventoryAdapterMixin",
     "sorter.LevelChunkSectionMixin",
-    "sorter.SorterControllerBlockEntityMixin"
+    "sorter.SorterControllerBlockEntityMixin",
+    "ground.EntityMixin",
+    "ground.LevelChunkSectionMixin",
+    "inside.EntityMixin",
+    "inside.EntityMovementMixin",
+    "inside.LevelChunkSectionMixin",
+    "inside.StepBasedCollectorMixin",
+    "vehicleupgrade.VehicleUpgradeHandlerMixin",
+    "axiom.EntityLookupMixin",
+    "axiom.EntityMixin"
   ]
 }

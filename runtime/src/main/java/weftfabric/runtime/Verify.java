@@ -7,12 +7,13 @@ package weftfabric.runtime;
 
 import java.io.FileDescriptor;
 import java.io.FileOutputStream;
-import java.io.PrintStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.atomic.LongAdder;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
@@ -31,10 +32,15 @@ public final class Verify {
 	private final LongAdder compared = new LongAdder();
 	private final LongAdder different = new LongAdder();
 
-	/** The log is already closed when the JVM ends, and System.out leads to it. */
+	/** The log is already closed when the JVM ends, and System.out leads to it. Written at once, because others end at the same time. */
 	private static void printSummary() {
-		PrintStream console = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
-		ALL.values().forEach(console::println);
+		String lines = ALL.values().stream().map(verify -> verify + "\n").collect(Collectors.joining());
+
+		try {
+			new FileOutputStream(FileDescriptor.out).write(lines.getBytes(StandardCharsets.UTF_8));
+		} catch (IOException e) {
+			LOGGER.error("[weft-fabric verify] no summary", e);
+		}
 	}
 
 	private Verify(String feature) {

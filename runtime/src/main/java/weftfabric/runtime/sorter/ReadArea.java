@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -27,8 +28,9 @@ public final class ReadArea {
 	private record Part(LevelChunk chunk, int index, LevelChunkSection section, int changes) { }
 
 	private final Level level;
+	private final List<LevelChunk> chunks = new ArrayList<>();
 	private final List<Part> parts = new ArrayList<>();
-	private final LongOpenHashSet known = new LongOpenHashSet();
+	private final LongOpenHashSet knownChunks = new LongOpenHashSet(), known = new LongOpenHashSet();
 
 	public ReadArea(Level level) {
 		this.level = level;
@@ -38,6 +40,8 @@ public final class ReadArea {
 	public BlockState read(BlockPos pos) {
 		if (!level.isOutsideBuildHeight(pos) && known.add(SectionPos.asLong(pos))) {
 			LevelChunk chunk = level.getChunkAt(pos);
+			if (knownChunks.add(ChunkPos.asLong(pos))) chunks.add(chunk);
+
 			int index = level.getSectionIndex(pos.getY());
 			LevelChunkSection section = chunk.getSection(index);
 			parts.add(new Part(chunk, index, section, ((Counting) section).weft$changes()));
@@ -48,19 +52,10 @@ public final class ReadArea {
 
 	/** Asks the level for every chunk, so chunks that reading would load are loaded here as well. */
 	public boolean isUnchanged() {
-		LevelChunk last = null;
 		boolean unchanged = true;
 
-		for (int i = 0; i < parts.size(); i++) {
-			Part part = parts.get(i);
-
-			if (part.chunk != last) {
-				last = part.chunk;
-				unchanged &= level.getChunk(last.getPos().x, last.getPos().z) == last;
-			}
-
-			unchanged &= last.getSection(part.index) == part.section && ((Counting) part.section).weft$changes() == part.changes;
-		}
+		for (LevelChunk chunk : chunks) unchanged &= level.getChunk(chunk.getPos().x, chunk.getPos().z) == chunk;
+		for (Part part : parts) unchanged &= part.chunk.getSection(part.index) == part.section && ((Counting) part.section).weft$changes() == part.changes;
 
 		return unchanged;
 	}

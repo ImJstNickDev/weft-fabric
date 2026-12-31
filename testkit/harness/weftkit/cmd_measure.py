@@ -13,6 +13,7 @@ import time
 from . import rundir
 from .arms import ARMS
 from .server import Server
+from .settings import HOME
 
 # LuckPerms never sees Carpet's fake players log in, and the error it throws leaves them half set up.
 WITHOUT = ["(?i)^luckperms"]
@@ -24,7 +25,8 @@ def register(commands):
     measure = commands.add_parser("measure", help="milliseconds per tick of several arms on a copy of a real world")
     measure.add_argument("--world", type=pathlib.Path, required=True)
     measure.add_argument("--places", type=pathlib.Path, required=True)
-    measure.add_argument("--arms", default="S,O", help="run one after the other, for example S,O,S,O")
+    measure.add_argument("--arms", default="S,O", help="run one after the other, for example S,O,S,O. O@25 uses Java 25, O:zgc the flags of --variant zgc")
+    measure.add_argument("--variant", action="append", default=[], metavar="NAME=FLAGS", help="JVM flags for the arms that end in :NAME")
     measure.add_argument("--bots", type=int, default=18)
     measure.add_argument("--groups", type=int, default=0, help="number of places to use; 0 is one for each bot, 1 puts everybody together")
     measure.add_argument("--ticks", type=int, default=2000)
@@ -57,6 +59,10 @@ def place_bots(server, count, places, groups, chance):
             server.say(f"player b{number + 1} attack interval 20")
 
 
+def game_time(server):
+    return int(server.ask("time query gametime", r"The time is (\d+)").group(1))
+
+
 def run_block(server, args, chance):
     """100 ticks. Returns average, P50, P95 and P99 in milliseconds."""
     for number in range(1, args.bots, 3):
@@ -70,28 +76,33 @@ def run_block(server, args, chance):
 
 def run_measure(args):
     places = json.loads(args.places.read_text())
+    variants = dict(variant.split("=", 1) for variant in args.variant)
     wrong = 0
     for name in args.arms.split(","):
-        arm = ARMS[name].using(args.overlay)
+        arm_and_java, _, variant = name.partition(":")
+        arm, _, java = arm_and_java.partition("@")
+        arm = ARMS[arm].using(args.overlay)
         chance = random.Random(args.seed)
-        flags = list(args.flag)
+        flags = args.flag + (variants[variant].split() if variant else [])
         if args.profile:
             flags.append("-XX:StartFlightRecording=filename=rec.jfr,settings=profile")
-        folder = rundir.create(f"measure-{name}", arm=arm, world=args.world, without_mods=WITHOUT)
-        with Server(folder, arm, heap=args.heap, flags=flags) as server:
+        folder = rundir.create(f"measure-{re.sub(r'[^A-Za-z0-9]+', '-', name)}", arm=arm, world=args.world, without_mods=WITHOUT)
+        with Server(folder, arm, heap=args.heap, flags=flags, jdk=HOME / "jdk" / java if java else None) as server:
             server.wait_ready(timeout=300)
             place_bots(server, args.bots, places, args.groups, chance)
             for _ in range(args.warm_up // 100):
                 run_block(server, args, chance)
-            before = server.thread_seconds()
+            before, first, started = server.thread_seconds(), game_time(server), time.monotonic()
             blocks = [run_block(server, args, chance) for _ in range(args.ticks // 100)]
-            cpu, waited = ((after - start) * 1000 / (len(blocks) * 100) for start, after in zip(before, server.thread_seconds()))
+            after, ticks, seconds = server.thread_seconds(), game_time(server) - first, time.monotonic() - started
+            cpu, waited = ((end - start) * 1000 / ticks for start, end in zip(before, after))
             online = int(server.ask("list", r"There are (\d+) of a max").group(1))
             entities = {short: int(server.ask(f"execute in {long} run execute if entity @e[distance=0..]", r"Test passed. Count: (\d+)|Test failed").group(1) or 0)
                         for short, long in DIMENSIONS.items()}
             code = server.stop(timeout=180)
         average, p50, p95, p99 = (statistics.fmean(column) for column in zip(*blocks))
-        print(f"{name}: average {average:.2f} ms, P50 {p50:.2f}, P95 {p95:.2f}, P99 {p99:.2f} | CPU {cpu:.2f} ms per tick, {waited:.2f} waiting for one | slowest 100 ticks {max(b[0] for b in blocks):.2f} | "
+        print(f"{name}: average {average:.2f} ms, P50 {p50:.2f}, P95 {p95:.2f}, P99 {p99:.2f} | CPU {cpu:.2f} ms per tick, {waited:.2f} waiting for one | {ticks / seconds:.1f} ticks per second | "
+              f"slowest 100 ticks {max(b[0] for b in blocks):.2f} | "
               f"{online} of {args.bots} bots, entities {sum(entities.values())} {entities} | exit code {code} | {folder}", flush=True)
         errors = len(re.findall(r"/ERROR\]", server.text()))
         if errors:

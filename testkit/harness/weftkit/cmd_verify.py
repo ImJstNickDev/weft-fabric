@@ -1,5 +1,6 @@
 """verify: every feature runs next to the original code while random commands change what the features depend on."""
 import json
+import pathlib
 import random
 import re
 import zipfile
@@ -9,6 +10,8 @@ from .arms import ARMS
 from .cmd_boot import spawn_bots
 from .server import Server
 
+FEATURES = pathlib.Path(__file__).parents[3] / "runtime/src/main/resources/weft-fabric.features.json"
+NOT_COMPARED = {"puzzleslib-events"}  # calls the same method in another way, there is no second result
 TAGS = ["weft_a", "weft_b", "weft_c", "refresh_operator"]
 MOBS = ["marker", "armor_stand", "item_frame", "pig", "villager"]
 DATA, NAMED = '{"minecraft:custom_data":{a:1b,b:2}}', '{"minecraft:custom_name":"x","!minecraft:rarity":{}}'
@@ -32,6 +35,17 @@ SORTER += ["setblock 0 -60 32 automaticsorter:filter[facing=south]", "setblock 0
 SORTER_ROOM = (range(-3, 4), range(-60, -57), range(31, 38))
 SIDES = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}
 SORTED = ["stone", "dirt", "iron_sword", "diamond_pickaxe", "oak_log", "cobblestone"]
+
+# A yard full of blocks that are larger or smaller than a block, react to what is inside of them or move, and mobs that walk through it.
+YARD = (range(10, 34), range(-60, -57), range(6, 26))
+YARD_BLOCKS = ["oak_fence", "cobblestone_wall", "oak_fence_gate", "stone_slab", "stone_slab[type=top]", "oak_stairs[half=top]", "oak_stairs[facing=east]", "water", "water[level=5]", "lava", "cobweb", "cactus",
+               "sweet_berry_bush[age=3]", "hopper", "powder_snow", "scaffolding[distance=0]", "shulker_box", "soul_sand", "honey_block", "slime_block", "magma_block", "fire", "soul_fire", "campfire",
+               "oak_leaves[persistent=true]", "oak_leaves[persistent=true]", "snow[layers=3]", "snow[layers=8]", "white_carpet", "oak_trapdoor[open=true]", "iron_door[half=lower]", "farmland", "wheat[age=7]", "tripwire",
+               "oak_pressure_plate", "oak_button[face=floor]", "big_dripleaf", "lily_pad", "nether_portal", "water_cauldron[level=3]", "lava_cauldron", "chest", "iron_bars", "anvil", "end_rod", "lantern",
+               "bamboo[age=1]", "pointed_dripstone", "candle[lit=true]", "mud", "dirt_path", "stone", "stone", "wither_rose", "detector_rail", "cake", "brewing_stand", "bell", "tall_grass", "short_grass"]
+YARD_MOBS = ["zombie", "skeleton", "spider", "slime{Size:0}", "slime{Size:3}", "chicken", "cow", "sheep", "rabbit", "bat", "iron_golem", "bee", "strider", "pig", "villager", "goat", "camel", "horse", "ravager", "allay",
+             "minecart", "oak_boat", "experience_orb{Value:3}", "arrow", "item{Item:{id:\"minecraft:stone\",count:1}}", "falling_block{BlockState:{Name:\"minecraft:sand\"},Time:1}", "snow_golem", "silverfish", "ghast",
+             "horse{Tame:1b,Passengers:[{id:\"minecraft:zombie\"}]}", "camel{Passengers:[{id:\"minecraft:husk\"}]}", "pig{Passengers:[{id:\"minecraft:chicken\"}]}", "turtle", "axolotl", "shulker", "wind_charge"]
 
 
 def register(commands):
@@ -123,6 +137,33 @@ def sorter_command(chance):
     ])
 
 
+def yard_command(chance, bots):
+    """Builds, moves blocks with pistons, and sends mobs and players through the yard."""
+    x, y, z = (chance.choice(side) for side in YARD)
+    side, (dx, dy, dz) = chance.choice(list(SIDES.items()))
+    some = "@e[type=!player,x=10,y=-61,z=6,dx=24,dy=8,dz=20,sort=random,limit=1]"
+    push = ",".join(f"{chance.uniform(-1.5, 1.5):.3f}d" for _ in range(3))
+    mob, _, data = chance.choice(YARD_MOBS).partition("{")
+    return chance.choice([
+        [f"setblock {x} {y} {z} {chance.choice(YARD_BLOCKS)}"],
+        [f"setblock {x} {y} {z} {chance.choice(YARD_BLOCKS)}"],
+        [f"fill {x} -60 {z} {x + 2} -60 {z + 2} {chance.choice(YARD_BLOCKS)}"],
+        [f"fill {x} {y} {z} {x + 3} {y} {z + 3} air"],
+        [f"setblock {x} {y} {z} {chance.choice(['piston', 'sticky_piston'])}[facing={side}]", f"setblock {x + dx} {y + dy} {z + dz} {chance.choice(['slime_block', 'honey_block', 'stone', 'oak_fence'])}",
+         f"setblock {x - dx} {y - dy} {z - dz} redstone_block"],
+        [f"fill {x} {y} {z} {x + 5} {y + 1} {z + 5} air replace redstone_block"],
+        [f"summon {mob} {x}.5 -58 {z}.5 {'{' + data if data else ''}"],
+        [f"summon {mob} {x}.5 -58 {z}.5 {'{' + data if data else ''}"],
+        [f"data merge entity {some} {{Motion:[{push}]}}"],
+        [f"data merge entity {some} {{Motion:[{push}]}}"],
+        [f"tp {some} {x}.{chance.randrange(10)} {y} {z}.{chance.randrange(10)}"],
+        [f"tp b{chance.randint(1, bots)} {x}.5 {y} {z}.5"],
+        [f"ride b{chance.randint(1, bots)} mount @e[type={chance.choice(['horse', 'camel', 'pig', 'oak_boat', 'minecart'])},sort=random,limit=1]"],
+        [f"ride b{chance.randint(1, bots)} dismount"],
+        ["kill @e[type=!player,x=0,y=-61,z=0,dx=40,dy=20,dz=40,sort=random,limit=4]"],
+    ])
+
+
 def random_command(chance, bots, names, asked, items, recipes):
     bot = f"b{chance.randint(1, bots)}"
     slot = chance.choice([f"hotbar.{chance.randrange(9)}", f"inventory.{chance.randrange(27)}", "weapon.offhand", "armor.head"])
@@ -177,7 +218,7 @@ def run(args):
         for number in range(args.rounds):
             for _ in range(12):
                 server.say(random_command(chance, args.bots, names, asked, items, recipes))
-                for command in sorter_command(chance):
+                for command in sorter_command(chance) + yard_command(chance, args.bots) + yard_command(chance, args.bots):
                     server.say(command)
                 for selector in chance.sample(SELECTORS, 5):
                     before = chance.choice(["", "", "", "as @a[limit=2] at @s "])
@@ -190,5 +231,8 @@ def run(args):
     results = server.verified()
     for feature, compared, different in results:
         print(f"{feature}: {compared} compared, {different} different")
+    silent = {feature["name"] for feature in json.loads(FEATURES.read_text())["features"]} - {feature for feature, _, _ in results} - NOT_COMPARED
+    if silent:
+        print(f"never compared: {', '.join(sorted(silent))}")
     print(f"{online} players, {args.rounds} rounds, {len(asked)} advancements that others wait for, exit code {code}\nfolder: {folder}")
-    return code or online != args.bots or not results or any(different or not compared for _, compared, different in results)
+    return code or online != args.bots or silent or any(different or not compared for _, compared, different in results)

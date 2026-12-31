@@ -9,10 +9,9 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import weftfabric.launch.Features;
 
 /**
@@ -22,14 +21,15 @@ import weftfabric.launch.Features;
 public final class ListenerCalls {
 	private static final boolean ON = Features.isOn("puzzleslib-events");
 	private static final MethodType SHAPE = MethodType.methodType(Object.class, Object.class, Object[].class);
-	private static final Map<Method, MethodHandle> HANDLES = new ConcurrentHashMap<>();
+	/** Replaced as a whole when a handle is added. The proxies always pass the same method object, so its identity is enough. */
+	private static volatile Reference2ObjectOpenHashMap<Method, MethodHandle> handles = new Reference2ObjectOpenHashMap<>();
 
 	private ListenerCalls() { }
 
 	public static Object call(Object listener, Method method, Object[] arguments, Operation<Object> original) throws Throwable {
 		if (!ON) return original.call(listener, method, arguments);
 
-		MethodHandle handle = HANDLES.get(method);
+		MethodHandle handle = handles.get(method);
 
 		if (handle == null) {
 			try {
@@ -38,9 +38,15 @@ public final class ListenerCalls {
 				return original.call(listener, method, arguments);
 			}
 
-			HANDLES.putIfAbsent(method, handle);
+			remember(method, handle);
 		}
 
 		return (Object) handle.invokeExact(listener, arguments);
+	}
+
+	private static synchronized void remember(Method method, MethodHandle handle) {
+		Reference2ObjectOpenHashMap<Method, MethodHandle> more = handles.clone();
+		more.put(method, handle);
+		handles = more;
 	}
 }

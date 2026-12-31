@@ -12,8 +12,10 @@
     {
       "name": "axiom-markers",
       "default": "on",
-      "summary": "Lets Axiom compare the markers of a level only after one of them changed",
+      "summary": "Lets Axiom look only at the markers that have changed",
       "mixins": [
+        "axiom.EntityLookupMixin",
+        "axiom.EntityMixin",
         "axiom.MarkerMixin",
         "axiom.ServerLevelMixin"
       ],
@@ -43,6 +45,28 @@
         "entityindex.ReloadableServerResourcesMixin",
         "entityindex.ServerLevelMixin"
       ]
+    },
+    {
+      "name": "ground-block",
+      "default": "on",
+      "summary": "Reads only the blocks that can hold an entity when it looks for the one it stands on",
+      "mixins": [
+        "ground.EntityMixin",
+        "ground.LevelChunkSectionMixin"
+      ],
+      "skips": "weftfabric.runtime.ground.Skipped"
+    },
+    {
+      "name": "inside-blocks",
+      "default": "on",
+      "summary": "Leaves out the walk through the blocks an entity touches when none of them reacts to that",
+      "mixins": [
+        "inside.EntityMixin",
+        "inside.EntityMovementMixin",
+        "inside.LevelChunkSectionMixin",
+        "inside.StepBasedCollectorMixin"
+      ],
+      "skips": "weftfabric.runtime.inside.Skipped"
     },
     {
       "name": "item-criteria",
@@ -105,6 +129,15 @@
         "sorter.InventoryAdapterMixin",
         "sorter.LevelChunkSectionMixin",
         "sorter.SorterControllerBlockEntityMixin"
+      ]
+    },
+    {
+      "name": "vehicle-upgrade",
+      "default": "on",
+      "needsMod": "vehicleupgrade",
+      "summary": "Vehicle Upgrade looks up its settings for the shape of a block only for entities that ride",
+      "mixins": [
+        "vehicleupgrade.VehicleUpgradeHandlerMixin"
       ]
     }
   ]
