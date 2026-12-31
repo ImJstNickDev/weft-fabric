@@ -29,6 +29,11 @@ standing vehicleupgrade fuzs.vehicleupgrade.mixin.AbstractBoatMixin#method_49476
 
 structure-mobs carpet carpet.mixins.ChunkGenerator_customMobSpawnsMixin#checkCMSpawns f4a53c0a9245aaa5 we look into the same table of Carpet and leave out no structure that is in it
 
+surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_22350 fc19d0aca9126a67 the same chunk, only faster
 surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8497 82371564d561dd85 the same chunk, only faster
+surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8500 04b3b533cfa2a98b the same chunk, only faster
 surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#method_8320 d9cc2c962b996335 the same block, only faster
 surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#skipFluidHeightLimitTest 5c1cf40a7fa6abe5 leaves out a test of the height that the chunk makes as well
+surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31601 f1b5310e42309b86 the same answer, the heights are fields there
+surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31602 f5a35ce473300e28 the same answer, the heights are fields there
+surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31606 e7ebd576a733e5b8 the same answer, the heights are fields there
