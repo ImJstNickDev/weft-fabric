@@ -40,6 +40,9 @@ dependencies {
 	// Mods that a feature is made for. Only their names are needed, nothing of them ends up in our jar.
 	modCompileOnly "maven.modrinth:JpDckhUf:1.4.3-1.21.9" // Automatic Sorter, MIT
 	modCompileOnly(fabricApi.module('fabric-screen-handler-api-v1', project.fabric_api_version))
+
+	testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 artifacts {
@@ -54,6 +57,11 @@ java {
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.release = 21
+}
+
+test {
+	useJUnitPlatform()
+	workingDir = temporaryDir // Minecraft's log settings create files here
 }
 
 processResources {

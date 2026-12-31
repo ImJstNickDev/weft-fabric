@@ -37,7 +37,8 @@ What we deliberately do not take from Paper-based servers is written down in [do
 | `testkit/` | tools that compare this fork with stock Fabric Loader, tick by tick |
 | `tools/` | repository checks |
 
-Plan and progress: [ROADMAP.md](ROADMAP.md). How it is tested: [docs/testing.md](docs/testing.md).
+Plan and progress: [ROADMAP.md](ROADMAP.md). How it is tested: [docs/testing.md](docs/testing.md). What it reports while
+it runs: [docs/observability.md](docs/observability.md).
 
 ## Build
 

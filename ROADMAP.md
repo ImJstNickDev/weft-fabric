@@ -13,7 +13,8 @@ Target: Minecraft 1.21.10, based on Fabric Loader 0.18.6. Versions are `0.18.6+w
 - [x] Mixin inventory and conflict report
 - [x] Final bytecode pass, checks before start, quarantine
 - [x] Policy per foreign handler, rules file, list of handlers that must be present
-- [ ] Black box for stuck ticks, tick time per dimension, area and data pack
+- [x] Black box for stuck ticks, tick time per dimension, area and data pack
+- [x] Web requests of Internet Redstone change blocks on the server thread
 - [x] Opt-in file before an existing world is opened
 - [ ] Every class of the game and of the mods identical to stock, apart from an explained list
 

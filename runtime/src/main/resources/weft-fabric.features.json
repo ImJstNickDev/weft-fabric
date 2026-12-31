@@ -232,6 +232,66 @@
         "structuremobs.StructureManagerAccessor"
       ],
       "skips": "weftfabric.runtime.structuremobs.Skipped"
+    },
+    {
+      "name": "blackbox",
+      "default": "on",
+      "summary": "Writes weft-fabric/stuck-<time>.txt when a tick takes longer than 5 seconds",
+      "mixins": [
+        "blackbox.BuildContextsMixin",
+        "blackbox.CallFunctionMixin",
+        "blackbox.ChunkMapAccessor",
+        "blackbox.ExecuteCommandMixin",
+        "blackbox.GenerationChunkHolderMixin",
+        "blackbox.LevelMixin",
+        "blackbox.MainThreadExecutorMixin",
+        "blackbox.MinecraftServerMixin",
+        "blackbox.ServerChunkCacheMixin",
+        "blackbox.ServerLevelMixin",
+        "blackbox.ServerPlayerMixin"
+      ]
+    },
+    {
+      "name": "census",
+      "default": "on",
+      "summary": "Writes one line per minute to weft-fabric/census.csv: where tick time goes and how it is spread over the world",
+      "mixins": [
+        "census.DistanceManagerAccessor",
+        "census.LevelMixin",
+        "census.LevelTickersAccessor",
+        "census.MinecraftServerMixin",
+        "census.ServerChunkCacheMixin",
+        "census.ServerFunctionManagerMixin",
+        "census.ServerLevelMixin",
+        "census.ServerPlayerMixin",
+        "census.SimulationChunkTrackerAccessor"
+      ]
+    },
+    {
+      "name": "command",
+      "default": "on",
+      "summary": "The command /weft: the last minute of the census and the state of all features",
+      "mixins": ["census.CommandsMixin"]
+    },
+    {
+      "name": "internet-redstone",
+      "default": "on",
+      "summary": "Web requests of the mod Internet Redstone change blocks on the server thread instead of the web server's own thread",
+      "mixins": [
+        "internetredstone.AnswerMixin",
+        "internetredstone.MinecraftServerMixin",
+        "internetredstone.RequestHandlerMixin"
+      ],
+      "needsMod": "internetredstone",
+      "needsVersion": "1.2.0"
+    },
+    {
+      "name": "internet-redstone-trace",
+      "default": "off",
+      "summary": "For tests: logs which thread changes a block for a web request, also without the repair",
+      "mixins": ["internetredstone.TraceMixin"],
+      "needsMod": "internetredstone",
+      "needsVersion": "1.2.0"
     }
   ]
 }
