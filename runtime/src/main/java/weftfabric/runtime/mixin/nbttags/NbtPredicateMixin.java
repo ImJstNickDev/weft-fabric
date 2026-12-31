@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import weftfabric.runtime.nbttags.TagsPattern;
+import weftfabric.runtime.nbttags.KnownPattern;
 
 import net.minecraft.advancements.critereon.NbtPredicate;
 import net.minecraft.nbt.CompoundTag;
@@ -22,15 +22,15 @@ import net.minecraft.world.entity.Entity;
 @Mixin(NbtPredicate.class)
 abstract class NbtPredicateMixin {
 	@Unique
-	private @Nullable TagsPattern weft$tags;
+	private @Nullable KnownPattern weft$known;
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void weft$recognise(CompoundTag pattern, CallbackInfo info) {
-		weft$tags = TagsPattern.of(pattern);
+		weft$known = KnownPattern.of(pattern);
 	}
 
 	@WrapMethod(method = "matches(Lnet/minecraft/world/entity/Entity;)Z")
-	private boolean weft$readTags(Entity entity, Operation<Boolean> original) {
-		return weft$tags == null ? original.call(entity) : weft$tags.matches(entity, () -> original.call(entity));
+	private boolean weft$answerDirectly(Entity entity, Operation<Boolean> original) {
+		return weft$known == null ? original.call(entity) : weft$known.matches(entity, () -> original.call(entity));
 	}
 }

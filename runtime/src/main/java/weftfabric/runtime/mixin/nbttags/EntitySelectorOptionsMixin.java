@@ -11,7 +11,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import weftfabric.runtime.nbttags.TagsPattern;
+import weftfabric.runtime.nbttags.KnownPattern;
 
 import net.minecraft.commands.arguments.selector.options.EntitySelectorOptions;
 import net.minecraft.nbt.CompoundTag;
@@ -24,10 +24,10 @@ abstract class EntitySelectorOptionsMixin {
 			method = "method_9966",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/commands/arguments/selector/EntitySelectorParser;addPredicate(Ljava/util/function/Predicate;)V")
 	)
-	private static Predicate<Entity> weft$readTags(Predicate<Entity> original, @Local CompoundTag pattern, @Local boolean inverted) {
-		TagsPattern tags = TagsPattern.of(pattern);
-		if (tags == null) return original;
+	private static Predicate<Entity> weft$answerDirectly(Predicate<Entity> original, @Local CompoundTag pattern, @Local boolean inverted) {
+		KnownPattern known = KnownPattern.of(pattern);
+		if (known == null) return original;
 
-		return entity -> tags.matches(entity, () -> original.test(entity) != inverted) != inverted;
+		return entity -> known.matches(entity, () -> original.test(entity) != inverted) != inverted;
 	}
 }

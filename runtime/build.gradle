@@ -9,6 +9,21 @@ loom {
 	serverOnlyMinecraftJar()
 }
 
+repositories {
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
 configurations {
 	nested {
 		canBeResolved = false
@@ -21,6 +36,10 @@ dependencies {
 	modImplementation "net.fabricmc:fabric-loader:${upstream_loader_version}"
 	// as a file, because our root project has the same coordinates as the loader above
 	compileOnly files(rootProject.tasks.named('weftApiJar'))
+
+	// Mods that a feature is made for. Only their names are needed, nothing of them ends up in our jar.
+	modCompileOnly "maven.modrinth:JpDckhUf:1.4.3-1.21.9" // Automatic Sorter, MIT
+	modCompileOnly(fabricApi.module('fabric-screen-handler-api-v1', project.fabric_api_version))
 }
 
 artifacts {

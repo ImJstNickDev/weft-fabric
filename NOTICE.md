@@ -22,6 +22,7 @@ See the exact difference with `git diff $(cat tools/upstream-base.txt) -- src mi
 - [Paper](https://github.com/PaperMC/Paper) and [Moonrise](https://github.com/Tuinity/Moonrise) (GPL-3.0):
   Weft builds on them.
 - [Lithium](https://github.com/CaffeineMC/lithium) (LGPL-3.0): we work next to it, and its game tests are one of our references.
+- [Automatic Sorter](https://modrinth.com/project/JpDckhUf) by Luke Smith (MIT): `SorterNetwork` finds the filters in the order of this mod.
 - [WorldThreader](https://github.com/2No2Name/worldthreader) (MIT): checklist of what breaks when dimensions tick in parallel.
 
 ## Not affiliated

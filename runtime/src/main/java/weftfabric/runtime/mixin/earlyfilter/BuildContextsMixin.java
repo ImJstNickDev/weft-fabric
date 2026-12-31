@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-package weftfabric.runtime.mixin.nearplayers;
+package weftfabric.runtime.mixin.earlyfilter;
 
 import java.util.Collection;
 import java.util.List;
@@ -15,7 +15,7 @@ import com.mojang.brigadier.ResultConsumer;
 import com.mojang.brigadier.context.CommandContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import weftfabric.runtime.nearplayers.NearPlayers;
+import weftfabric.runtime.earlyfilter.EarlyFilter;
 
 import net.minecraft.commands.execution.tasks.BuildContexts;
 
@@ -26,13 +26,8 @@ abstract class BuildContextsMixin {
 			method = "execute",
 			at = @At(value = "INVOKE", target = "Lcom/mojang/brigadier/context/ContextChain;runModifier(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/Object;Lcom/mojang/brigadier/ResultConsumer;Z)Ljava/util/Collection;", remap = false)
 	)
-	private Collection<?> weft$countSources(CommandContext<?> modifier, Object source, ResultConsumer<?> consumer, boolean forked, Operation<Collection<?>> original, @Local(ordinal = 1) List<?> sources) {
-		int before = NearPlayers.stage(sources.size());
-
-		try {
-			return original.call(modifier, source, consumer, forked);
-		} finally {
-			NearPlayers.stage(before);
-		}
+	private Collection<?> weft$runStage(CommandContext<?> modifier, Object source, ResultConsumer<?> consumer, boolean forked, Operation<Collection<?>> original,
+			@Local(ordinal = 1) List<?> sources, @Local int limit) {
+		return EarlyFilter.runStage(sources.size(), limit, original, modifier, source, consumer, forked);
 	}
 }

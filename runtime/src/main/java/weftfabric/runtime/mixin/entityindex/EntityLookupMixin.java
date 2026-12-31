@@ -20,9 +20,10 @@ import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.level.entity.EntityAccess;
 import net.minecraft.world.level.entity.EntityLookup;
 import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.AABB;
 
 @Mixin(EntityLookup.class)
-abstract class EntityLookupMixin<T extends EntityAccess> {
+abstract class EntityLookupMixin<T extends EntityAccess> implements EntityIndex.Searchable {
 	@Shadow
 	@Final
 	private Int2ObjectMap<T> byId;
@@ -47,5 +48,10 @@ abstract class EntityLookupMixin<T extends EntityAccess> {
 	@WrapMethod(method = "getEntities")
 	private <U extends T> void weft$visitOnlyFitting(EntityTypeTest<T, U> test, AbortableIterationConsumer<U> visitor, Operation<Void> original) {
 		weft$index.visit(test, visitor, byId.values(), () -> original.call(test, visitor));
+	}
+
+	@Override
+	public boolean weft$hasNoneIn(EntityTypeTest<?, ?> wanted, AABB box) {
+		return weft$index.hasNoneIn(wanted, box, byId.values());
 	}
 }

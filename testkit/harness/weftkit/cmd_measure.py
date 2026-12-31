@@ -33,6 +33,7 @@ def register(commands):
     measure.add_argument("--heap", default="8G")
     measure.add_argument("--seed", type=int, default=1)
     measure.add_argument("--flag", action="append", default=[], help="extra JVM flag")
+    measure.add_argument("--overlay", type=pathlib.Path, help="a zip made by weftOverlay, instead of the newest one")
     measure.add_argument("--profile", action="store_true", help="also record with Java Flight Recorder")
     measure.set_defaults(run=run_measure)
 
@@ -69,9 +70,9 @@ def run_block(server, args, chance):
 
 def run_measure(args):
     places = json.loads(args.places.read_text())
-    rows = []
+    wrong = 0
     for name in args.arms.split(","):
-        arm = ARMS[name]
+        arm = ARMS[name].using(args.overlay)
         chance = random.Random(args.seed)
         flags = list(args.flag)
         if args.profile:
@@ -90,10 +91,13 @@ def run_measure(args):
                         for short, long in DIMENSIONS.items()}
             code = server.stop(timeout=180)
         average, p50, p95, p99 = (statistics.fmean(column) for column in zip(*blocks))
-        rows.append((name, average))
         print(f"{name}: average {average:.2f} ms, P50 {p50:.2f}, P95 {p95:.2f}, P99 {p99:.2f} | CPU {cpu:.2f} ms per tick, {waited:.2f} waiting for one | slowest 100 ticks {max(b[0] for b in blocks):.2f} | "
               f"{online} of {args.bots} bots, entities {sum(entities.values())} {entities} | exit code {code} | {folder}", flush=True)
         errors = len(re.findall(r"/ERROR\]", server.text()))
         if errors:
             print(f"   {errors} error lines in the console")
-    return 0
+        for feature, compared, different in server.verified():
+            print(f"   {feature}: {compared} compared, {different} different")
+            wrong += different
+        wrong += code != 0 or online != args.bots
+    return 1 if wrong else 0

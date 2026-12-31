@@ -21,11 +21,14 @@ Target: Minecraft 1.21.10, based on Fabric Loader 0.18.6. Versions are `0.18.6+w
 
 Identical results required for each item. The baseline decides the order.
 
-- [ ] Advancement criteria that are asked every tick
-- [ ] NBT checks that serialise a whole entity to read one tag
-- [ ] Event dispatch that rebuilds method handles on every call
-- [ ] Entity selectors that walk over every entity
-- [ ] Inventory criteria, structure checks, smaller items
+- [x] Advancement criteria that are asked every tick
+- [x] NBT checks that serialise a whole entity to read one tag
+- [x] Event dispatch that rebuilds method handles on every call
+- [x] Entity selectors that walk over every entity
+- [x] Inventory and recipe criteria by item
+- [x] Sorters that walk through all their pipes every few ticks
+- [ ] Structure checks, smaller items
+- [ ] Same end state as stock on the test scenarios, one hour in verify mode
 
 ## Phase 3: threads → `weft.3`, off by default
 

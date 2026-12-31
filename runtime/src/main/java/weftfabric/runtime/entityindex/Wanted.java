@@ -79,8 +79,29 @@ public record Wanted(@Nullable EntityType<?> type, @Nullable TagKey<EntityType<?
 		return new Wanted(type, group, new ArrayList<>(with), new ArrayList<>(without));
 	}
 
-	/** Conditions that vanilla itself wrote as lambdas. The two exceptions are wrapped in {@link Unknown}. */
-	private static boolean onlyReads(Predicate<Entity> condition) {
+	/** The conditions that an entity found with this still has to fulfil. */
+	public List<Predicate<Entity>> others(List<Predicate<Entity>> conditions) {
+		List<Predicate<Entity>> others = new ArrayList<>();
+		boolean certain = true;
+
+		for (Predicate<Entity> condition : conditions) {
+			certain &= onlyReads(condition);
+			if (!certain || !covers(condition)) others.add(condition);
+		}
+
+		return others;
+	}
+
+	private boolean covers(Predicate<Entity> condition) {
+		if (condition instanceof TagCondition(String tag, boolean inverted)) return !tag.isEmpty();
+
+		return condition instanceof GroupCondition(TagKey<EntityType<?>> asked, boolean inverted) && !inverted && asked.equals(group);
+	}
+
+	/** True for the conditions that vanilla itself offers, except the two that are wrapped in {@link Unknown}. */
+	public static boolean onlyReads(Predicate<Entity> condition) {
+		if (condition instanceof TagCondition || condition instanceof GroupCondition) return true;
+
 		Class<?> host = condition.getClass().getNestHost();
 		return host == EntitySelectorParser.class || host == EntitySelectorOptions.class;
 	}

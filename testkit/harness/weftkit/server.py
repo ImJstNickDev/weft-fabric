@@ -139,6 +139,11 @@ class Server:
     def text(self):
         return self.console.read_text(encoding="utf-8", errors="replace")
 
+    def verified(self):
+        """What the features in verify mode counted: a list of (feature, compared, different). Complete once the server has stopped."""
+        return [(feature, int(compared), int(different)) for feature, compared, different in
+                re.findall(r"^\[weft-fabric verify\] (\S+): (\d+) compared, (\d+) different$", self.text(), re.M)]
+
     def wait_for(self, pattern, timeout, *, since=None):
         """Returns the match of the first new console line that fits. Fails at once if the server dies."""
         rule = re.compile(pattern) if isinstance(pattern, str) else pattern

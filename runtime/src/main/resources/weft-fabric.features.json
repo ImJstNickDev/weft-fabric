@@ -20,6 +20,17 @@
       "needsMod": "axiom"
     },
     {
+      "name": "early-filter",
+      "default": "on",
+      "summary": "Asks what the next stages of a command ask when it chooses its entities, so it does not build objects for entities that are dropped right after. Needs entity-index",
+      "mixins": [
+        "earlyfilter.BuildContextsMixin",
+        "earlyfilter.EntitySelectorMixin",
+        "earlyfilter.ExecuteCommandMixin",
+        "earlyfilter.ServerLevelMixin"
+      ]
+    },
+    {
       "name": "entity-index",
       "default": "on",
       "summary": "Finds entities by type and scoreboard tag directly, in vanilla order",
@@ -28,7 +39,22 @@
         "entityindex.EntityMixin",
         "entityindex.EntitySelectorMixin",
         "entityindex.EntitySelectorOptionsMixin",
-        "entityindex.ReloadableServerResourcesMixin"
+        "entityindex.PersistentEntitySectionManagerMixin",
+        "entityindex.ReloadableServerResourcesMixin",
+        "entityindex.ServerLevelMixin"
+      ]
+    },
+    {
+      "name": "item-criteria",
+      "default": "on",
+      "summary": "Asks only the inventory and recipe criteria that name the changed item or recipe, instead of thousands for every changed slot",
+      "mixins": [
+        "itemcriteria.InventoryChangeTriggerMixin",
+        "itemcriteria.PlayerAdvancementsMixin",
+        "itemcriteria.RecipeCraftedTriggerMixin",
+        "itemcriteria.RecipeUnlockedTriggerMixin",
+        "itemcriteria.ReloadableServerResourcesMixin",
+        "itemcriteria.SimpleCriterionTriggerMixin"
       ]
     },
     {
@@ -40,22 +66,12 @@
     {
       "name": "nbt-tags",
       "default": "on",
-      "summary": "Reads scoreboard tags directly when an NBT check asks for nothing else",
+      "summary": "Answers NBT checks about scoreboard tags and items on the ground directly where that is certain",
       "mixins": [
         "nbttags.NbtPredicateMixin",
         "nbttags.EntitySelectorOptionsMixin"
       ],
       "skips": "weftfabric.runtime.nbttags.Skipped"
-    },
-    {
-      "name": "near-players",
-      "default": "on",
-      "summary": "Drops entities without a player near them before a data pack runs a command as each of them",
-      "mixins": [
-        "nearplayers.BuildContextsMixin",
-        "nearplayers.EntitySelectorMixin",
-        "nearplayers.ExecuteCommandMixin"
-      ]
     },
     {
       "name": "player-criteria",
@@ -79,6 +95,17 @@
         "puzzleslib.FabricEventFactoryMixin"
       ],
       "needsMod": "puzzleslib"
+    },
+    {
+      "name": "sorter-network",
+      "default": "on",
+      "needsMod": "automaticsorter",
+      "summary": "Automatic Sorter walks through all its pipes only after a block in the area has changed",
+      "mixins": [
+        "sorter.InventoryAdapterMixin",
+        "sorter.LevelChunkSectionMixin",
+        "sorter.SorterControllerBlockEntityMixin"
+      ]
     }
   ]
 }

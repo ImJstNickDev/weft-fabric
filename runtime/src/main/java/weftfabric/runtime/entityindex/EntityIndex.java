@@ -25,6 +25,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.entity.EntityAccess;
 import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.AABB;
 
 /**
  * Keeps, for every question that is asked again and again, the entities of one level that are the answer.
@@ -35,11 +36,20 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 public final class EntityIndex {
 	private static final String FEATURE = "entity-index";
 	public static final boolean ON = Features.isOn(FEATURE);
-	private static final @Nullable Verify VERIFY = Features.isVerified(FEATURE) ? Verify.of(FEATURE) : null;
+	public static final @Nullable Verify VERIFY = Features.isVerified(FEATURE) ? Verify.of(FEATURE) : null;
 	/** A question gets its own answer when it is asked this often. */
 	private static final int REPEATED = 3;
 	private static final int MOST_ANSWERS = 1024, MOST_QUESTIONS = 4096;
 	private static volatile int groupVersion;
+
+	/** To look at this many entities is always cheaper than to search all entities around a place. */
+	private static final int FEW = 16;
+
+	/** A level and the parts of it that lead to its index. */
+	public interface Searchable {
+		/** True only if it is certain that no entity that is wanted touches the box. */
+		boolean weft$hasNoneIn(EntityTypeTest<?, ?> wanted, AABB box);
+	}
 
 	/** The entities that fit, by their place in the table of all entities. */
 	private record Answer(Wanted wanted, Long2ObjectSortedMap<Entity> entities) { }
@@ -160,6 +170,19 @@ public final class EntityIndex {
 		questions.clear();
 		byType.clear();
 		byTag.clear();
+	}
+
+	/** See {@link Searchable#weft$hasNoneIn}. */
+	public boolean hasNoneIn(EntityTypeTest<?, ?> test, AABB box, Collection<? extends EntityAccess> all) {
+		Answer answer = find(test, all);
+		// A dragon has parts that are found in an area, although they are not in the table.
+		if (answer == null || answer.entities.size() > FEW || answer.wanted.fitsType(EntityType.ENDER_DRAGON)) return false;
+
+		for (Entity entity : answer.entities.values()) {
+			if (entity.getBoundingBox().intersects(box)) return false;
+		}
+
+		return true;
 	}
 
 	/**

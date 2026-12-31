@@ -6,24 +6,17 @@
 package weftfabric.runtime.nbttags;
 
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 import org.jetbrains.annotations.Nullable;
-import weftfabric.launch.Features;
-import weftfabric.runtime.Verify;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.world.entity.Entity;
 
-/**
- * An NBT pattern like {@code {Tags:["a","b"]}}. Vanilla saves the whole entity to compare it; the answer only depends on
- * the scoreboard tags.
- */
-public final class TagsPattern {
-	public static final String FEATURE = "nbt-tags";
-	private static final boolean ON = Features.isOn(FEATURE);
-	private static final @Nullable Verify VERIFY = Features.isVerified(FEATURE) ? Verify.of(FEATURE) : null;
+/** A pattern like {@code {Tags:["a","b"]}}. The answer only depends on the scoreboard tags. */
+final class TagsPattern implements KnownPattern {
 	/** Entity.TAG_LIST_CODEC refuses longer lists, vanilla then compares with an entity that has no tags at all. */
 	private static final int MOST_TAGS = 1024;
 
@@ -37,8 +30,8 @@ public final class TagsPattern {
 	}
 
 	/** Returns null if the pattern asks for anything else. */
-	public static @Nullable TagsPattern of(CompoundTag pattern) {
-		if (!ON || pattern.size() != 1 || !(pattern.get("Tags") instanceof ListTag list)) return null;
+	static @Nullable TagsPattern of(CompoundTag pattern) {
+		if (pattern.size() != 1 || !(pattern.get("Tags") instanceof ListTag list)) return null;
 
 		String[] wanted = new String[list.size()];
 
@@ -63,18 +56,13 @@ public final class TagsPattern {
 		return true;
 	}
 
-	/** Asks {@code original} only when needed. */
-	public boolean matches(Entity entity, BooleanCheck original) {
+	@Override
+	public boolean matches(Entity entity, BooleanSupplier original) {
 		Set<String> tags = entity.getTags();
-		if (tags.size() > MOST_TAGS) return original.check();
+		if (tags.size() > MOST_TAGS) return original.getAsBoolean();
 		if (VERIFY == null) return matches(tags);
 
 		boolean ours = matches(tags);
-		return VERIFY.compare(original.check(), ours, () -> pattern + " on " + entity.getType() + " with " + entity.getTags());
-	}
-
-	@FunctionalInterface
-	public interface BooleanCheck {
-		boolean check();
+		return VERIFY.compare(original.getAsBoolean(), ours, () -> pattern + " on " + entity.getType() + " with " + entity.getTags());
 	}
 }
