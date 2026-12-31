@@ -23,6 +23,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.chunk.storage.SerializableChunkData;
@@ -168,6 +169,11 @@ public final class StructureStarts {
 		}
 
 		return start;
+	}
+
+	/** Only called in verify mode. */
+	public static void compareReferences(ChunkAccess ours, ChunkAccess chunk) {
+		VERIFY.compare(true, ours.getAllReferences().equals(chunk.getAllReferences()), () -> "structures at " + chunk.getPos() + ": " + ours.getAllReferences() + " instead of " + chunk.getAllReferences());
 	}
 
 	private static boolean isSame(StructureStart ours, @Nullable StructureStart start) {

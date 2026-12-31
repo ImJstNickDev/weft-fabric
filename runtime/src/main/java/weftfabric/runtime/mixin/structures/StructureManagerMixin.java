@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import weftfabric.runtime.structures.StructureStarts;
 
 import net.minecraft.core.SectionPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.StructureManager;
@@ -50,5 +51,16 @@ abstract class StructureManagerMixin {
 
 		if (level instanceof StructureStarts.Keeping keeping) keeping.weft$structureStarts().keep(structure, pos.chunk().toLong(), start);
 		return start;
+	}
+
+	/** The references are the same for every stage of a chunk, and a complete one is found faster. */
+	@WrapOperation(method = "getAllStructuresAt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelAccessor;getChunk(IILnet/minecraft/world/level/chunk/status/ChunkStatus;)Lnet/minecraft/world/level/chunk/ChunkAccess;"))
+	private ChunkAccess weft$askCompleteChunk(LevelAccessor level, int x, int z, ChunkStatus status, Operation<ChunkAccess> original) {
+		ChunkAccess complete = level instanceof ServerLevel server ? server.getChunkSource().getChunkNow(x, z) : null;
+		if (complete != null && !StructureStarts.asksAlways()) return complete;
+
+		ChunkAccess chunk = original.call(level, x, z, status);
+		if (complete != null) StructureStarts.compareReferences(complete, chunk);
+		return chunk;
 	}
 }

@@ -66,6 +66,9 @@
     "partsave.TagValueOutputMixin",
     "partsave.TypedListWrapperMixin",
     "standing.EntityMixin",
-    "biomes.BiomeManagerMixin"
+    "biomes.BiomeManagerMixin",
+    "surroundings.EntityMixin",
+    "surroundings.LevelChunkSectionMixin",
+    "mobcounts.MobCountsMixin"
   ]
 }

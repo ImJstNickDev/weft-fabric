@@ -5,8 +5,8 @@
 
 package weftfabric.runtime.inside;
 
-import java.lang.reflect.Method;
-import java.util.Arrays;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.List;
 import java.util.function.Function;
 
@@ -31,6 +31,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * On every tick the game tells all blocks an entity has touched that it is inside of them. Most kinds of blocks do not
@@ -42,16 +43,16 @@ public final class InsideBlocks {
 	private static final String FEATURE = "inside-blocks";
 	public static final boolean ON = Features.isOn(FEATURE);
 	public static final @Nullable Verify VERIFY = Features.isVerified(FEATURE) ? Verify.of(FEATURE) : null;
-	private static final Class<?>[] ENTITY_INSIDE = {BlockState.class, Level.class, BlockPos.class, Entity.class, InsideBlockEffectApplier.class, boolean.class};
-	private static final Class<?>[] INSIDE_SHAPE = {BlockState.class, BlockGetter.class, BlockPos.class, Entity.class};
-	private static final Class<?>[] ON_INSIDE_BLOCK = {BlockState.class};
+	private static final MethodType ENTITY_INSIDE = MethodType.methodType(void.class, BlockState.class, Level.class, BlockPos.class, Entity.class, InsideBlockEffectApplier.class, boolean.class);
+	private static final MethodType INSIDE_SHAPE = MethodType.methodType(VoxelShape.class, BlockState.class, BlockGetter.class, BlockPos.class, Entity.class);
+	private static final MethodType ON_INSIDE_BLOCK = MethodType.methodType(void.class, BlockState.class);
 	private static final int MOST_SECTIONS = 8, MOST_BLOCKS = 64;
 
 	/** Blocks whose class says itself what happens inside of them. */
 	private static final ClassValue<Boolean> REACTING_BLOCK = new ClassValue<>() {
 		@Override
 		protected Boolean computeValue(Class<?> type) {
-			return overrides(type, BlockBehaviour.class, ENTITY_INSIDE) || overrides(type, BlockBehaviour.class, INSIDE_SHAPE);
+			return overrides(type, BlockBehaviour.class, "method_9548", ENTITY_INSIDE) || overrides(type, BlockBehaviour.class, "method_64022", INSIDE_SHAPE);
 		}
 	};
 
@@ -59,7 +60,7 @@ public final class InsideBlocks {
 	private static final ClassValue<Boolean> REACTING_ENTITY = new ClassValue<>() {
 		@Override
 		protected Boolean computeValue(Class<?> type) {
-			return overrides(type, Entity.class, ON_INSIDE_BLOCK);
+			return overrides(type, Entity.class, "method_5622", ON_INSIDE_BLOCK);
 		}
 	};
 
@@ -77,18 +78,20 @@ public final class InsideBlocks {
 
 	private InsideBlocks() { }
 
-	/** Only compares the parameters, because method names are different at run time. More matches than there are do no harm. */
-	private static boolean overrides(Class<?> type, Class<?> base, Class<?>[] parameters) {
+	/**
+	 * Whether a class has its own version of a method.
+	 *
+	 * <p>This asks for that one method only. A list of all methods cannot be made if a mod has added one to the class that
+	 * names a class of the client, and that is so for {@code LivingEntity}.
+	 *
+	 * @param name the intermediary name
+	 */
+	private static boolean overrides(Class<?> type, Class<?> base, String name, MethodType signature) {
 		try {
-			for (Class<?> each = type; each != null && each != base; each = each.getSuperclass()) {
-				for (Method method : each.getDeclaredMethods()) {
-					if (Arrays.equals(method.getParameterTypes(), parameters)) return true;
-				}
-			}
-
-			return false;
-		} catch (LinkageError e) {
-			return true; // a class that names classes of the client
+			MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
+			return lookup.revealDirect(lookup.findVirtual(type, name, signature)).getDeclaringClass() != base;
+		} catch (ReflectiveOperationException | LinkageError e) {
+			return true;
 		}
 	}
 

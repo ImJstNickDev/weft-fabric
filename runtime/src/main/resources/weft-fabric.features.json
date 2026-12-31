@@ -199,6 +199,24 @@
         "biomes.BiomeManagerMixin"
       ],
       "skips": "weftfabric.runtime.biomes.Skipped"
+    },
+    {
+      "name": "surroundings",
+      "default": "on",
+      "summary": "Entities find out with one short look that there is no water, lava or wall around them",
+      "mixins": [
+        "surroundings.EntityMixin",
+        "surroundings.LevelChunkSectionMixin"
+      ],
+      "skips": "weftfabric.runtime.surroundings.Skipped"
+    },
+    {
+      "name": "mob-counts",
+      "default": "on",
+      "summary": "Counting the mobs around each player makes no objects",
+      "mixins": [
+        "mobcounts.MobCountsMixin"
+      ]
     }
   ]
 }
