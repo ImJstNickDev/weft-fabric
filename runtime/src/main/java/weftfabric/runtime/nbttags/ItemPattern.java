@@ -68,7 +68,7 @@ record ItemPattern(CompoundTag pattern, @Nullable Item item, int count, List<Dat
 
 	@Override
 	public boolean matches(Entity entity, BooleanSupplier original) {
-		if (entity.getClass() != ItemEntity.class || !isRuledOut(((ItemEntity) entity).getItem())) return original.getAsBoolean();
+		if (entity.getClass() != ItemEntity.class || !isRuledOut(((ItemEntity) entity).getItem()) || SavingChanges.anything(entity)) return original.getAsBoolean();
 
 		return VERIFY != null && VERIFY.compare(original.getAsBoolean(), false, () -> pattern + " on " + ((ItemEntity) entity).getItem());
 	}

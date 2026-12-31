@@ -125,6 +125,9 @@ stops. A test fails if the count is not zero.
   it can be tested without Minecraft where possible.
 - No new data formats in the world and no changed packets.
 - Keep the original order of side effects. When in doubt, call the original.
+- A shortcut also owes the side effects of what it leaves out. Verify mode cannot notice a missing one, because it runs
+  the original as well; the machines can (`testkit.py machines --arms S,O`). Example: saving a villager that has just
+  taken a job draws his offers, so `nbt-tags` lets vanilla save him once.
 - Shared state is per level or per player, never a plain static collection.
 - Names are Mojang names. Code derived from Weft says so in the file header, with the original path.
 

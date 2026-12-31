@@ -59,7 +59,7 @@ final class TagsPattern implements KnownPattern {
 	@Override
 	public boolean matches(Entity entity, BooleanSupplier original) {
 		Set<String> tags = entity.getTags();
-		if (tags.size() > MOST_TAGS) return original.getAsBoolean();
+		if (tags.size() > MOST_TAGS || SavingChanges.anything(entity)) return original.getAsBoolean();
 		if (VERIFY == null) return matches(tags);
 
 		boolean ours = matches(tags);

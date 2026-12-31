@@ -55,6 +55,7 @@
     "itemcriteria.RecipeUnlockedTriggerMixin",
     "itemcriteria.ReloadableServerResourcesMixin",
     "itemcriteria.SimpleCriterionTriggerMixin",
+    "nbttags.AbstractVillagerAccessor",
     "nbttags.NbtPredicateMixin",
     "nbttags.EntitySelectorOptionsMixin",
     "criteria.SimpleCriterionTriggerMixin",

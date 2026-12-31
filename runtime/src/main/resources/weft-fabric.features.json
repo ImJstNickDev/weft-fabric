@@ -97,6 +97,7 @@
       "default": "on",
       "summary": "Answers NBT checks about scoreboard tags and items on the ground directly where that is certain",
       "mixins": [
+        "nbttags.AbstractVillagerAccessor",
         "nbttags.NbtPredicateMixin",
         "nbttags.EntitySelectorOptionsMixin"
       ],
