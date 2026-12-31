@@ -11,7 +11,9 @@ from .cmd_boot import spawn_bots
 from .server import Server
 
 FEATURES = pathlib.Path(__file__).parents[3] / "runtime/src/main/resources/weft-fabric.features.json"
-NOT_COMPARED = {"puzzleslib-events"}  # calls the same method in another way, there is no second result
+# puzzleslib-events calls the same method in another way and asked-chunks changes how long something stays, so there is no second result.
+# structure-starts needs structures, which only the real zones have.
+NOT_COMPARED = {"asked-chunks", "puzzleslib-events", "structure-starts"}
 TAGS = ["weft_a", "weft_b", "weft_c", "refresh_operator"]
 MOBS = ["marker", "armor_stand", "item_frame", "pig", "villager"]
 DATA, NAMED = '{"minecraft:custom_data":{a:1b,b:2}}', '{"minecraft:custom_name":"x","!minecraft:rarity":{}}'
@@ -46,6 +48,13 @@ YARD_BLOCKS = ["oak_fence", "cobblestone_wall", "oak_fence_gate", "stone_slab", 
 YARD_MOBS = ["zombie", "skeleton", "spider", "slime{Size:0}", "slime{Size:3}", "chicken", "cow", "sheep", "rabbit", "bat", "iron_golem", "bee", "strider", "pig", "villager", "goat", "camel", "horse", "ravager", "allay",
              "minecart", "oak_boat", "experience_orb{Value:3}", "arrow", "item{Item:{id:\"minecraft:stone\",count:1}}", "falling_block{BlockState:{Name:\"minecraft:sand\"},Time:1}", "snow_golem", "silverfish", "ghast",
              "horse{Tame:1b,Passengers:[{id:\"minecraft:zombie\"}]}", "camel{Passengers:[{id:\"minecraft:husk\"}]}", "pig{Passengers:[{id:\"minecraft:chicken\"}]}", "turtle", "axolotl", "shulker", "wind_charge"]
+
+# Values of an entity that commands ask for one at a time, and patterns that no shortcut knows.
+VALUES = ["Pos", "Pos[0]", "Motion[1]", "Rotation[0]", "Health", "UUID", "UUID[0]", "Tags", "Tags[0]", "Item", "Item.id", "Item.components", "Inventory", "Inventory[0].id", "SelectedItem", "SelectedItem.id", "equipment",
+          "attributes", "attributes[0].id", "Brain", "Passengers", "Passengers[0].id", "recipeBook", "foodLevel", "data", "data.a", "OnGround", "CustomName", "HurtTime", '"Health"', "{OnGround:1b}", "{OnGround:1b}.Pos",
+          "active_effects", "XpLevel", "Size", "VillagerData.level", "Nothing", 'Inventory[{id:"minecraft:stone"}]', "Item{count:1}"]
+PATTERNS = ["{NoAI:1b}", "{PersistenceRequired:1b}", "{HurtTime:0s}", "{Passengers:[{}]}", '{Inventory:[{id:"minecraft:stone"}]}', "{Pos:[]}", "{Motion:[0.0d,0.0d,0.0d]}", "{Item:{count:1},OnGround:1b}", "{attributes:[{}]}",
+            "{equipment:{}}", "{Brain:{}}", "{Tags:[],OnGround:1b}", "{UUID:[I;0,0,0,0]}", "{data:{a:1b}}", "{}"]
 
 
 def register(commands):
@@ -164,6 +173,13 @@ def yard_command(chance, bots):
     ])
 
 
+def value_command(chance):
+    """Asks for one value of many entities."""
+    who, value = chance.choice(["@e", "@a", "@e[limit=30,sort=random]"]), chance.choice(VALUES)
+    return chance.choice([f"execute as {who} run data get entity @s {value}", f"execute as {who} store result score @s weft_score run data get entity @s {value} 2",
+                          f"execute as {who} if data entity @s {value} run tag @s add weft_c", f"execute as @e[nbt={chance.choice(PATTERNS)}] run tag @s remove weft_c"])
+
+
 def random_command(chance, bots, names, asked, items, recipes):
     bot = f"b{chance.randint(1, bots)}"
     slot = chance.choice([f"hotbar.{chance.randrange(9)}", f"inventory.{chance.randrange(27)}", "weapon.offhand", "armor.head"])
@@ -218,6 +234,7 @@ def run(args):
         for number in range(args.rounds):
             for _ in range(12):
                 server.say(random_command(chance, args.bots, names, asked, items, recipes))
+                server.say(value_command(chance))
                 for command in sorter_command(chance) + yard_command(chance, args.bots) + yard_command(chance, args.bots):
                     server.say(command)
                 for selector in chance.sample(SELECTORS, 5):
@@ -235,4 +252,4 @@ def run(args):
     if silent:
         print(f"never compared: {', '.join(sorted(silent))}")
     print(f"{online} players, {args.rounds} rounds, {len(asked)} advancements that others wait for, exit code {code}\nfolder: {folder}")
-    return code or online != args.bots or silent or any(different or not compared for _, compared, different in results)
+    return code or online != args.bots or silent or any(different or not compared and feature not in NOT_COMPARED for feature, compared, different in results)

@@ -35,6 +35,7 @@ def register(commands):
     measure.add_argument("--heap", default="8G")
     measure.add_argument("--seed", type=int, default=1)
     measure.add_argument("--flag", action="append", default=[], help="extra JVM flag")
+    measure.add_argument("--command", action="append", default=[], metavar="TEXT", help="sent 20 times in every 100 ticks; {x} and {z} become random numbers from -90 to 90")
     measure.add_argument("--overlay", type=pathlib.Path, help="a zip made by weftOverlay, instead of the newest one")
     measure.add_argument("--profile", action="store_true", help="also record with Java Flight Recorder")
     measure.set_defaults(run=run_measure)
@@ -67,6 +68,8 @@ def run_block(server, args, chance):
     """100 ticks. Returns average, P50, P95 and P99 in milliseconds."""
     for number in range(1, args.bots, 3):
         server.say(f"player b{number + 1} turn {chance.choice(['left', 'right', 'back'])}")
+    for command in args.command * 20:
+        server.say(command.replace("{x}", str(chance.randint(-90, 90))).replace("{z}", str(chance.randint(-90, 90))))
     if args.real_time:
         time.sleep(5)
     else:

@@ -139,6 +139,42 @@
       "mixins": [
         "vehicleupgrade.VehicleUpgradeHandlerMixin"
       ]
+    },
+    {
+      "name": "asked-chunks",
+      "default": "on",
+      "summary": "A chunk that had to be loaded for questions twice within ten seconds stays until nobody asks any more",
+      "mixins": [
+        "askedchunks.ServerChunkCacheMixin",
+        "askedchunks.TicketTypeMixin"
+      ]
+    },
+    {
+      "name": "structure-starts",
+      "default": "on",
+      "summary": "Keeps where structures begin instead of loading the chunk for every question",
+      "mixins": [
+        "structures.ChunkAccessMixin",
+        "structures.ChunkMapInvoker",
+        "structures.LevelChunkMixin",
+        "structures.ServerChunkCacheMixin",
+        "structures.ServerLevelMixin",
+        "structures.StructureManagerMixin"
+      ]
+    },
+    {
+      "name": "part-save",
+      "default": "on",
+      "summary": "Saves only the values of an entity that a command asks for",
+      "mixins": [
+        "partsave.DataCommandsMixin",
+        "partsave.EntitySelectorOptionsMixin",
+        "partsave.ExecuteCommandMixin",
+        "partsave.ListWrapperMixin",
+        "partsave.NbtPredicateMixin",
+        "partsave.TagValueOutputMixin",
+        "partsave.TypedListWrapperMixin"
+      ]
     }
   ]
 }

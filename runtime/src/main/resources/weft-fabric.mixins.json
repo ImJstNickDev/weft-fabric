@@ -49,6 +49,21 @@
     "inside.StepBasedCollectorMixin",
     "vehicleupgrade.VehicleUpgradeHandlerMixin",
     "axiom.EntityLookupMixin",
-    "axiom.EntityMixin"
+    "axiom.EntityMixin",
+    "askedchunks.ServerChunkCacheMixin",
+    "askedchunks.TicketTypeMixin",
+    "structures.ChunkAccessMixin",
+    "structures.ChunkMapInvoker",
+    "structures.LevelChunkMixin",
+    "structures.ServerChunkCacheMixin",
+    "structures.ServerLevelMixin",
+    "structures.StructureManagerMixin",
+    "partsave.DataCommandsMixin",
+    "partsave.EntitySelectorOptionsMixin",
+    "partsave.ExecuteCommandMixin",
+    "partsave.ListWrapperMixin",
+    "partsave.NbtPredicateMixin",
+    "partsave.TagValueOutputMixin",
+    "partsave.TypedListWrapperMixin"
   ]
 }

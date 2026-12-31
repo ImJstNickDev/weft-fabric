@@ -27,7 +27,10 @@ Identical results required for each item. The baseline decides the order.
 - [x] Entity selectors that walk over every entity
 - [x] Inventory and recipe criteria by item
 - [x] Sorters that walk through all their pipes every few ticks
-- [ ] Structure checks, smaller items
+- [x] Blocks that every moving mob reads
+- [x] Chunks that are loaded from the disk in the middle of a tick, again and again
+- [x] Structure checks
+- [ ] Smaller items
 - [ ] Same end state as stock on the test scenarios, one hour in verify mode
 
 ## Phase 3: threads → `weft.3`, off by default

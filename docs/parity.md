@@ -44,6 +44,13 @@ Weft is a fork of Paper, and most of these are on by default there. Each would c
 
 `tools/guards.py` fails the build if our code mentions names that only exist in those projects.
 
+Point 15 has one small exception. When something asks for a chunk that is not loaded, the server waits for the disk, and
+vanilla lets go of the chunk one tick later if the tick has time left. A busy server therefore keeps it for minutes, and an
+idle one loads it again for every question: a sorter whose pipes reached into such a chunk stopped stock Fabric for 200 ms
+every few ticks. `asked-chunks` keeps a chunk that had to be loaded twice within 10 seconds until nobody has asked for 10
+seconds. It is loaded no further than the question needs, so nothing in it ticks, and chunks that players, portals or
+pearls load are let go as always.
+
 ## Checklist
 
 Each line becomes an automatic test. They are recorded on stock Fabric and on the fork in the same job, so there are no
