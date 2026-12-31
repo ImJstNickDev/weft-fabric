@@ -24,6 +24,8 @@ import net.fabricmc.loader.impl.util.log.LogCategory;
  */
 public class LaunchHooks {
 	public static final String MODE_PROPERTY = "weftfabric.mode";
+	/** The mixin config of the runtime mod. */
+	public static final String RUNTIME_MIXINS = "weft-fabric.mixins.json";
 	private static final String IMPLEMENTATION = "weftfabric.governance.Governance";
 	private static final LaunchHooks INSTANCE = create();
 
@@ -49,9 +51,9 @@ public class LaunchHooks {
 	/** All mods are known, none of their mixin configs is registered yet. */
 	public void beforeMixinConfigs(FabricLoaderImpl loader) { }
 
-	/** Returns false to leave out one mixin config of one mod. */
+	/** Returns false to leave out one mixin config of one mod. While we are off, the only one left out is our own. */
 	public boolean acceptMixinConfig(ModContainerImpl mod, String config) {
-		return true;
+		return !config.equals(RUNTIME_MIXINS);
 	}
 
 	/** All mixin configs are registered, no class of the game is loaded yet. */
