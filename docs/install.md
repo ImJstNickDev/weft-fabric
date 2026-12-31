@@ -1,0 +1,44 @@
+# Install weft-fabric on a server
+
+For servers that run Minecraft 1.21.10 with Fabric Loader 0.18.6. Players change nothing.
+
+## Before you start
+
+- **Make a backup of the world, with the server stopped.** weft-fabric does not write new data formats, so you can go back
+  to the normal loader at any time. But going back changes the program, it does not repair a world. Only a backup does.
+- Java 21 or newer. Java 25 is a good choice, because it gets updates for years.
+
+## Install
+
+1. Stop the server.
+2. Unpack `weft-fabric-<version>.zip` into the server folder, next to `server.properties`. It adds two files and
+   replaces none:
+   - `server-weft.jar`
+   - `libraries/net/fabricmc/fabric-loader/<version>/fabric-loader-<version>.jar`
+3. Start `server-weft.jar` instead of the jar that you start today. In a hosting panel that is the setting for the
+   server jar file. Memory and other Java options stay as they are.
+4. The first start stops at once, with exit code 78, and names the line that has to go into
+   `config/weft-fabric/accepted-worlds.txt`. This is the reminder of the backup. Add the line and start again.
+
+## Is it running?
+
+The log has a line like `weft-fabric: 26 of 26 features are on`. If one is off, the lines below say which one and why, and
+`weft-fabric/features.txt` has the details. `/weft features` shows the list in the game or in the console. After you add,
+remove or update mods, look at that line once: a feature that does not fit a new version of a mod switches itself off.
+
+## Go back
+
+Stop the server, start the old jar again. The two files and the folders `config/weft-fabric` and `weft-fabric` can stay
+or be deleted.
+
+## If something goes wrong
+
+| What you see | What it means |
+|---|---|
+| Exit code 78 | a world that nobody has accepted yet, see step 4 |
+| Exit code 70 | Java refused code that weft-fabric had changed. The features behind it are written to `config/weft-fabric/quarantine.txt`, and the next start goes without them |
+| A feature that you suspect | `-Dweftfabric.<name>=false` among the Java options switches it off; `config/weft-fabric/rules.toml` can do the same. `-Dweftfabric.all=false` switches off all of them, `-Dweftfabric.mode=off` everything that weft-fabric does |
+| The server hangs for more than 5 seconds | `weft-fabric/stuck-<time>.txt` says what it was doing |
+
+If you report a problem, please add the block from the log, `weft-fabric/features.txt` and, if there is one, the crash
+report. Look through them first: a crash report can contain names of players and places in your world.
