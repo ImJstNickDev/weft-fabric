@@ -17,7 +17,12 @@ import net.fabricmc.loader.impl.lib.gson.JsonToken;
 public record FeatureList(List<Feature> features) {
 	public static final String FILE = "weft-fabric.features.json";
 
-	public record Feature(String name, boolean onByDefault, String summary, List<String> mixins, String skips, String needsMod) { }
+	/**
+	 * What the file says about one feature.
+	 *
+	 * @param needsVersion the version of the needed mod that somebody has read
+	 */
+	public record Feature(String name, boolean onByDefault, String summary, List<String> mixins, String skips, String needsMod, String needsVersion) { }
 
 	public static FeatureList read(Reader source) throws IOException {
 		List<Feature> features = new ArrayList<>();
@@ -41,7 +46,7 @@ public record FeatureList(List<Feature> features) {
 	}
 
 	private static Feature readFeature(JsonReader reader) throws IOException {
-		String name = null, byDefault = null, summary = null, skips = null, needsMod = null;
+		String name = null, byDefault = null, summary = null, skips = null, needsMod = null, needsVersion = null;
 		List<String> mixins = new ArrayList<>();
 		reader.beginObject();
 
@@ -54,6 +59,7 @@ public record FeatureList(List<Feature> features) {
 			case "summary" -> summary = reader.nextString();
 			case "skips" -> skips = readOptional(reader);
 			case "needsMod" -> needsMod = readOptional(reader);
+			case "needsVersion" -> needsVersion = readOptional(reader);
 			case "mixins" -> {
 				reader.beginArray();
 				while (reader.hasNext()) mixins.add(reader.nextString());
@@ -66,8 +72,9 @@ public record FeatureList(List<Feature> features) {
 		reader.endObject();
 		if (name == null || summary == null) throw new IOException("a feature in " + FILE + " needs name and summary");
 		if (!"on".equals(byDefault) && !"off".equals(byDefault)) throw new IOException("feature " + name + ": default must be on or off");
+		if (needsVersion != null && needsMod == null) throw new IOException("feature " + name + ": needsVersion without needsMod");
 
-		return new Feature(name, byDefault.equals("on"), summary, List.copyOf(mixins), skips, needsMod);
+		return new Feature(name, byDefault.equals("on"), summary, List.copyOf(mixins), skips, needsMod, needsVersion);
 	}
 
 	private static String readOptional(JsonReader reader) throws IOException {

@@ -1,0 +1,8 @@
+{
+  "features": [
+    {"name": "good", "default": "on", "summary": "Works", "mixins": ["GoodMixin"]},
+    {"name": "unwanted", "default": "on", "summary": "Is off in rules.toml", "mixins": ["UnwantedMixin"]},
+    {"name": "bypassing", "default": "on", "summary": "Leaves out a method that another mod changed", "mixins": ["BypassingMixin"], "skips": "weftfabric.testgame.Skipped"},
+    {"name": "incomplete", "default": "on", "summary": "Has a handler without a target", "mixins": ["IncompleteMixin"]}
+  ]
+}

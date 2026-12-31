@@ -1,0 +1,13 @@
+# Handlers of other mods that players rely on: mod id, mixin class, method of the mixin.
+# If the mod is installed and one of them does not end up in the game, the log has an error at every start.
+
+# keeps string duping possible
+stringdupersreturn com.novinitygames.stringdupersreturn.mixin.TripwireHookBlockMixin returnStringDuper
+
+# stackable shulker boxes
+carpet carpet.mixins.ItemStack_stackableShulkerBoxesMixin getCMMAxStackSize
+
+# rules that change TNT, pistons and dispensers
+carpet carpet.mixins.TntBlock_noUpdateMixin isTNTDoNotUpdate
+carpet carpet.mixins.PistonBaseBlock_qcMixin carpet_checkQuasiSignal
+carpet carpet.mixins.DispenserBlock_qcMixin carpet_hasQuasiSignal

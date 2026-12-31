@@ -20,7 +20,8 @@
         "axiom.MarkerMixin",
         "axiom.ServerLevelMixin"
       ],
-      "needsMod": "axiom"
+      "needsMod": "axiom",
+      "needsVersion": "5.3.0"
     },
     {
       "name": "early-filter",
@@ -122,7 +123,8 @@
       "mixins": [
         "puzzleslib.FabricEventFactoryMixin"
       ],
-      "needsMod": "puzzleslib"
+      "needsMod": "puzzleslib",
+      "needsVersion": "21.10.8"
     },
     {
       "name": "sorter-network",
@@ -133,7 +135,8 @@
         "sorter.LevelChunkSectionMixin",
         "sorter.SorterControllerBlockEntityMixin"
       ],
-      "needsMod": "automaticsorter"
+      "needsMod": "automaticsorter",
+      "needsVersion": "1.4.3-1.21.9"
     },
     {
       "name": "vehicle-upgrade",
@@ -142,7 +145,8 @@
       "mixins": [
         "vehicleupgrade.VehicleUpgradeHandlerMixin"
       ],
-      "needsMod": "vehicleupgrade"
+      "needsMod": "vehicleupgrade",
+      "needsVersion": "21.10.2"
     },
     {
       "name": "asked-chunks",

@@ -1,0 +1,25 @@
+# Rules of weft-fabric. They are read at every start. This file is only created if it is missing, never changed.
+#
+# It uses a small part of TOML: [table], key = "text", key = 900 and key = ["text", "text"]. A list may span lines.
+# A name with dots or other signs needs quotes. A \ inside quotes is not supported.
+#
+# weft-fabric/mixins.txt lists the names of all mixin configs, mixins and handlers of this server.
+# The log says which rules were applied and which ones match nothing.
+
+# Switches a part of weft-fabric: "on", "off" or "verify". With "verify" the old and the new code both run and are
+# compared; that is slow. A flag like -Dweftfabric.<name>=off on the command line is stronger than this table.
+[features]
+# example-feature = "off"
+
+# Leaves out changes that mods make to the game. A mod that relies on them can break.
+[leave-out]
+# Whole mixin configs, for example "examplemod.mixins.json".
+configs = []
+# Single mixins, for example "com.example.mixin.WorldMixin".
+mixins = []
+# Single methods of a mixin, for example "com.example.mixin.WorldMixin#onTick".
+handlers = []
+
+# Mixins with a higher priority are applied later. Most have 1000.
+[priority]
+# "com.example.mixin.WorldMixin" = 900

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "weftfabric.testmod",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ForeignMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

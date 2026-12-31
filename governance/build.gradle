@@ -22,4 +22,5 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
 	useJUnitPlatform()
+	workingDir = temporaryDir // the loader leaves a log file where it runs
 }

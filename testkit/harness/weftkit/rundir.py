@@ -89,4 +89,7 @@ def create(label, *, arm, world=None, extra_mods=(), without_mods=(), only_mods=
     if arm.overlay:
         with zipfile.ZipFile(arm.overlay_file or overlay_zip()) as archive:
             archive.extractall(folder)
+        if world is not None:
+            (folder / "config/weft-fabric").mkdir(exist_ok=True)
+            (folder / "config/weft-fabric/accepted-worlds.txt").write_text("world\n")
     return folder

@@ -1,0 +1,34 @@
+# Handlers of other mods in methods that a feature leaves out, with the reason why that is harmless. See docs/architecture.md.
+# feature, mod, handler, hash of its code, reason
+
+early-filter carpet-tis-addition carpettisaddition.mixins.utils.command.CommandSourceStackMixin#copyExtraParsedArgsIfNeeded b0c22b0178f33173 copies arguments to a source that nobody uses, because its entity is dropped by the next stage
+
+nbt-tags balm net.blay09.mods.balm.mixin.EntityMixin#saveWithoutId 5247dfb427dca491 writes a key of its own into the saved data, the tags stay as they are
+nbt-tags cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinEntity#toTag 4fe43a1567fb383b writes a key of its own into the saved data, the tags stay as they are
+nbt-tags carpet-extra carpetextra.mixins.EntityMixin#fillDoubleAppender 70123685556453e6 helps to write a key of its own, only with the rule reloadSuffocationFix
+nbt-tags carpet-extra carpetextra.mixins.EntityMixin#onToTag b3c5b996a51249b8 writes a key of its own into the saved data, the tags stay as they are, only with the rule reloadSuffocationFix
+nbt-tags clumps com.blamejared.clumps.mixin.MixinExperienceOrb#addAdditionalSaveData bdd6e6d308edaee3 writes a key of its own into the saved data, the tags stay as they are
+nbt-tags clumps com.blamejared.clumps.mixin.MixinExperienceOrb#clumps$getClumpedMap fb4a8e6d4d45598a is only read there
+nbt-tags debugify dev.isxander.debugify.mixins.basic.mc121903.MinecraftCommandBlockMixin#writeNbt 47922e18369a6d9f writes a key of its own into the saved data, the tags stay as they are
+nbt-tags dopedhorses fr.gallonemilien.mixin.AbstractHorseMixin#dopedhorses$getShoes 21217d688c572b65 is only read there
+nbt-tags dopedhorses fr.gallonemilien.mixin.AbstractHorseMixin#saveData 7f1a3f3db4456d0a writes a key of its own into the saved data, the tags stay as they are
+nbt-tags fabric-data-attachment-api-v1 net.fabricmc.fabric.mixin.attachment.EntityMixin#writeEntityAttachments 79c6be1d45c63290 writes a key of its own into the saved data, the tags stay as they are
+nbt-tags puzzleslib fuzs.puzzleslib.fabric.mixin.MobFabricMixin#addAdditionalSaveData c8b462932cf2a1a8 writes a key of its own into the saved data, the tags stay as they are
+nbt-tags tcdcommons io.github.thecsdev.tcdcommons.mixin.events.MixinServerPlayerEntity#onWriteCustomDataToNbt 738de91a0244b2f8 lets other mods write keys of their own
+
+standing carpet-tis-addition carpettisaddition.mixins.helpers.mixin.IWorldMixin#method_20743 89c669940e32894e other entities cannot let one fall that stands on a whole block
+standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_checkMovement ae370567d3e19333 is not applied together with Lithium
+standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_dontUseThatLargeBlockCollisions cbc4cc16946f8537 is not applied together with Lithium
+standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_theCollisionsListParameterIsIncompleteSoDontReturnEvenIfItIsEmpty e1dbc8b9c1967646 is not applied together with Lithium
+standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_useTheAxisOnlyBlockCollisionsForSpeed feaacd4e58ce3f83 is not applied together with Lithium
+standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.compat.lithium.EntityMixin#dontUseThatLargeBlockCollisions 119506819f293f6b chooses which blocks a fast entity looks at, and the block under one that stands is among them
+standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.compat.lithium.EntityMixin#useAxisOnlyBlockCollisions 1f44be55addc0c41 chooses which blocks a fast entity looks at, and the block under one that stands is among them
+standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#lithium$CollideMovement 282a5e72a5798685 gives the same answer: no movement if the block under the feet is whole
+standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#method_20736 d38715ae6d137a46 gives the same answer: no movement if the block under the feet is whole
+standing vehicleupgrade fuzs.vehicleupgrade.mixin.AbstractBoatMixin#method_49476 f9af41cd69ee6c64 the height of a step does not matter without a movement to the side
+
+structure-mobs carpet carpet.mixins.ChunkGenerator_customMobSpawnsMixin#checkCMSpawns f4a53c0a9245aaa5 we look into the same table of Carpet and leave out no structure that is in it
+
+surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8497 82371564d561dd85 the same chunk, only faster
+surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#method_8320 d9cc2c962b996335 the same block, only faster
+surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#skipFluidHeightLimitTest 5c1cf40a7fa6abe5 leaves out a test of the height that the chunk makes as well

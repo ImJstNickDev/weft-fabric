@@ -21,10 +21,15 @@ final class Skipped {
 		entity.touchingUnloadedChunk();
 		entity.isPushedByFluid();
 		level.getFluidState(pos);
+		level.isOutsideBuildHeight(pos);
+		level.getChunkAt(pos);
 		fluid.is(FluidTags.WATER);
 		// the search for a wall
 		BlockPos.betweenClosedStream(entity.getBoundingBox());
 		level.getBlockState(pos);
+		level.isOutsideBuildHeight(pos.getY());
+		level.getSectionIndex(pos.getY());
+		level.getChunk(pos.getX(), pos.getZ());
 		state.isAir();
 	}
 }
