@@ -74,6 +74,17 @@ public class LaunchHooks {
 		return transformer.transformClassBytes(name, name, beforeMixins);
 	}
 
+	/** True if looking for a class that is not defined yet would only end in a ClassNotFoundException. */
+	public boolean isKnownMissing(String name) {
+		return false;
+	}
+
+	/** Nobody could find this class. */
+	public void classMissing(String name) { }
+
+	/** Classes that were missing may be there now. */
+	public void classPathChanged() { }
+
 	/** The pre-launch entrypoints are done and the game is about to start. */
 	public void beforeGame(ClassLoader gameClassLoader) { }
 }

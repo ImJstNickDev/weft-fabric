@@ -18,6 +18,8 @@ import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import it.unimi.dsi.fastutil.objects.Object2BooleanMaps;
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.GameTypePredicate;
 import net.minecraft.advancements.critereon.MinMaxBounds;
@@ -29,7 +31,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemEntityPropertyCondition;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * What is known about the conditions of one criterion. Exactly one of these holds:

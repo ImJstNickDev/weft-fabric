@@ -10,12 +10,32 @@
       ]
     },
     {
+      "name": "axiom-markers",
+      "default": "on",
+      "summary": "Lets Axiom compare the markers of a level only after one of them changed",
+      "mixins": [
+        "axiom.MarkerMixin",
+        "axiom.ServerLevelMixin"
+      ],
+      "needsMod": "axiom"
+    },
+    {
       "name": "entity-index",
       "default": "on",
-      "summary": "Finds entities of one type without looking at all others",
+      "summary": "Finds entities by type and scoreboard tag directly, in vanilla order",
       "mixins": [
-        "entityindex.EntityLookupMixin"
+        "entityindex.EntityLookupMixin",
+        "entityindex.EntityMixin",
+        "entityindex.EntitySelectorMixin",
+        "entityindex.EntitySelectorOptionsMixin",
+        "entityindex.ReloadableServerResourcesMixin"
       ]
+    },
+    {
+      "name": "missing-classes",
+      "default": "on",
+      "summary": "Remembers classes that do not exist instead of searching every jar again",
+      "mixins": []
     },
     {
       "name": "nbt-tags",
@@ -26,6 +46,16 @@
         "nbttags.EntitySelectorOptionsMixin"
       ],
       "skips": "weftfabric.runtime.nbttags.Skipped"
+    },
+    {
+      "name": "near-players",
+      "default": "on",
+      "summary": "Drops entities without a player near them before a data pack runs a command as each of them",
+      "mixins": [
+        "nearplayers.BuildContextsMixin",
+        "nearplayers.EntitySelectorMixin",
+        "nearplayers.ExecuteCommandMixin"
+      ]
     },
     {
       "name": "player-criteria",

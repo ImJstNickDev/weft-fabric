@@ -1,0 +1,99 @@
+"""measure: compares arms on a copy of a real world with fake players standing at chosen places.
+
+The world and the places are private, so both are given as paths. The places are a JSON list:
+[{"dimension": "overworld", "x": 0, "y": 64, "z": 0}, ...], busiest first.
+"""
+import json
+import pathlib
+import random
+import re
+import statistics
+import time
+
+from . import rundir
+from .arms import ARMS
+from .server import Server
+
+# LuckPerms never sees Carpet's fake players log in, and the error it throws leaves them half set up.
+WITHOUT = ["(?i)^luckperms"]
+DIMENSIONS = {"overworld": "minecraft:overworld", "nether": "minecraft:the_nether", "end": "minecraft:the_end"}
+QUERY = r"Average time per tick: ([0-9.]+) ?ms[\s\S]*?P50: ([0-9.]+) ?ms,? P95: ([0-9.]+) ?ms,? P99: ([0-9.]+) ?ms"
+
+
+def register(commands):
+    measure = commands.add_parser("measure", help="milliseconds per tick of several arms on a copy of a real world")
+    measure.add_argument("--world", type=pathlib.Path, required=True)
+    measure.add_argument("--places", type=pathlib.Path, required=True)
+    measure.add_argument("--arms", default="S,O", help="run one after the other, for example S,O,S,O")
+    measure.add_argument("--bots", type=int, default=18)
+    measure.add_argument("--groups", type=int, default=0, help="number of places to use; 0 is one for each bot, 1 puts everybody together")
+    measure.add_argument("--ticks", type=int, default=2000)
+    measure.add_argument("--warm-up", type=int, default=1500)
+    measure.add_argument("--real-time", action="store_true", help="let the server run at 20 ticks per second instead of sprinting")
+    measure.add_argument("--heap", default="8G")
+    measure.add_argument("--seed", type=int, default=1)
+    measure.add_argument("--flag", action="append", default=[], help="extra JVM flag")
+    measure.add_argument("--profile", action="store_true", help="also record with Java Flight Recorder")
+    measure.set_defaults(run=run_measure)
+
+
+def place_bots(server, count, places, groups, chance):
+    """Puts the bots around the places. A third of them walks, a third swings, the rest stands still."""
+    used = places[:groups or count]
+    for number in range(count):
+        place = used[number % len(used)]
+        dx, dz = (0, 0) if number < len(used) else (chance.randint(-6, 6), chance.randint(-6, 6))
+        server.say(f"player b{number + 1} spawn at {place['x'] + dx + 0.5} {place['y']} {place['z'] + dz + 0.5} facing {chance.randint(-180, 179)} 10 "
+                   f"in {DIMENSIONS[place['dimension']]} in survival")
+        server.ask("list", r"There are \d+ of a max")
+    for effect in ["resistance", "fire_resistance", "saturation", "water_breathing"]:
+        server.say(f"effect give @a minecraft:{effect} infinite 4 true")
+    for number in range(count):
+        if number % 3 == 1:
+            server.say(f"player b{number + 1} move forward")
+            server.say(f"player b{number + 1} jump continuous")
+        elif number % 3 == 2:
+            server.say(f"player b{number + 1} attack interval 20")
+
+
+def run_block(server, args, chance):
+    """100 ticks. Returns average, P50, P95 and P99 in milliseconds."""
+    for number in range(1, args.bots, 3):
+        server.say(f"player b{number + 1} turn {chance.choice(['left', 'right', 'back'])}")
+    if args.real_time:
+        time.sleep(5)
+    else:
+        server.sprint(100, timeout=120)
+    return [float(value) for value in server.ask("tick query", QUERY).groups()]
+
+
+def run_measure(args):
+    places = json.loads(args.places.read_text())
+    rows = []
+    for name in args.arms.split(","):
+        arm = ARMS[name]
+        chance = random.Random(args.seed)
+        flags = list(args.flag)
+        if args.profile:
+            flags.append("-XX:StartFlightRecording=filename=rec.jfr,settings=profile")
+        folder = rundir.create(f"measure-{name}", arm=arm, world=args.world, without_mods=WITHOUT)
+        with Server(folder, arm, heap=args.heap, flags=flags) as server:
+            server.wait_ready(timeout=300)
+            place_bots(server, args.bots, places, args.groups, chance)
+            for _ in range(args.warm_up // 100):
+                run_block(server, args, chance)
+            before = server.thread_seconds()
+            blocks = [run_block(server, args, chance) for _ in range(args.ticks // 100)]
+            cpu, waited = ((after - start) * 1000 / (len(blocks) * 100) for start, after in zip(before, server.thread_seconds()))
+            online = int(server.ask("list", r"There are (\d+) of a max").group(1))
+            entities = {short: int(server.ask(f"execute in {long} run execute if entity @e[distance=0..]", r"Test passed. Count: (\d+)|Test failed").group(1) or 0)
+                        for short, long in DIMENSIONS.items()}
+            code = server.stop(timeout=180)
+        average, p50, p95, p99 = (statistics.fmean(column) for column in zip(*blocks))
+        rows.append((name, average))
+        print(f"{name}: average {average:.2f} ms, P50 {p50:.2f}, P95 {p95:.2f}, P99 {p99:.2f} | CPU {cpu:.2f} ms per tick, {waited:.2f} waiting for one | slowest 100 ticks {max(b[0] for b in blocks):.2f} | "
+              f"{online} of {args.bots} bots, entities {sum(entities.values())} {entities} | exit code {code} | {folder}", flush=True)
+        errors = len(re.findall(r"/ERROR\]", server.text()))
+        if errors:
+            print(f"   {errors} error lines in the console")
+    return 0

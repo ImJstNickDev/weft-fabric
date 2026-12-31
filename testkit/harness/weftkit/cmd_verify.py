@@ -11,6 +11,13 @@ from .server import Server
 
 TAGS = ["weft_a", "weft_b", "weft_c", "refresh_operator"]
 MOBS = ["marker", "armor_stand", "item_frame", "pig", "villager"]
+# Asked again and again, like the selectors of a data pack.
+SELECTORS = ["@e[tag=weft_a]", "@e[type=marker,tag=weft_a]", "@e[type=marker,tag=weft_a,tag=weft_b]", "@e[type=marker,tag=!weft_a]", "@e[tag=weft_b,tag=!weft_c]",
+             "@e[type=#minecraft:can_breathe_under_water,tag=weft_c]", "@e[type=!marker,tag=weft_a]", "@e[tag=]", "@e[type=pig,tag=!]", "@e[type=pig,nbt={OnGround:1b},tag=weft_b]",
+             "@e[type=armor_stand,tag=weft_a,limit=2]", "@n[type=marker,tag=weft_b]", "@e[type=marker,distance=..20,tag=weft_a]", "@e[type=marker,name=!x,tag=weft_b]"]
+# A sorter that looks for the storage blocks of mods that are not installed.
+SORTER = ["setblock 0 -60 30 automaticsorter:sorter_controller[facing=north]", "setblock 0 -60 31 automaticsorter:pipe", "setblock 0 -60 29 barrel",
+          "setblock 0 -60 32 automaticsorter:filter[facing=south]", "setblock 0 -60 33 barrel", "item replace block 0 -60 29 container.0 with stone 64"]
 
 
 def register(commands):
@@ -74,6 +81,8 @@ def random_command(chance, bots, names, asked):
         lambda: f"execute as @e[nbt={invert}{pattern(chance)}] run tag @s {chance.choice(['add', 'remove'])} {chance.choice(TAGS)}",
         lambda: f"execute as @a[nbt={invert}{pattern(chance)}] run tag @s {chance.choice(['add', 'remove'])} {chance.choice(TAGS)}",
         lambda: f"kill @e[type=!player,nbt={pattern(chance)},limit=2]",
+        lambda: f"data merge entity @e[type=!player,sort=random,limit=1] {{Tags:[\"{chance.choice(TAGS)}\",\"{chance.choice(TAGS)}\"]}}",
+        lambda: f"execute in {chance.choice(['overworld', 'the_nether'])} run tp @e[type=!player,sort=random,limit=1] {chance.randint(-20, 40)} {chance.choice([-60, 100])} 0",
     ])()
 
 
@@ -85,10 +94,16 @@ def run(args):
     with Server(folder, arm, flags=["-Dweftfabric.all=verify", *args.flag]) as server:
         server.wait_ready()
         server.say("gamerule sendCommandFeedback false")
+        server.say("forceload add 0 30")
+        server.sprint(60, timeout=60)
+        for command in SORTER:
+            server.say(command)
         online = spawn_bots(server, args.bots)
         for number in range(args.rounds):
             for _ in range(12):
                 server.say(random_command(chance, args.bots, names, asked))
+                for selector in chance.sample(SELECTORS, 5):
+                    server.say(f"execute as {selector} at @s if entity @p[distance=..{chance.choice([5, 16, 30])}] run tag @s {chance.choice(['add', 'remove'])} {chance.choice(TAGS)}")
             if number % 25 == 24:
                 server.say("reload")
             server.sprint(20, timeout=60)

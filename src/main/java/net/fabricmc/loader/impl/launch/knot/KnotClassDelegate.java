@@ -158,6 +158,7 @@ final class KnotClassDelegate<T extends ClassLoader & ClassLoaderAccess> impleme
 
 		try {
 			classLoader.addUrlFwd(UrlUtil.asUrl(path));
+			weftfabric.launch.LaunchHooks.get().classPathChanged(); // weft-fabric
 		} catch (MalformedURLException e) {
 			throw new RuntimeException(e);
 		}
@@ -228,6 +229,7 @@ final class KnotClassDelegate<T extends ClassLoader & ClassLoaderAccess> impleme
 				if (name.startsWith("java.")) { // fast path for java.** (can only be loaded by the platform CL anyway)
 					c = PLATFORM_CLASS_LOADER.loadClass(name);
 				} else {
+					if (weftfabric.launch.LaunchHooks.get().isKnownMissing(name)) throw new ClassNotFoundException(name); // weft-fabric
 					c = tryLoadClass(name, false); // try local load
 
 					if (c == null) { // not available locally, try system class loader
@@ -239,6 +241,7 @@ final class KnotClassDelegate<T extends ClassLoader & ClassLoaderAccess> impleme
 								c = PLATFORM_CLASS_LOADER.loadClass(name);
 								if (LOG_CLASS_LOAD) Log.info(LogCategory.KNOT, "loaded resources-less class %s from platform class loader");
 							} catch (ClassNotFoundException e) {
+								weftfabric.launch.LaunchHooks.get().classMissing(name); // weft-fabric
 								if (LOG_CLASS_LOAD_ERRORS) Log.warn(LogCategory.KNOT, "can't find class %s", name);
 								throw e;
 							}

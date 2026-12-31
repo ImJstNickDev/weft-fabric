@@ -7,6 +7,7 @@ import re
 import shutil
 import signal
 import subprocess
+import threading
 import time
 
 from .settings import HOME, SETTINGS, setting_path
@@ -57,6 +58,25 @@ def sandbox_command(folder, jdk, extra_read_only=()):
     raise SystemExit(f"unknown sandbox '{kind}'")
 
 
+def free_gigabytes():
+    kilobytes = re.search(r"^MemAvailable:\s+(\d+)", pathlib.Path("/proc/meminfo").read_text(), re.M).group(1)
+    return int(kilobytes) / 1024 ** 2
+
+
+def reason_to_stop():
+    """Why no test may run on this machine now, or None. The guard protects whatever else the machine does."""
+    if free_gigabytes() < SETTINGS["keep_free_gb"]:
+        return f"less than {SETTINGS['keep_free_gb']} GB of memory left"
+    if SETTINGS["guard"]:
+        try:
+            done = subprocess.run(SETTINGS["guard"], shell=True, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+        except subprocess.TimeoutExpired:
+            return "the guard command did not answer"
+        if done.returncode:
+            return (done.stdout + done.stderr).strip() or f"the guard command ended with {done.returncode}"
+    return None
+
+
 class Server:
     """Use as a context manager: the server is always gone when the block ends."""
 
@@ -66,9 +86,10 @@ class Server:
         self.jdk = pathlib.Path(jdk or setting_path("jdk"))
         heap = heap or SETTINGS["heap"]
         java = [str(self.jdk / "bin/java"), f"-Xms{heap}", f"-Xmx{heap}", *arm.flags, *flags, "-jar", arm.jar, "nogui"]
-        self.command = [*sandbox_command(self.folder, self.jdk, read_only), *java]
+        self.command = [*SETTINGS["prefix"], *sandbox_command(self.folder, self.jdk, read_only), *java]
         self.console = self.folder / "console.log"
         self.process = None
+        self.stopped_because = None
         self.position = 0
         self._slot = None
 
@@ -76,6 +97,9 @@ class Server:
         self._slot = server_slot()
         self._slot.__enter__()
         try:
+            reason = reason_to_stop()
+            if reason:
+                raise ServerProblem(f"not started: {reason}")
             output = self.console.open("wb")
             self.process = subprocess.Popen(self.command, cwd=self.folder, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
             output.close()
@@ -83,7 +107,17 @@ class Server:
             self._slot.__exit__(None, None, None)
             raise
         self.started = time.monotonic()
+        threading.Thread(target=self._guard, daemon=True).start()
         return self
+
+    def _guard(self):
+        while self.process.poll() is None:
+            reason = reason_to_stop()
+            if reason:
+                self.stopped_because = reason
+                self.kill()
+                return
+            time.sleep(3)
 
     def __exit__(self, kind, value, trace):
         try:
@@ -96,8 +130,11 @@ class Server:
             self._slot.__exit__(None, None, None)
 
     def say(self, command):
-        self.process.stdin.write(command.encode() + b"\n")
-        self.process.stdin.flush()
+        try:
+            self.process.stdin.write(command.encode() + b"\n")
+            self.process.stdin.flush()
+        except OSError:
+            raise ServerProblem(f"stopped the test: {self.stopped_because}" if self.stopped_because else f"the server is gone\n{self.tail()}") from None
 
     def text(self):
         return self.console.read_text(encoding="utf-8", errors="replace")
@@ -117,6 +154,8 @@ class Server:
             if match:
                 self.position = start + len(complete[:match.end()].encode("utf-8", errors="replace"))
                 return match
+            if not alive and self.stopped_because:
+                raise ServerProblem(f"stopped the test: {self.stopped_because}")
             if not alive:
                 raise ServerProblem(f"the server ended with code {self.process.returncode} while waiting for '{rule.pattern}'\n{self.tail()}")
             if time.monotonic() > deadline:
@@ -136,6 +175,15 @@ class Server:
     def sprint(self, ticks, timeout):
         """Runs ticks as fast as possible and returns the mean milliseconds per tick."""
         return float(self.ask(f"tick sprint {ticks}", r"Sprint completed with .* or ([0-9.]+) ms per tick", timeout).group(1))
+
+    def thread_seconds(self, name="Server thread"):
+        """CPU time of one thread and the time it had to wait for a CPU. Other work on the machine hardly changes the first."""
+        for task in pathlib.Path("/proc").glob("[0-9]*/task/*"):
+            with contextlib.suppress(OSError):
+                if (task / "comm").read_text().strip() == name and os.getsid(int(task.parts[2])) == self.process.pid:
+                    used, waited = (task / "schedstat").read_text().split()[:2]
+                    return int(used) / 1e9, int(waited) / 1e9
+        raise ServerProblem(f"no thread '{name}'")
 
     def stop(self, timeout=60):
         self.say("stop")

@@ -7,7 +7,6 @@ package weftfabric.runtime.progress;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.jetbrains.annotations.Nullable;
-
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
 

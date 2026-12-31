@@ -25,6 +25,8 @@ import net.fabricmc.loader.impl.util.log.LogCategory;
 public final class Governance extends LaunchHooks {
 	static final LogCategory LOG = LogCategory.createCustom("weft-fabric");
 
+	private volatile MissingClasses missingClasses;
+
 	public Governance() { }
 
 	@Override
@@ -41,7 +43,26 @@ public final class Governance extends LaunchHooks {
 		}
 
 		Features.decide(decision);
+		missingClasses = MissingClasses.create(gameClassLoader);
 		Log.info(LOG, "Features: %s", decision.isEmpty() ? "none" : decision);
+	}
+
+	@Override
+	public boolean isKnownMissing(String name) {
+		MissingClasses missing = missingClasses;
+		return missing != null && missing.isKnown(name);
+	}
+
+	@Override
+	public void classMissing(String name) {
+		MissingClasses missing = missingClasses;
+		if (missing != null) missing.add(name);
+	}
+
+	@Override
+	public void classPathChanged() {
+		MissingClasses missing = missingClasses;
+		if (missing != null) missing.clear();
 	}
 
 	private static List<FeatureList.Feature> readFeatures() {

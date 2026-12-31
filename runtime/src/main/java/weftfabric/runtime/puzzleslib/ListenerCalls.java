@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-
 import weftfabric.launch.Features;
 
 /**

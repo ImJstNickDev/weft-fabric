@@ -5,15 +5,15 @@
 
 package weftfabric.runtime.mixin.criteria;
 
-import net.minecraft.advancements.CriterionProgress;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
 import weftfabric.runtime.criteria.ProgressWatch;
+
+import net.minecraft.advancements.CriterionProgress;
 
 /** The only place where a criterion becomes done or undone. */
 @Mixin(CriterionProgress.class)

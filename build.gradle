@@ -350,12 +350,12 @@ tasks.register('javadocJar', Jar) {
 build.dependsOn javadocJar
 
 allprojects {
+	def ours = ["governance", "runtime", "testkit"].any { project.path == ":$it" || project.path.startsWith(":$it:") }
+
 	checkstyle {
 		configFile = project.rootProject.file("checkstyle.xml")
-		toolVersion = '8.44'
+		toolVersion = ours ? '10.26.1' : '8.44' // ours uses record patterns, which 8.44 cannot read
 	}
-
-	def ours = ["governance", "runtime", "testkit"].any { project.path == ":$it" || project.path.startsWith(":$it:") }
 
 	spotless {
 		java {

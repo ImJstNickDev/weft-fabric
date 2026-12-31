@@ -7,14 +7,14 @@ package weftfabric.runtime.nbttags;
 
 import java.util.Set;
 
+import org.jetbrains.annotations.Nullable;
+import weftfabric.launch.Features;
+import weftfabric.runtime.Verify;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.world.entity.Entity;
-import org.jetbrains.annotations.Nullable;
-
-import weftfabric.launch.Features;
-import weftfabric.runtime.Verify;
 
 /**
  * An NBT pattern like {@code {Tags:["a","b"]}}. Vanilla saves the whole entity to compare it; the answer only depends on

@@ -14,6 +14,9 @@ DEFAULTS = {
     "heap": "6G",
     "parallel_servers": 3,  # more would make the machine swap or distort measurements
     "sandbox": "auto",  # auto, bwrap, unshare or none
+    "prefix": [],  # put in front of every server, for example ["choom", "-n", "1000", "--"]
+    "guard": "",  # shell command run every few seconds next to a server; the test ends at once when it fails
+    "keep_free_gb": 4,  # the test ends when the machine has less memory left
 }
 
 

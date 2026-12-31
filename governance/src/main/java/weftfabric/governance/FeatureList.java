@@ -64,7 +64,7 @@ public record FeatureList(List<Feature> features) {
 		}
 
 		reader.endObject();
-		if (name == null || summary == null || mixins.isEmpty()) throw new IOException("a feature in " + FILE + " needs name, summary and mixins");
+		if (name == null || summary == null) throw new IOException("a feature in " + FILE + " needs name and summary");
 		if (!"on".equals(byDefault) && !"off".equals(byDefault)) throw new IOException("feature " + name + ": default must be on or off");
 
 		return new Feature(name, byDefault.equals("on"), summary, List.copyOf(mixins), skips, needsMod);

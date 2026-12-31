@@ -15,6 +15,10 @@ import java.util.List;
 import java.util.Set;
 
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import org.jetbrains.annotations.Nullable;
+import weftfabric.launch.Features;
+import weftfabric.runtime.Verify;
+
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.CriterionTrigger;
 import net.minecraft.advancements.critereon.PlayerTrigger;
@@ -24,10 +28,6 @@ import net.minecraft.server.PlayerAdvancements;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import org.jetbrains.annotations.Nullable;
-
-import weftfabric.launch.Features;
-import weftfabric.runtime.Verify;
 
 /**
  * The open criteria of one player for one trigger, in the order of the HashSet that vanilla uses.

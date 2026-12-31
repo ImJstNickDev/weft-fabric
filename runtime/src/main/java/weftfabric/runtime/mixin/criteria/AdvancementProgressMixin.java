@@ -7,8 +7,6 @@ package weftfabric.runtime.mixin.criteria;
 
 import java.util.Map;
 
-import net.minecraft.advancements.AdvancementProgress;
-import net.minecraft.advancements.CriterionProgress;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,8 +15,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
 import weftfabric.runtime.criteria.ProgressWatch;
+
+import net.minecraft.advancements.AdvancementProgress;
+import net.minecraft.advancements.CriterionProgress;
 
 @Mixin(AdvancementProgress.class)
 abstract class AdvancementProgressMixin implements ProgressWatch.Watched {
