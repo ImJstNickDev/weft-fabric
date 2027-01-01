@@ -20,6 +20,7 @@ from .arms import ARMS
 from .cmd_boot import spawn_bots
 from .server import Server, ServerProblem
 from .settings import HOME, ROOT, setting_path
+from .troubles import TROUBLE
 
 LIMITS = {"mean": 30, "p95": 40, "p99": 50}  # milliseconds per tick, test 10 of docs/testing.md
 WARM_UP = 60  # seconds; longer than a flying player needs for its circle, so no new land is generated later
@@ -40,10 +41,6 @@ RULES = {
     "mobGriefing": "false",  # no holes in the ground under the players
     "commandModificationBlockLimit": "1000000",
 }
-TROUBLE = re.compile(
-    r"moved too quickly|moved wrongly|was kicked for|that couldn't be processed|Error sending packet|Failed to handle packet|configuration task"
-    r"|Rejecting UseItemOnPacket|invalid carried item|attack an invalid entity|while handling in channel|unexpected exception|lost connection: (?!Disconnected)"
-)
 GC_PAUSE = re.compile(r"\[(\d+)ms\] GC\(\d+\).* Pause .* ([0-9.]+)ms$", re.MULTILINE)
 HEAP_AFTER = re.compile(r"\] GC\(\d+\) .*\dM.*->(\d+)M")
 

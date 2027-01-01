@@ -46,7 +46,7 @@ Each step starts only if the previous one is clean and the numbers say it pays o
 ## Phase 4: hand-over
 
 - [ ] 24 hours with 25 synthetic players
-- [ ] Installation guide
+- [x] Installation guide
 
 ## Later
 

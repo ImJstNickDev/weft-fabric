@@ -49,7 +49,7 @@ def place_bots(server, count, places, groups, chance):
         dx, dz = (0, 0) if number < len(used) else (chance.randint(-6, 6), chance.randint(-6, 6))
         server.say(f"player b{number + 1} spawn at {place['x'] + dx + 0.5} {place['y']} {place['z'] + dz + 0.5} facing {chance.randint(-180, 179)} 10 "
                    f"in {DIMENSIONS[place['dimension']]} in survival")
-        server.ask("list", r"There are \d+ of a max")
+        server.ask("list", r"There are \d+ of a max", timeout=120)  # a busy computer needs long for the first land
     for effect in ["resistance", "fire_resistance", "saturation", "water_breathing"]:
         server.say(f"effect give @a minecraft:{effect} infinite 4 true")
     for number in range(count):

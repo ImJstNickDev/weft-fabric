@@ -24,10 +24,10 @@ difference between Rs and Rn is a race.
 | 5 | Threads against threads | D, R1, Rs, Rn | same hash per area and tick, 20 random orders, 2 and 4 threads |
 | 6 | Duplication: numbered items, counts per type, borders, breaking during transfers, portals, death, saving during unload, forced stop, `kill -9` | S, O, D, Rn | 300,000 operations: no number twice, never more than expected, losses no higher than S |
 | 7 | Statistics: spawning, growth, farm output | S, D, Rn | within 2% |
-| 8 | A real client for 30 minutes | L, O, D, Rn | no error |
+| 8 | A real client with all its mods for 30 minutes (`client`) | L, O, D, Rn | it stays connected, and neither log shows an error that S does not show |
 | 9 | World opened by the fork, then by stock Fabric | L, O, Rn | same inventory |
 | 10 | Load with 25 synthetic players that have a past (`load --history`, or `--recipes`) | S, O, D, Rn | mean at most 30 ms, p95 40, p99 50 |
-| 11 | 24 hours with 25 synthetic players | O, Rn | 0 violations, 0 hidden errors, stable memory |
+| 11 | 24 hours with 25 synthetic players (`soak`) | O, Rn | 0 violations, 0 hidden errors, stable memory |
 
 What each release needs: `weft.1` tests 1, 2, 3 (S = L), 8 and 9. `weft.2` also 4, 6, 10 and 11 in mode O.
 `weft.3` tests 4 to 11 in modes D and Rn.
@@ -38,6 +38,30 @@ Vanilla seeds every world and every entity from the clock, so two runs of the sa
 The test kit therefore runs the same Java agent and the same probe mod in both runs: they fix the seeds and the order
 in which chunks finish loading, and write one hash per tick. The agent also records the SHA-256 of every class as it is
 defined, which shows exactly which code differs between two loaders.
+
+## A real client without a screen
+
+`testkit.py client` takes an instance of PrismLauncher with the client of the pack, copies its mods and settings into the
+run folder, and starts it on a display that exists only in memory. The processor draws the picture, so it needs neither a
+graphics card nor a window. The console moves the player from place to place and gives him items, and keys and mouse
+buttons are pressed at random: he walks, digs, builds, opens what stands in front of him and his own inventory. A client
+with a few hundred mods always logs errors, above all without a network, so the test only counts kinds of errors that the
+run with stock Fabric did not show. It keeps a picture of every place.
+
+It needs `Xvfb`, and Mesa with its software renderer.
+
+## Many hours
+
+`testkit.py soak` fills a copy of a real world with fake players, who move on to the next place every five minutes, so that
+chunks load, save and leave all the time. Stock Fabric runs first, for half an hour, to learn which errors this pack always
+logs. The run with the fork fails if
+
+- it shows a kind of error that stock Fabric did not show,
+- it crashes, hangs for more than 5 seconds (`weft-fabric/stuck-*.txt`), or does not stop cleanly at the end,
+- what is left in memory after a full collection grows by more than 15% between the first look and the last one. The first
+  look comes when every place has been visited.
+
+Its result also lists every class of ours with the number of objects at each look, so a leak of our own is easy to find.
 
 ## Safety
 
