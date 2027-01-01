@@ -14,19 +14,24 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 
 /**
- * A villager or trader that has no offers gets them when somebody asks for them, and that takes random numbers. Saving it
- * asks for them. Vanilla saves an entity to compare it with a pattern, so whoever answers without saving has to look here
- * first: otherwise the merchant would get his offers later than in vanilla, and different ones.
+ * Vanilla saves an entity to compare it with a pattern. Nearly always that changes nothing, but whoever answers without
+ * saving has to look here first. Two things are known, in the game and in the mods of the pack:
  *
- * <p>This is the only thing that saving an entity changes, in the game and in the mods of the pack.
+ * <ul>
+ * <li>A villager or trader that has no offers gets them when somebody asks for them, and that takes random numbers. Saving
+ * him asks for them. Otherwise he would get them later than in vanilla, and different ones.
+ * <li>A backpack that a player wears, see {@link WornBackpack}.
+ * </ul>
  */
 final class SavingChanges {
 	private SavingChanges() { }
 
 	/** True if the entity or something that is saved with it has to be saved once more the way vanilla does it. */
 	static boolean anything(Entity entity) {
+		if (!(entity instanceof ServerPlayer player)) return isMerchantWithoutOffersIn(entity);
+
 		// A player is saved together with the vehicle and everybody in it.
-		return isMerchantWithoutOffersIn(entity instanceof ServerPlayer ? entity.getRootVehicle() : entity);
+		return WornBackpack.isOutOfDate(player) || isMerchantWithoutOffersIn(player.getRootVehicle());
 	}
 
 	private static boolean isMerchantWithoutOffersIn(Entity entity) {

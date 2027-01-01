@@ -79,10 +79,11 @@ public final class TemplateReader {
 		outlines.remove(name);
 	}
 
-	/** Called right before the game forgets all templates. */
-	public synchronized void forgetAll() {
+	/** Lets the game forget all templates and take the new files. Who began to read in the middle of that would keep something old. */
+	public synchronized void forgetAll(Runnable game) {
 		changes++;
 		outlines.clear();
+		game.run();
 	}
 
 	private synchronized int changes() {

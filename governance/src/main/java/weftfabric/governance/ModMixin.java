@@ -68,6 +68,16 @@ record ModMixin(String mod, String config, String name, String kind, List<String
 			return TargetSelector.parse(text, null) instanceof ITargetSelectorByName selector ? selector.getName() : null;
 		}
 
+		/** The handler stands around the whole method. */
+		boolean wraps() {
+			return annotation != null && annotation.startsWith("@WrapMethod(");
+		}
+
+		/** The handler can decide that the rest of the method does not run. */
+		boolean canCancel() {
+			return annotation != null && annotation.startsWith("@Inject(") && annotation.contains("cancellable = true");
+		}
+
 		boolean touches(Member method) {
 			return isInjector() ? selectors.stream().anyMatch(selector -> selector.matches(method)) : name.equals(method.name()) && desc.equals(method.desc());
 		}

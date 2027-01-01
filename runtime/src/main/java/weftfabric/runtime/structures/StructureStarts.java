@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -39,8 +40,10 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
  * that chunk knows the pieces. If it is not there, the game loads it while the server waits: for every attempt to spawn a
  * mob and for every advancement that asks for the structure.
  *
- * <p>A start does not change once its chunk is made, so here it is kept. Chunks that come from the disk have their starts
- * read ahead, beside the server thread. A chunk that is there is asked as always. The idea comes from Weft.
+ * <p>A start does not change once its chunk is complete, so here it is kept. Chunks that come from the disk have their
+ * starts read ahead, beside the server thread. A chunk that is there is asked as always. The idea comes from Weft.
+ *
+ * <p>Loading the chunk has one more effect, and that is not left out: see {@link PointsOfInterest}.
  */
 public final class StructureStarts {
 	private static final String FEATURE = "structure-starts";
@@ -62,6 +65,13 @@ public final class StructureStarts {
 
 	private record Key(Structure structure, long chunk) { }
 
+	/**
+	 * What the disk says about a chunk.
+	 *
+	 * @param starts become starts when somebody asks, on the server thread like in the game
+	 */
+	private record Saved(CompoundTag starts, PointsOfInterest points) { }
+
 	private static final class Limited<K, V> extends LinkedHashMap<K, V> {
 		private final int most;
 
@@ -79,8 +89,7 @@ public final class StructureStarts {
 	private final ServerLevel level;
 	/** An invalid start stands for none. */
 	private final Map<Key, StructureStart> starts = new Limited<>(MOST_STARTS);
-	/** What the disk says about all starts of a chunk. It becomes a start when somebody asks, on the server thread like in the game. */
-	private final Map<Long, CompoundTag> readAhead = new Limited<>(MOST_READ_AHEAD);
+	private final Map<Long, Saved> readAhead = new Limited<>(MOST_READ_AHEAD);
 	private final LongOpenHashSet reading = new LongOpenHashSet();
 	private final Set<Structure> asked = new HashSet<>();
 
@@ -93,7 +102,7 @@ public final class StructureStarts {
 		if (!level.getServer().isSameThread() || isThere(chunk)) return null;
 
 		Key key = new Key(structure, chunk);
-		CompoundTag saved;
+		Saved saved;
 
 		synchronized (this) {
 			asked.add(structure);
@@ -103,20 +112,20 @@ public final class StructureStarts {
 			saved = readAhead.get(chunk);
 		}
 
-		if (saved == null) return null;
+		if (saved == null || !saved.points.load(level, chunk)) return null;
 
-		StructureStart start = load(structure, saved);
+		StructureStart start = load(structure, saved.starts);
 		keep(structure, chunk, start);
 		return start == null ? StructureStart.INVALID_START : start;
 	}
 
-	private @Nullable StructureStart load(Structure structure, CompoundTag saved) {
+	private @Nullable StructureStart load(Structure structure, CompoundTag starts) {
 		ResourceLocation name = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(structure);
-		Optional<CompoundTag> start = name == null ? Optional.empty() : saved.getCompound(name.toString());
+		Optional<CompoundTag> start = name == null ? Optional.empty() : starts.getCompound(name.toString());
 		return start.map(tag -> StructureStart.loadStaticStart(StructurePieceSerializationContext.fromLevel(level), tag, level.getSeed())).orElse(null);
 	}
 
-	/** Called with the answer of a chunk. */
+	/** Called with the answer of a complete chunk. In an incomplete one the structure can still move, when its blocks are placed. */
 	public synchronized void keep(Structure structure, long chunk, @Nullable StructureStart start) {
 		if (level.getServer().isSameThread()) starts.put(new Key(structure, chunk), start == null ? StructureStart.INVALID_START : start);
 	}
@@ -139,7 +148,8 @@ public final class StructureStarts {
 				long start = chunks.nextLong();
 				if (!isWorthReading(entry.getKey(), start) || isThere(start)) continue;
 
-				reader.read(start).whenComplete((saved, error) -> finish(start, saved == null ? null : saved.orElse(null)));
+				CompletableFuture<?> points = PointsOfInterest.read(level, start);
+				reader.read(start).whenComplete((saved, error) -> finish(start, saved == null ? null : saved.orElse(null), points));
 			}
 		}
 	}
@@ -151,13 +161,17 @@ public final class StructureStarts {
 	}
 
 	/** Called on any thread. Only complete chunks count, others may still get their starts. */
-	private void finish(long chunk, @Nullable CompoundTag saved) {
-		boolean isComplete = saved != null && SerializableChunkData.getChunkStatusFromTag(saved) == ChunkStatus.FULL;
-		CompoundTag begun = isComplete ? saved.getCompoundOrEmpty("structures").getCompoundOrEmpty("starts") : null;
-		if (begun != null) StructureTemplates.readAhead(level, begun);
+	private void finish(long chunk, @Nullable CompoundTag saved, CompletableFuture<?> points) {
+		Saved known = null;
+
+		if (saved != null && SerializableChunkData.getChunkStatusFromTag(saved) == ChunkStatus.FULL) {
+			CompoundTag begun = saved.getCompoundOrEmpty("structures").getCompoundOrEmpty("starts");
+			StructureTemplates.readAhead(level, begun);
+			known = new Saved(begun, PointsOfInterest.of(level, chunk, saved, points));
+		}
 
 		synchronized (this) {
-			if (reading.remove(chunk) && begun != null) readAhead.put(chunk, begun);
+			if (reading.remove(chunk) && known != null) readAhead.put(chunk, known);
 		}
 	}
 

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
 
 public class BypassedTest {
 	private static final int PUBLIC = Opcodes.ACC_PUBLIC, PRIVATE = Opcodes.ACC_PRIVATE, STATIC = Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC;
@@ -119,6 +120,26 @@ public class BypassedTest {
 		assertEquals(List.of("a Hopper.shown()V"), conflicts("Block.shown", TestClass.mixin("a", "Hopper", added)));
 		assertEquals(List.of("a Hopper.shown()V"), conflicts("Hopper.shown", TestClass.mixin("a", "Hopper", added)));
 		assertEquals(List.of(), conflicts("Block.tick", TestClass.mixin("a", "Hopper", added)));
+	}
+
+	@Test
+	public void findsHandlersInAMethodThatOneOfOursReplaces() {
+		ModMixin[] others = {TestClass.mixin("a", "Block", "x", "tick"), TestClass.mixin("b", "Block", "x", "hidden"), TestClass.mixin("c", "Block", "x", "shown"), TestClass.mixin("d", "Hopper", "x", "tick")};
+		List<String> found = List.of("a Block.tick()V", "b Block.hidden()V");
+		ClassNode list = new TestClass("Skipped", "java/lang/Object").method(STATIC, "methods", "Other.hidden").node;
+		String wraps = "@WrapMethod(method = \"tick\")", cancels = "@Inject(method = \"tick\", at = @At(\"HEAD\"), cancellable = true)", looks = "@Inject(method = \"tick\", at = @At(\"HEAD\"))";
+
+		assertEquals(found, replaced(list, cancels, others));
+		assertEquals(found, replaced(null, cancels, others));
+		assertEquals(found, replaced(list, wraps, others));
+		assertEquals(List.of(), replaced(null, wraps, others)); // only measures
+		assertEquals(List.of(), replaced(list, looks, others));
+	}
+
+	private static List<String> replaced(ClassNode list, String annotation, ModMixin... others) {
+		ModMixin.Change handler = new ModMixin.Change("ours", "()V", annotation, List.of(ModMixin.Selector.of("tick", Map.of())), 1, List.of(), "0");
+		ModMixin ours = TestClass.mixin("ours", "Block", handler), elsewhere = TestClass.mixin("elsewhere", "NoSuchClass", handler);
+		return Bypassed.find(list, new ClassFiles(GAME), List.of(ours, elsewhere), List.of(others)).conflicts().stream().map(conflict -> conflict.mixin().name() + " " + conflict.method()).sorted().toList();
 	}
 
 	@Test

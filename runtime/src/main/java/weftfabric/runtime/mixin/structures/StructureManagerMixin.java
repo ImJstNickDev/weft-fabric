@@ -49,7 +49,8 @@ abstract class StructureManagerMixin {
 		StructureStart start = original.call(manager, pos, structure, chunk);
 		if (ours != null) return StructureStarts.compare(ours, start, structure);
 
-		if (level instanceof StructureStarts.Keeping keeping) keeping.weft$structureStarts().keep(structure, pos.chunk().toLong(), start);
+		boolean complete = chunk instanceof ChunkAccess whole && whole.getPersistedStatus() == ChunkStatus.FULL;
+		if (complete && level instanceof StructureStarts.Keeping keeping) keeping.weft$structureStarts().keep(structure, pos.chunk().toLong(), start);
 		return start;
 	}
 

@@ -15,6 +15,9 @@ import java.util.Random;
 import java.util.Set;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.AbstractObjectCollection;
+import it.unimi.dsi.fastutil.objects.ObjectCollection;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -210,6 +213,45 @@ class WatchedEntitiesTest {
 		second.range = 0;
 		entities.startNoting(entities.findChanges(player, all.values()));
 		assertEquals(false, entities.isAsExpected());
+	}
+
+	/** The point of it all: the game has to go through everything only when something is left behind far away. */
+	@Test
+	void asksAllOnlyWhenSomethingIsFarAway() {
+		ObjectCollection<?> nobody = new AbstractObjectCollection<>() {
+			@Override
+			public ObjectIterator<Object> iterator() {
+				throw new AssertionError("goes through everything");
+			}
+
+			@Override
+			public int size() {
+				return all.size();
+			}
+		};
+		put(1, 5000, 0);
+		Thing first = put(2, 20, 0);
+		Thing second = put(3, 21, 0);
+		Thing third = put(4, 50, 0);
+		expectAndAsk(nobody, first, second);
+		player.x = 68;
+		expectAndAsk(nobody, third);
+		player.x = 69; // a step too far for the first
+		expectAndAsk(nobody, first);
+		player.x = 80; // the chunk of the second is now one behind those that can be seen
+		expectAndAsk(nobody, second);
+		expectAndAsk(nobody);
+
+		all.remove(4);
+		entities.remove(third);
+		expectAndAsk(nobody);
+		player.x = 20;
+		expectAndAsk(nobody, first, second);
+	}
+
+	private void expectAndAsk(ObjectCollection<?> everything, Thing... changes) {
+		assertEquals(Set.of(changes), entities.findChanges(player, everything));
+		for (Thing thing : changes) ask(thing);
 	}
 
 	/** Moves, adds and removes things and the player at random. The answer has to be that of the loop of the game. */

@@ -28,6 +28,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Blocks;
@@ -51,6 +52,7 @@ class StructureTemplatesTest {
 		private final Map<ResourceLocation, Optional<StructureTemplate>> kept = new ConcurrentHashMap<>();
 		private final Map<ResourceLocation, CompoundTag> disk = new ConcurrentHashMap<>(Map.of(NAME, tower(2)));
 		private final TemplateReader reader = new TemplateReader(this);
+		private CompoundTag content;
 		private int reads;
 		private Runnable whileReading = () -> { };
 
@@ -66,8 +68,9 @@ class StructureTemplatesTest {
 			whileReading.run();
 			if (saved == null) return Optional.empty();
 
+			content = TemplateReader.content(saved);
 			StructureTemplate template = new StructureTemplate();
-			template.load(BuiltInRegistries.BLOCK, TemplateReader.content(saved));
+			template.load(BuiltInRegistries.BLOCK, content);
 			return Optional.of(template);
 		}
 
@@ -158,8 +161,7 @@ class StructureTemplatesTest {
 	void nothingOldComesBackAfterAReload() {
 		Shelf shelf = new Shelf();
 		shelf.whileReading = () -> {
-			shelf.reader.forgetAll();
-			shelf.kept.clear();
+			shelf.reader.forgetAll(shelf.kept::clear);
 			shelf.disk.put(NAME, tower(9));
 			shelf.whileReading = () -> { };
 		};
@@ -167,11 +169,49 @@ class StructureTemplatesTest {
 		assertEquals(9, shelf.reader.outline(NAME).getSize().getX());
 
 		shelf.whileReading = () -> {
-			shelf.reader.forgetAll();
-			shelf.kept.clear();
+			shelf.reader.forgetAll(shelf.kept::clear);
 		};
 		shelf.reader.read(NAME);
 		assertNull(shelf.kept.get(NAME));
+	}
+
+	/** The game begins to forget before it takes the new files. */
+	@Test
+	void nobodyReadsInTheMiddleOfAReload() throws InterruptedException {
+		Shelf shelf = new Shelf();
+		Thread reader = new Thread(() -> {
+			shelf.reader.outline(NAME);
+			shelf.reader.read(NAME);
+		});
+
+		shelf.reader.forgetAll(() -> {
+			reader.start();
+			while (reader.isAlive() && reader.getState() != Thread.State.BLOCKED) Thread.onSpinWait();
+			shelf.disk.put(NAME, tower(9));
+			shelf.kept.clear();
+		});
+		reader.join();
+		assertEquals(9, shelf.kept.get(NAME).orElseThrow().getSize().getX());
+	}
+
+	@Test
+	void aReloadForgetsTheSizes() {
+		Shelf shelf = new Shelf();
+		shelf.reader.outline(NAME);
+		shelf.reader.forgetAll(() -> shelf.disk.put(NAME, tower(9)));
+		assertEquals(9, shelf.reader.outline(NAME).getSize().getX());
+	}
+
+	/** Otherwise the game would take it for a very old one. */
+	@Test
+	void anOutlineHasTheVersionOfTheGame() {
+		Shelf shelf = new Shelf();
+		shelf.reader.outline(NAME);
+		assertEquals(SharedConstants.getCurrentVersion().dataVersion().version(), NbtUtils.getDataVersion(shelf.content, 0));
+		assertEquals(Set.of("size", "DataVersion"), shelf.content.keySet());
+
+		shelf.reader.read(NAME);
+		assertSame(shelf.disk.get(NAME), shelf.content);
 	}
 
 	@Test

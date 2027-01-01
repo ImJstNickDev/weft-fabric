@@ -8,6 +8,8 @@ package weftfabric.runtime.mixin.templates;
 import java.util.Map;
 import java.util.Optional;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -65,9 +67,9 @@ abstract class StructureTemplateManagerMixin implements TemplateShelf {
 		return TemplateReader.content(saved);
 	}
 
-	@Inject(method = "onResourceManagerReload", at = @At("HEAD"))
-	private void weft$forgetAll(ResourceManager resources, CallbackInfo info) {
-		weft$reader.forgetAll();
+	@WrapMethod(method = "onResourceManagerReload")
+	private void weft$forgetAll(ResourceManager resources, Operation<Void> original) {
+		weft$reader.forgetAll(() -> original.call(resources));
 	}
 
 	@Inject(method = "remove", at = @At("HEAD"))

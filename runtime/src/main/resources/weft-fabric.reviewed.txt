@@ -4,7 +4,7 @@
 early-filter carpet-tis-addition carpettisaddition.mixins.utils.command.CommandSourceStackMixin#copyExtraParsedArgsIfNeeded b0c22b0178f33173 copies arguments to a source that nobody uses, because its entity is dropped by the next stage
 
 nbt-tags balm net.blay09.mods.balm.mixin.EntityMixin#saveWithoutId 5247dfb427dca491 writes a key of its own into the saved data, the tags stay as they are
-nbt-tags cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinEntity#toTag 4fe43a1567fb383b writes a key of its own into the saved data, the tags stay as they are
+nbt-tags cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinEntity#toTag 4fe43a1567fb383b writes a key of its own into the saved data, the tags stay as they are. A component could change something while it is saved: of those in the pack only a worn backpack does, see WornBackpack
 nbt-tags carpet-extra carpetextra.mixins.EntityMixin#fillDoubleAppender 70123685556453e6 helps to write a key of its own, only with the rule reloadSuffocationFix
 nbt-tags carpet-extra carpetextra.mixins.EntityMixin#onToTag b3c5b996a51249b8 writes a key of its own into the saved data, the tags stay as they are, only with the rule reloadSuffocationFix
 nbt-tags clumps com.blamejared.clumps.mixin.MixinExperienceOrb#addAdditionalSaveData bdd6e6d308edaee3 writes a key of its own into the saved data, the tags stay as they are
@@ -23,12 +23,29 @@ standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMo
 standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_useTheAxisOnlyBlockCollisionsForSpeed feaacd4e58ce3f83 is not applied together with Lithium
 standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.compat.lithium.EntityMixin#dontUseThatLargeBlockCollisions 119506819f293f6b chooses which blocks a fast entity looks at, and the block under one that stands is among them
 standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.compat.lithium.EntityMixin#useAxisOnlyBlockCollisions 1f44be55addc0c41 chooses which blocks a fast entity looks at, and the block under one that stands is among them
+standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#collectEntities 2931008d7ff9af47 other entities only matter for a step up, and nobody makes one without a movement to the side
+standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#collideMovementWithPostponedGetEntities 8715d67a32078631 gives the same answer: no movement if the block under the feet is whole
 standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#lithium$CollideMovement 282a5e72a5798685 gives the same answer: no movement if the block under the feet is whole
 standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#method_20736 d38715ae6d137a46 gives the same answer: no movement if the block under the feet is whole
+standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#postponeGetEntities 21f9c382d081766a only asks for other entities later, which has no effect
 standing vehicleupgrade fuzs.vehicleupgrade.mixin.AbstractBoatMixin#method_49476 f9af41cd69ee6c64 the height of a step does not matter without a movement to the side
+standing vehicleupgrade fuzs.vehicleupgrade.mixin.EntityMixin#collide$0 ec17319558aa572a only looks at a step up, and nobody makes one without a movement to the side
+standing vehicleupgrade fuzs.vehicleupgrade.mixin.EntityMixin#collide$1 e41949371ea07ec0 stops a vehicle when something is in the way of a passenger, but here it does not move
 
 structure-mobs carpet carpet.mixins.ChunkGenerator_customMobSpawnsMixin#checkCMSpawns f4a53c0a9245aaa5 we look into the same table of Carpet and leave out no structure that is in it
 
+structure-starts architectury dev.architectury.mixin.fabric.MixinSerializableChunkData#load 9abd5c67cf959d68 tells other mods that a chunk was read, but no mod of the pack listens
+structure-starts cardinal-components-chunk org.ladysnake.cca.mixin.chunk.common.MixinSerializedChunk#convert 0a9d883a3a7fc963 only changes the chunk itself, and no mod of the pack has components of chunks
+structure-starts fabric-data-attachment-api-v1 net.fabricmc.fabric.mixin.attachment.SerializedChunkMixin#setAttachmentDataInChunk 39ea4a4ff65846af only changes the chunk itself
+structure-starts fabric-registry-sync-v0 net.fabricmc.fabric.mixin.registry.sync.SerializedChunkMixin#log a8f58f2d9f50f0de only writes to the log that a structure is unknown
+structure-starts leavesbegone fuzs.leavesbegone.mixin.SerializableChunkDataMixin#read ab1f38137c981df0 only changes the chunk itself. What it holds is not used before the chunk is complete
+structure-starts scalablelux ca.spottedleaf.starlight.mixin.common.world.SerializableChunkDataMixin#loadLightHook f46d84db040fcc57 only changes the light of the chunk itself
+
+surroundings lithium net.caffeinemc.mods.lithium.fabric.mixin.entity.collisions.fluid.EntityMixin#tryShortcutFluidPushing b746621db2790651 the same answer, it also looks for sections without a fluid
+surroundings lithium net.caffeinemc.mods.lithium.fabric.mixin.experimental.entity.block_caching.fluid_pushing.EntityMixin#cacheFluidSearchResult 649035d20d2648ae belongs to an experiment of Lithium that is off
+surroundings lithium net.caffeinemc.mods.lithium.fabric.mixin.experimental.entity.block_caching.fluid_pushing.EntityMixin#skipFluidSearchUsingCache 6c9c640ec8baebf3 belongs to an experiment of Lithium that is off
+surroundings lithium net.caffeinemc.mods.lithium.mixin.experimental.entity.block_caching.suffocation.EntityMixin#isInsideWall f85d5a6d3c73f7f4 belongs to an experiment of Lithium that is off
+structure-templates underlay com.dooji.underlay.mixin.StructureTemplateMixin#readOverlays 39935dbbb274057a reads blocks that are only needed when the whole template is placed or saved
 surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_22350 fc19d0aca9126a67 the same chunk, only faster
 surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8497 82371564d561dd85 the same chunk, only faster
 surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8500 04b3b533cfa2a98b the same chunk, only faster

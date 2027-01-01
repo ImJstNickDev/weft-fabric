@@ -45,13 +45,9 @@ abstract class SorterControllerBlockEntityMixin {
 			@Local IInventoryAdapter root, @Local(ordinal = 0) int most) {
 		if (!SorterNetwork.ON || !visited.isEmpty() || root instanceof NoInventoryAdapter) return original.call(queue);
 
-		if (SorterNetwork.VERIFY == null) {
-			weft$network.run(level, queue.element(), root, most, SorterControllerBlockEntityMixin::tryToTransferItem);
-			return true;
-		}
+		if (SorterNetwork.VERIFY == null && weft$network.run(level, queue.element(), root, most, SorterControllerBlockEntityMixin::tryToTransferItem)) return true;
 
-		weft$network.expect(level, queue.element());
-		weft$watching = true;
+		weft$watching = SorterNetwork.VERIFY != null && weft$network.expect(level, queue.element(), most);
 		return original.call(queue);
 	}
 

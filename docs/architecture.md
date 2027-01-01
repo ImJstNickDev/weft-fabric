@@ -90,9 +90,10 @@ A feature is one optimisation that is on or off as a whole. The runtime mod decl
   nested classes count too. For protected methods it extends the class of the game, and for methods that only the
   package of the game may call it uses an `@Invoker` of the feature, which counts as the method behind it. Because it is
   ordinary code, the compiler checks the names and the build remaps them. Methods that override the called ones, and
-  private methods and lambdas that they use, are bypassed as well. If another mod has a mixin in one of these methods, the
-  feature is off, and the log says which mod, handler and method. Handlers of our own other features are not looked at, so
-  whoever writes a shortcut has to do that.
+  private methods and lambdas that they use, are bypassed as well. So is every method that a handler of the feature can
+  cancel, and for a feature with such a list every method that one of them wraps. These do not have to be named. If another
+  mod has a mixin in one of these methods, the feature is off, and the log says which mod, handler and method. Handlers of
+  our own other features are not looked at, so whoever writes a shortcut has to do that.
 - Handlers of other mods in a bypassed method can be harmless for one feature. Those are listed, one per line, in
   `weft-fabric.reviewed.txt` of the runtime mod: feature, mod id, mixin class and handler, the first 16 hex digits of
   the SHA-256 of the handler, and the reason. The hash covers the code without debug information, the methods of the
@@ -127,8 +128,13 @@ stops. A test fails if the count is not zero.
 - No new data formats in the world and no changed packets.
 - Keep the original order of side effects. When in doubt, call the original.
 - A shortcut also owes the side effects of what it leaves out. Verify mode cannot notice a missing one, because it runs
-  the original as well; the machines can (`testkit.py machines --arms S,O`). Example: saving a villager that has just
-  taken a job draws his offers, so `nbt-tags` lets vanilla save him once.
+  the original as well; the machines can (`testkit.py machines --arms S,O`). These are known:
+  - Saving an entity draws the offers of a villager who has just taken a job (C8), and it writes down the backpack that a
+    player wears in a second place (E9). In both cases `nbt-tags` lets vanilla save.
+  - The walk of a sorter loads chunks and looks into chests that nobody has opened yet, and how far it gets depends on the
+    items (E10, E11). `sorter-network` only takes over while there is nothing like that in the whole network.
+  - Whoever loads the chunk in which a structure begins also loads its points of interest, and they stay until the server
+    stops (D13). `structure-starts` leaves out the chunk, but not the points.
 - Shared state is per level or per player, never a plain static collection.
 - Names are Mojang names. Code derived from Weft says so in the file header, with the original path.
 

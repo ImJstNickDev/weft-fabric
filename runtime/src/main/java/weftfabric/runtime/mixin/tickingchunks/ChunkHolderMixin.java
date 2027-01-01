@@ -54,9 +54,10 @@ abstract class ChunkHolderMixin {
 			return expected;
 		}
 
+		boolean isDone = future.isDone(); // asked before the game looks, because a worker can finish it right after that
 		LevelChunk ret = original.call();
 
-		if (future.isDone() && levelHeightAccessor instanceof ServerLevel level && level.getServer().isSameThread()) {
+		if (isDone && levelHeightAccessor instanceof ServerLevel level && level.getServer().isSameThread()) {
 			weft$chunk = ret;
 			weft$done = future;
 		}

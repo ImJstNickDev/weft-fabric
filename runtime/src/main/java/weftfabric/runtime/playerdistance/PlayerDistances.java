@@ -7,6 +7,7 @@ package weftfabric.runtime.playerdistance;
 
 import java.util.function.LongToIntFunction;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
@@ -26,6 +27,8 @@ public final class PlayerDistances {
 	private final LongArrayList players = new LongArrayList();
 	/** Those that got their first player or lost their last one since the last update. */
 	private final LongOpenHashSet changed = new LongOpenHashSet();
+	/** What the chunks had that got another distance in the last update. */
+	private final Long2IntOpenHashMap before = new Long2IntOpenHashMap();
 	private int reach;
 
 	/** Takes the new distance of a chunk. */
@@ -52,6 +55,8 @@ public final class PlayerDistances {
 
 	/** Passes on each chunk whose distance is not the known one. */
 	public void update(LongToIntFunction known, Change change) {
+		before.clear();
+
 		for (long player : changed) {
 			int centerX = ChunkPos.getX(player);
 			int centerZ = ChunkPos.getZ(player);
@@ -59,13 +64,25 @@ public final class PlayerDistances {
 			for (int x = centerX - reach; x <= centerX + reach; x++) {
 				for (int z = centerZ - reach; z <= centerZ + reach; z++) {
 					long chunk = ChunkPos.asLong(x, z);
-					int distance = distance(x, z);
-					if (known.applyAsInt(chunk) != distance) change.set(chunk, distance);
+					int distance = distance(x, z), last = known.applyAsInt(chunk);
+					if (last == distance) continue;
+
+					before.put(chunk, last);
+					change.set(chunk, distance);
 				}
 			}
 		}
 
 		changed.clear();
+	}
+
+	/**
+	 * What a chunk had before the last update. The game asks the queue of the tickets instead, which works on another thread
+	 * and may still know an older distance. For a chunk that was in view for a moment only, that is the new one again. The
+	 * game would do nothing, the queue would keep the distance from that moment, and the next player would get no ticket.
+	 */
+	public int before(long chunk, int queued) {
+		return before.getOrDefault(chunk, queued);
 	}
 
 	private int distance(int x, int z) {

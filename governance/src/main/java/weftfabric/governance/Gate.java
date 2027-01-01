@@ -135,12 +135,12 @@ final class Gate {
 				.toList();
 
 		for (FeatureSwitch feature : plan.features()) {
+			if (!feature.isOn()) continue;
+
 			String name = feature.feature.skips();
-			if (!feature.isOn() || name == null) continue;
+			ClassNode skips = name == null ? null : files.find(name.replace('.', '/'));
 
-			ClassNode skips = files.find(name.replace('.', '/'));
-
-			if (skips == null) {
+			if (name != null && skips == null) {
 				switchOff(feature, "there is no class " + name);
 				continue;
 			}

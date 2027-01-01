@@ -21,5 +21,7 @@ abstract class Skipped extends ChunkTracker {
 		checkNeighborsAfterUpdate(0, 0, true);
 		getComputedLevel(0, 0, 0);
 		computeLevelFromNeighbor(0, 0, 0);
+		getLevelFromSource(0);
+		isSource(0);
 	}
 }

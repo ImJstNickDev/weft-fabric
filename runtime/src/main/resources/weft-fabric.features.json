@@ -166,6 +166,8 @@
         "structures.ChunkAccessMixin",
         "structures.ChunkMapInvoker",
         "structures.LevelChunkMixin",
+        "structures.PoiSectionAccessor",
+        "structures.SectionStorageAccessor",
         "structures.ServerChunkCacheMixin",
         "structures.ServerLevelMixin",
         "structures.StructureManagerMixin"
@@ -178,6 +180,7 @@
       "summary": "Reads only the size of the templates of structures that are already built, and not on the server thread",
       "mixins": [
         "templates.SerializableChunkDataMixin",
+        "templates.SinglePoolElementInvoker",
         "templates.SinglePoolElementMixin",
         "templates.StructureTemplateManagerMixin"
       ],

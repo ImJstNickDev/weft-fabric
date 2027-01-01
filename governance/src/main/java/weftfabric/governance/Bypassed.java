@@ -38,17 +38,30 @@ record Bypassed(Set<Member> methods, List<Conflict> conflicts) {
 	}
 
 	/**
-	 * Every call in the class counts, also those in its lambdas and nested classes. None of this code is ever executed.
+	 * Finds what the list of a feature names, and every method that one of its own handlers can cancel or wraps. A feature
+	 * without a list may wrap methods to measure them, and then everything in them still runs.
 	 *
-	 * @param skips a class of ours
+	 * @param skips the list, a class of ours, or null if the feature has none
 	 * @param own the mixins of the feature. A call of one of their invokers counts as a call of the method behind it
 	 * @param mixins those of all other mods
 	 */
 	static Bypassed find(ClassNode skips, ClassFiles files, Collection<ModMixin> own, Collection<ModMixin> mixins) {
+		Search search = new Search(files, mixins);
+
+		if (skips != null) {
+			addCalls(skips, files, own, search);
+			if (search.methods.isEmpty()) throw new IllegalArgumentException(skips.name + " calls nothing");
+		}
+
+		for (ModMixin mixin : own) search.addReplaced(mixin, skips != null);
+		search.run();
+		return new Bypassed(search.methods, search.conflicts);
+	}
+
+	/** Every call in the class counts, also those in its lambdas and nested classes. None of this code is ever executed. */
+	private static void addCalls(ClassNode skips, ClassFiles files, Collection<ModMixin> own, Search search) {
 		Map<String, ClassNode> lists = new LinkedHashMap<>(Map.of(skips.name, skips));
 		if (skips.nestMembers != null) skips.nestMembers.forEach(name -> lists.put(name, files.find(name)));
-
-		Search search = new Search(files, mixins);
 
 		for (ClassNode list : lists.values()) {
 			for (MethodNode method : list.methods) {
@@ -66,10 +79,6 @@ record Bypassed(Set<Member> methods, List<Conflict> conflicts) {
 				}
 			}
 		}
-
-		if (search.methods.isEmpty()) throw new IllegalArgumentException(skips.name + " calls nothing");
-		search.run();
-		return new Bypassed(search.methods, search.conflicts);
 	}
 
 	/** Any other call of a mixin of ours is a mistake, because it would hide that something is not checked. */
@@ -137,6 +146,19 @@ record Bypassed(Set<Member> methods, List<Conflict> conflicts) {
 
 		private void add(Member method) {
 			if (methods.add(method)) open.add(method);
+		}
+
+		/** Handlers of other mods in the same method do not run when one of ours has the answer. A list cannot name such a method if it is private. */
+		void addReplaced(ModMixin mixin, boolean leavesOut) {
+			for (String name : mixin.targets()) {
+				ClassNode target = files.find(name.replace('.', '/'));
+				if (target == null) continue;
+
+				for (MethodNode method : target.methods) {
+					Member member = new Member(target.name, method.name, method.desc);
+					if (mixin.changes().stream().anyMatch(change -> (change.canCancel() || leavesOut && change.wraps()) && change.touches(member))) add(member);
+				}
+			}
 		}
 
 		/** Every class in which a call can end, as far as it has the method or a mixin could give it one. */

@@ -5,6 +5,9 @@
 
 package weftfabric.runtime.mixin.playerdistance;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -48,6 +51,12 @@ abstract class PlayerTicketTrackerMixin extends ChunkTracker {
 	@Inject(method = "runAllUpdates", at = @At("HEAD"))
 	private void weft$update(CallbackInfo info) {
 		if (DistanceCheck.VERIFY == null) weft$distances.update(this::getLevel, this::setLevel);
+	}
+
+	@WrapOperation(method = "runAllUpdates", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/longs/Long2IntMap;get(J)I", remap = false))
+	private int weft$takeLastDistance(Long2IntMap queue, long chunk, Operation<Integer> original) {
+		int queued = original.call(queue, chunk);
+		return DistanceCheck.VERIFY == null ? weft$distances.before(chunk, queued) : queued;
 	}
 
 	@Inject(method = "runAllUpdates", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$FixedPlayerDistanceChunkTracker;runAllUpdates()V", shift = At.Shift.AFTER))

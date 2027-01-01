@@ -83,6 +83,23 @@ class PlayerDistancesTest {
 	}
 
 	@Test
+	void remembersWhatTheLastUpdateHasChangedAndNothingElse() {
+		long near = ChunkPos.asLong(1, 0), corner = ChunkPos.asLong(-6, 0), other = ChunkPos.asLong(99, 0);
+		distances.setViewDistance(6);
+		distances.addPlayer(ChunkPos.asLong(0, 0));
+		update();
+		assertEquals(List.of(PlayerDistances.FAR, PlayerDistances.FAR, 7), List.of(distances.before(near, 7), distances.before(corner, 7), distances.before(other, 7)));
+
+		distances.removePlayer(ChunkPos.asLong(0, 0));
+		distances.addPlayer(ChunkPos.asLong(1, 0));
+		update();
+		assertEquals(List.of(1, 6, 7), List.of(distances.before(near, 7), distances.before(corner, 7), distances.before(other, 7)));
+
+		update();
+		assertEquals(List.of(7, 7, 7), List.of(distances.before(near, 7), distances.before(corner, 7), distances.before(other, 7)));
+	}
+
+	@Test
 	void looksFartherWithALargerViewDistance() {
 		distances.setViewDistance(3);
 		distances.addPlayer(ChunkPos.asLong(5, -5));
