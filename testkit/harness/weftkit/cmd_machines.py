@@ -22,6 +22,7 @@ SHOWN = 5  # differences that are explained
 REST = {"time", "awards", "scoreboard", "storage", "savedData", "statistics", "advancements"}  # parts of ticks.txt that belong to no box
 ARM = "first arm", "second arm"
 REPEATABLE = ["-Dweftfabric.asked-chunks=false"]  # it lets some chunks stay longer, so nothing could be compared tick by tick
+NEXT_HALF = 1_000_003  # far away from the seeds that people choose
 MARGIN, LUCK = 1.2, 100  # after a sudden end of a free run the second arm may have this many times the wrong items of the first one, and some more
 
 
@@ -304,7 +305,8 @@ def run_group(arms, copies, args):
     result.add(folders, 0, working=True)
     if not args.no_restart and not result.different:
         worlds = [folder / "world" for folder in reversed(folders)]
-        plans = [scenario(some, ticks + 1, 2 * ticks, args.seed, free=args.free) for some in chosen]
+        # With the same seed an item of the second half could get the identity of one from the first half, and the game refuses it then.
+        plans = [scenario(some, ticks + 1, 2 * ticks, args.seed + NEXT_HALF, free=args.free) for some in chosen]
         result.add(run_arms(arms, worlds, plans, group), ticks, working=False)
     return result, ticks
 

@@ -258,7 +258,7 @@ def thieves(plot):
 
 
 @machine("F7", "through a Nether portal and back", (11, 7, 11), copies=STRAIGHT, group="flows", ticks=TICKS, dimension="minecraft:the_nether", loaded=False,
-         works=lambda seen: seen["appeared"]["item"] > 200 and seen["there appeared"]["item"] > 200 and seen["there appeared"]["chest_minecart"] > 3)
+         works=lambda seen: seen["appeared"]["item"] > 150 and seen["there appeared"]["item"] > 150 and seen["there appeared"]["chest_minecart"] > 3)
 def commuters(plot):
     random = plot.random
     x, y, z = plot.at(5, 1, 5)

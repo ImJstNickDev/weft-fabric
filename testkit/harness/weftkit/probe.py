@@ -26,8 +26,11 @@ def create(label, arm, scenario, *, world=None, properties=None):
 
 
 def server(folder, arm, *, ledger=False):
-    free = json.loads((folder / "weftkit/scenario.json").read_text()).get("free")  # then the seeds come from the clock, as on a real server
-    return Server(folder, arm, flags=[] if free else [f"-javaagent:weftkit/{AGENT.name}" + ("=ledger" if ledger else "")])
+    agent = f"weftkit/{AGENT.name}"
+    if json.loads((folder / "weftkit/scenario.json").read_text()).get("free"):
+        # The seeds come from the clock, as on a real server. The jar is only there for the classes that the probe uses.
+        return Server(folder, arm, flags=[f"-Xbootclasspath/a:{agent}"])
+    return Server(folder, arm, flags=[f"-javaagent:{agent}" + ("=ledger" if ledger else "")])
 
 
 @contextlib.contextmanager

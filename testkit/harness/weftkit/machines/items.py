@@ -337,7 +337,7 @@ def edge(plot):
             plot.block(46, 1, 3, "redstone_block", start)
             put(plot, 47, 1, 1, 0, "cobblestone 20", start + 200)
         plot.unload(8, 2, start)
-        plot.unload(40, 2, start)
+        plot.run(f"forceload remove {x} {z}", start, unsure=True)  # the probe does not ask again for what the command block loads
         plot.load(8, 2, start + 100)
         plot.pulse(9, 1, 2, start + 300)
     # one item moves in the very tick in which the third chunk begins to work
@@ -374,8 +374,9 @@ def copper_golem(plot):
     plot.summon("copper_golem", 3.5, 1.0, 4.5, "PersistenceRequired:1b", tick=5)
     # a stack needs about 250 ticks, and 100 more if it was in the wrong chest first
     plot.run(f"execute unless items block {place(plot, 1, 1, 4)} container.3 * run setblock {place(plot, 0, 3, 0)} gold_block", 1190, unsure=True)
+    # into other places than before, because the golem may have left something
     for slot in range(6):
-        put(plot, 1, 1, 4, slot, f"{('iron_ingot', 'gold_ingot', 'cobblestone')[slot % 3]} 16", plot.restart + 100)
+        put(plot, 1, 1, 4, 6 + slot, f"{('iron_ingot', 'gold_ingot', 'cobblestone')[slot % 3]} 16", plot.restart + 100)
 
 
 @machine("B16", "hoppers at a furnace, a composter, a pot, a bookshelf and a jukebox", (5, 5, 2), copies=FEW, random=True, works=lambda seen: seen["blocks"]["gold_block"] == 4)

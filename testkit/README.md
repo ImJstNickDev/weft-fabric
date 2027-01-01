@@ -86,7 +86,7 @@ The harness writes `weftkit/scenario.json`. An unknown key is an error.
 | `trace` | ticks for which `trace.txt` is written, both included; 0 is the state before the first tick |
 | `disturb` | the change for `selftest`, made at the first possible tick from `tick` on. `kind` is one of the names in `CHANGES` in `cmd_parity.py` |
 | `spareTime` | `true` tells the game that every tick has time left. Otherwise a sprint never unloads a chunk |
-| `free` | `true` runs the game as on a real server: random seeds, nobody waits for other threads, no hashes. Only the commands and the numbered items are left. It needs no agent |
+| `free` | `true` runs the game as on a real server: random seeds, nobody waits for other threads, no hashes. Only the commands and the numbered items are left. The jar of the agent is there for the classes that the probe uses, but it changes nothing |
 | `die` | after this tick the process ends as if somebody had killed it |
 | `saveFirst` | `true` saves everything just before that |
 | `slowPools` | `true` lets every task in Minecraft's thread pools start up to half a millisecond late. The result has to be the same |
@@ -149,8 +149,9 @@ further apart: every player makes them appear up to 128 blocks away, and they co
 
 A run has two halves. After the first one both servers stop, and each goes on with the world that the other one has saved.
 So a clock has to continue in the middle of its beat, and the fork cannot write anything that stock Fabric reads differently.
-A recipe can use `plot.restart`, the last tick of the first half. `mistakes` leaves the second half out, except for a mistake
-with `"restart": true` in its file.
+The second half has a seed of its own: with the same one a new item could get the identity of an item from the first half, and
+the game would refuse it. A recipe can use `plot.restart`, the last tick of the first half. `mistakes` leaves the second half
+out, except for a mistake with `"restart": true` in its file.
 
 A machine passes if each copy **worked** (the recipe says how to see that, for example "ten primed TNT and the block is still
 there"), if every hash of every tick is **equal** on both arms, and if no numbered item is **wrong**. What belongs to no machine

@@ -240,8 +240,9 @@ def echo_chest(plot):
         for number in range(20):
             item = plot.item() if start == 20 else f'{{id:"minecraft:{COLOURS[number % 16]}_wool",count:2}}'
             plot.summon("item", 2.5 + number % 7, 1.0 + number % 2, 1.5, f"Item:{item},PickupDelay:0", tick=start + number)
+        # players stand far away in some groups, and the game takes away what is far from all of them
         for x in (4.5, 5.5, 6.5, 7.5):
-            plot.summon("blaze", x, 1.0, 1.5, "NoAI:1b", tick=start)
+            plot.summon("blaze", x, 1.0, 1.5, "PersistenceRequired:1b,NoAI:1b", tick=start)
         plot.run(f"kill @e[type=blaze,{plot.within(0, 0, 0, 10, 3, 2)}]", start + 200)
     # 40 points are enough for five bottles
     arrived(plot, 2, 0, 1, 20, "experience_bottle[count=5]", 340, (0, 3, 0))
