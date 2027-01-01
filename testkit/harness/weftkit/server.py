@@ -190,7 +190,8 @@ class Server:
                     return int(used) / 1e9, int(waited) / 1e9
         raise ServerProblem(f"no thread '{name}'")
 
-    def stop(self, timeout=60):
+    def stop(self, timeout=120):
+        """LuckPerms waits a minute for its own work if a player has joined right before."""
         self.say("stop")
         try:
             self.process.wait(timeout)

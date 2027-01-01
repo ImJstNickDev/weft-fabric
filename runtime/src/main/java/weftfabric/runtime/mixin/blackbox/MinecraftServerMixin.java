@@ -27,7 +27,8 @@ abstract class MinecraftServerMixin {
 		if (BlackBox.ON) BlackBox.startPass(tickCount);
 	}
 
-	@Inject(method = "stopServer", at = @At("HEAD"))
+	/** Before the method itself, because mods do the work of theirs that takes long at its beginning. */
+	@Inject(method = "runServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;stopServer()V"))
 	private void weft$stopWatching(CallbackInfo ci) {
 		if (BlackBox.ON) BlackBox.stop();
 	}
