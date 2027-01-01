@@ -22,7 +22,8 @@ For servers that run Minecraft 1.21.10 with Fabric Loader 0.18.6. Players change
 
 ## Is it running?
 
-The log has a line like `weft-fabric: 26 of 26 features are on`. If one is off, the lines below say which one and why, and
+The log has a line like `weft-fabric: 29 of 30 features are on`. The one that is always off at first is
+`internet-redstone-trace`, which only writes a log. If another one is off, the lines below say which one and why, and
 `weft-fabric/features.txt` has the details. `/weft features` shows the list in the game or in the console. After you add,
 remove or update mods, look at that line once: a feature that does not fit a new version of a mod switches itself off.
 

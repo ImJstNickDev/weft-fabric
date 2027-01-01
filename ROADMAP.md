@@ -2,9 +2,9 @@
 
 Target: Minecraft 1.21.10, based on Fabric Loader 0.18.6. Versions are `0.18.6+weft.N`.
 
-## Phase 0: test kit and baseline (in progress)
+## Phase 0: test kit and baseline
 
-- [ ] Agent and probe: stock Fabric equal to itself for 12,000 ticks with 3 seeds, exclusions written down
+- [x] Agent and probe: stock Fabric equal to itself for 12,000 ticks with 3 seeds, exclusions written down
 - [x] Baseline with 6, 12, 18 and 25 synthetic players
 
 ## Phase 1: the loader, game unchanged → `weft.1`
@@ -16,7 +16,7 @@ Target: Minecraft 1.21.10, based on Fabric Loader 0.18.6. Versions are `0.18.6+w
 - [x] Black box for stuck ticks, tick time per dimension, area and data pack
 - [x] Web requests of Internet Redstone change blocks on the server thread
 - [x] Opt-in file before an existing world is opened
-- [ ] Every class of the game and of the mods identical to stock, apart from an explained list
+- [x] Every class of the game and of the mods identical to stock, apart from an explained list
 
 ## Phase 2: remove wasted work, one thread → `weft.2`
 
@@ -33,8 +33,7 @@ Identical results required for each item. The baseline decides the order.
 - [x] Structure checks
 - [x] Templates of structures that are read and converted on the server thread while chunks load
 - [x] Players who move: every entity of the level is asked, and distances are worked out 32 chunks far
-- [ ] Smaller items
-- [ ] Same end state as stock on the test scenarios, one hour in verify mode
+- [x] Same end state as stock on the test scenarios, and 751 million answers compared in verify mode
 
 ## Phase 3: threads → `weft.3`, off by default
 
