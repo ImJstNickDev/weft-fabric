@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.objectweb.asm.Opcodes;
 
 public class BypassedTest {
@@ -28,8 +30,11 @@ public class BypassedTest {
 			new TestClass("Minecart", "java/lang/Object", "Ticking").method(PUBLIC, "tick"),
 			new TestClass("KnowsNoInterface", "java/lang/Object").method(PUBLIC, "tick"));
 
+	private static final ModMixin INVOKER = TestClass.mixin("our.BlockInvoker", "Block",
+			new ModMixin.Change("callHidden", "()V", "@Invoker(\"hidden\")", List.of(), 1, List.of(), "0123456789abcdef"));
+
 	private static Bypassed search(String call, ModMixin... mixins) {
-		return Bypassed.find(new TestClass("Skipped", "java/lang/Object").method(STATIC, "methods", call).node, new ClassFiles(GAME), List.of(mixins));
+		return Bypassed.find(new TestClass("Skipped", "java/lang/Object").method(STATIC, "methods", call).node, new ClassFiles(GAME), List.of(INVOKER), List.of(mixins));
 	}
 
 	private static List<String> conflicts(String call, ModMixin... mixins) {
@@ -77,7 +82,35 @@ public class BypassedTest {
 				TestClass.mixin("d", "Block", "x", "shown"), TestClass.mixin("e", "Other", "x", "@Library:Handler"));
 
 		assertEquals(List.of("a Block.tick()V", "b Hopper.tick()V", "c Minecart.tick()V", "d Block.shown()V"),
-				Bypassed.find(block.node, files, mixins).conflicts().stream().map(conflict -> conflict.mixin().name() + " " + conflict.method()).sorted().toList());
+				Bypassed.find(block.node, files, List.of(), mixins).conflicts().stream().map(conflict -> conflict.mixin().name() + " " + conflict.method()).sorted().toList());
+	}
+
+	@Test
+	public void looksBehindAnInvokerOfOurs() {
+		assertEquals(List.of("a Block.hidden()V"), conflicts("our/BlockInvoker.callHidden", TestClass.mixin("a", "Block", "x", "hidden")));
+		assertEquals(List.of("a Block.hiddenToo()V"), conflicts("our/BlockInvoker.callHidden", TestClass.mixin("a", "Block", "x", "hiddenToo")));
+	}
+
+	/** In the running game the name comes from the refmap, which adds the types and sometimes the class. */
+	@ParameterizedTest
+	@ValueSource(strings = {"hidden", "hidden()V", "LBlock;hidden()V"})
+	public void understandsTheNamesOfTheRunningGame(String name) {
+		ModMixin invoker = TestClass.mixin("our.BlockInvoker", "Block", new ModMixin.Change("callHidden", "()V", "@Invoker(\"" + name + "\")", List.of(), 1, List.of(), "0"));
+		Bypassed found = Bypassed.find(new TestClass("Skipped", "java/lang/Object").method(STATIC, "methods", "our/BlockInvoker.callHidden").node, new ClassFiles(GAME),
+				List.of(invoker), List.of(TestClass.mixin("a", "Block", "x", "hidden")));
+
+		assertEquals(List.of("Block.hidden()V", "Block.hiddenToo()V"), found.methods().stream().map(Member::toString).toList());
+		assertEquals(1, found.conflicts().size());
+	}
+
+	/** Otherwise nobody would notice that nothing is checked. */
+	@Test
+	public void refusesACallOfOurOwnThatLeadsNowhere() {
+		assertThrows(IllegalArgumentException.class, () -> conflicts("our/BlockInvoker.callOther"));
+
+		ModMixin renamed = TestClass.mixin("our.BlockInvoker", "Block", new ModMixin.Change("callHidden", "()V", "@Invoker(\"renamed()V\")", List.of(), 1, List.of(), "0"));
+		assertThrows(IllegalArgumentException.class, () -> Bypassed.find(new TestClass("Skipped", "java/lang/Object").method(STATIC, "methods", "our/BlockInvoker.callHidden").node,
+				new ClassFiles(GAME), List.of(renamed), List.of()));
 	}
 
 	@Test
@@ -107,6 +140,6 @@ public class BypassedTest {
 
 	@Test
 	public void needsAListWithSomethingInIt() {
-		assertThrows(IllegalArgumentException.class, () -> Bypassed.find(new TestClass("Skipped", "java/lang/Object").node, new ClassFiles(GAME), List.of()));
+		assertThrows(IllegalArgumentException.class, () -> Bypassed.find(new TestClass("Skipped", "java/lang/Object").node, new ClassFiles(GAME), List.of(), List.of()));
 	}
 }

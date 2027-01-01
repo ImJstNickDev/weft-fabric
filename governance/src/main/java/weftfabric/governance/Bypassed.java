@@ -41,9 +41,10 @@ record Bypassed(Set<Member> methods, List<Conflict> conflicts) {
 	 * Every call in the class counts, also those in its lambdas and nested classes. None of this code is ever executed.
 	 *
 	 * @param skips a class of ours
+	 * @param own the mixins of the feature. A call of one of their invokers counts as a call of the method behind it
 	 * @param mixins those of all other mods
 	 */
-	static Bypassed find(ClassNode skips, ClassFiles files, Collection<ModMixin> mixins) {
+	static Bypassed find(ClassNode skips, ClassFiles files, Collection<ModMixin> own, Collection<ModMixin> mixins) {
 		Map<String, ClassNode> lists = new LinkedHashMap<>(Map.of(skips.name, skips));
 		if (skips.nestMembers != null) skips.nestMembers.forEach(name -> lists.put(name, files.find(name)));
 
@@ -57,7 +58,7 @@ record Bypassed(Set<Member> methods, List<Conflict> conflicts) {
 					ClassNode ours = lists.get(call.owner());
 
 					if (ours == null) {
-						search.addReachable(call);
+						search.addReachable(behindInvoker(call, own, files));
 					} else if (files.findOutline(ours.name, call.name(), call.desc()) == null) {
 						// the only way to call a protected method: the compiler names our class, not the superclass that has the method
 						search.addReachable(new Member(ours.superName, call.name(), call.desc()));
@@ -69,6 +70,24 @@ record Bypassed(Set<Member> methods, List<Conflict> conflicts) {
 		if (search.methods.isEmpty()) throw new IllegalArgumentException(skips.name + " calls nothing");
 		search.run();
 		return new Bypassed(search.methods, search.conflicts);
+	}
+
+	/** Any other call of a mixin of ours is a mistake, because it would hide that something is not checked. */
+	private static Member behindInvoker(Member call, Collection<ModMixin> own, ClassFiles files) {
+		for (ModMixin mixin : own) {
+			if (!mixin.name().replace('.', '/').equals(call.owner())) continue;
+
+			for (ModMixin.Change change : mixin.changes()) {
+				if (change.invoked() == null || !change.name().equals(call.name()) || !change.desc().equals(call.desc())) continue;
+
+				Member ret = new Member(mixin.targets().get(0).replace('.', '/'), change.invoked(), call.desc());
+				if (files.findOutline(ret.owner(), ret.name(), ret.desc()) != null) return ret;
+			}
+
+			throw new IllegalArgumentException("there is no method of the game behind " + call);
+		}
+
+		return call;
 	}
 
 	/** Every method that is called or turned into a lambda. */

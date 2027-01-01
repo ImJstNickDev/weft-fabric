@@ -19,7 +19,7 @@ FEATURES = {
     "good": {"mixins": ["GoodMixin"]},
     "early": {"mixins": ["EarlyMixin"]},
     "incomplete": {"mixins": ["IncompleteMixin", "NoTargetMixin"]},
-    "bypassing": {"mixins": ["BypassingMixin"], "skips": "weftfabric.runtime.Skipped"},
+    "bypassing": {"mixins": ["BypassingMixin", "DifficultyInvoker"], "skips": "weftfabric.runtime.Skipped"},
     "cancelled": {"mixins": ["CancelledMixin"]},
     "changed-target": {"mixins": ["ChangedTargetMixin"]},
     "failing": {"mixins": ["FailingMixin"]},
@@ -99,7 +99,7 @@ def write_foreign_mod(folder, changed):
         configs={
             "badmods.mixins.json": {
                 "package": "weftfabric.badmods.mixin", "plugin": "weftfabric.badmods.CancellingPlugin",
-                "mixins": ["MotdMixin", "TwoHandlersMixin", "LeftOutMixin", "PriorityMixin"]},
+                "mixins": ["MotdMixin", "DifficultyMixin", "TwoHandlersMixin", "LeftOutMixin", "PriorityMixin"]},
             "badmods.second.mixins.json": {"package": "weftfabric.badmods.second", "mixins": ["LeftOutConfigMixin"]}},
         entrypoints={"preLaunch": ["weftfabric.badmods.EarlyLoader"]})
 
@@ -198,7 +198,8 @@ def decisions(shared):
     expect_line(text, r"^\t- changed-target: off, weftfabric\.runtime\.mixin\.ChangedTargetMixin was not applied to net\.minecraft\.class_\d+$")
     expect_line(text, r"^\t- failing: off, weftfabric\.runtime\.mixin\.FailingMixin#failing was not injected into \S+ of net\.minecraft\.class_\d+$")
     expect_line(text, r"^\t- bypassing: off, other mods changed methods that it leaves out$")
-    shared["line"] = expect_line(text, r"^\t\t(bypassing badmods weftfabric\.badmods\.mixin\.MotdMixin#readMotd [0-9a-f]{16}) <why it is harmless>$").group(1)
+    shared["lines"] = [expect_line(text, rf"^\t\t(bypassing badmods weftfabric\.badmods\.mixin\.{handler} [0-9a-f]{{16}}) <why it is harmless>$").group(1)
+                       for handler in ("MotdMixin#readMotd", "DifficultyMixin#sendDifficulty")]
     ran = handlers_that_ran(text)
     expect(ran[:2] == ["early", "pre-launch"] and "good" in ran, f"these handlers ran: {ran}")
     expect(not {"incomplete", "bypassing", "cancelled", "changed target", "failing"} & set(ran), f"a feature that is off ran: {ran}")
@@ -211,7 +212,7 @@ def decisions(shared):
 
 
 def rules_and_review(shared):
-    run = Run("rules", "O", ["good", "bypassing"], reviewed=[f"{shared['line']} only reads"])
+    run = Run("rules", "O", ["good", "bypassing"], reviewed=[f"{line} only reads" for line in shared["lines"]])
     rules = run.file("config/weft-fabric/rules.toml")
     rules.parent.mkdir()
     rules.write_text(RULES)
@@ -232,7 +233,8 @@ def rules_and_review(shared):
 def unknown_world_and_changed_handler(shared):
     """All features go off here, so every class must be the same as without us."""
     def create(label, arm):
-        return Run(label, arm, ["incomplete", "bypassing", "cancelled", "changed-target", "failing"], reviewed=[f"{shared['line']} only reads"], changed=True, world=shared["world"], record=True)
+        return Run(label, arm, ["incomplete", "bypassing", "cancelled", "changed-target", "failing"], reviewed=[f"{line} only reads" for line in shared["lines"]],
+                   changed=True, world=shared["world"], record=True)
 
     run = create("changed", "O")
     accepted = run.file("config/weft-fabric/accepted-worlds.txt")
@@ -249,8 +251,8 @@ def unknown_world_and_changed_handler(shared):
     text = run.start()
     expect_line(text, r"weft-fabric: 0 of 5 features are on, \d+ ms used$")
     expect("other version" in handlers_that_ran(text), "the changed handler did not run")
-    key = shared["line"].rsplit(" ", 1)[0]
-    expect(expect_line(text, rf"^\t\t({re.escape(key)} [0-9a-f]{{16}}) <why").group(1) != shared["line"], "the changed handler has the same hash")
+    key = shared["lines"][0].rsplit(" ", 1)[0]
+    expect(expect_line(text, rf"^\t\t({re.escape(key)} [0-9a-f]{{16}}) <why").group(1) != shared["lines"][0], "the changed handler has the same hash")
 
     off = create("off", "L")
     off.file("config/weft-fabric/accepted-worlds.txt").unlink()

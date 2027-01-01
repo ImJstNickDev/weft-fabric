@@ -26,6 +26,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.selectors.ElementNode;
 import org.spongepowered.asm.mixin.injection.selectors.ITargetSelector;
+import org.spongepowered.asm.mixin.injection.selectors.ITargetSelectorByName;
 import org.spongepowered.asm.mixin.injection.selectors.TargetSelector;
 import org.spongepowered.asm.util.Annotations;
 
@@ -56,6 +57,15 @@ record ModMixin(String mod, String config, String name, String kind, List<String
 		/** Mixin writes the code of these. */
 		boolean isAccessor() {
 			return annotation != null && (annotation.startsWith("@Accessor") || annotation.startsWith("@Invoker"));
+		}
+
+		/** The name of the method that an invoker calls, or null. In the annotation the types can follow it. */
+		String invoked() {
+			String start = "@Invoker(\"";
+			if (annotation == null || !annotation.startsWith(start)) return null;
+
+			String text = annotation.substring(start.length(), annotation.indexOf('"', start.length()));
+			return TargetSelector.parse(text, null) instanceof ITargetSelectorByName selector ? selector.getName() : null;
 		}
 
 		boolean touches(Member method) {

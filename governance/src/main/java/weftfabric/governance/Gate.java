@@ -145,7 +145,7 @@ final class Gate {
 				continue;
 			}
 
-			feature.bypassed = Bypassed.find(skips, files, others);
+			feature.bypassed = Bypassed.find(skips, files, feature.mixins, others);
 			if (feature.bypassed.conflicts().stream().anyMatch(conflict -> !plan.isReviewed(feature, conflict))) switchOff(feature, "other mods changed methods that it leaves out");
 		}
 	}

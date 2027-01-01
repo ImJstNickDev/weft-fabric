@@ -43,7 +43,7 @@ public class LaunchHooks {
 		} catch (InvocationTargetException e) {
 			throw new IllegalStateException("weft-fabric could not start", e.getCause());
 		} catch (ReflectiveOperationException | UnsupportedClassVersionError e) {
-			Log.warn(LogCategory.GENERAL, "weft-fabric is inactive, this is plain Fabric Loader: %s", e);
+			Log.warn(LogCategory.GENERAL, "weft-fabric is inactive, this is plain Fabric Loader", e);
 			return new LaunchHooks();
 		}
 	}

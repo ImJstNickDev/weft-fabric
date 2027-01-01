@@ -87,11 +87,12 @@ A feature is one optimisation that is on or off as a whole. The runtime mod decl
 - `mixins` are class names below `weftfabric.runtime.mixin`. They are also listed in `weft-fabric.mixins.json`. A mixin
   that no feature names is not applied, and the log says so. A feature without mixins is possible.
 - `skips` names a class that is never executed. Its code calls every method that the shortcut bypasses; lambdas and
-  nested classes count too. For protected methods it extends the class of the game. Because it is ordinary code, the
-  compiler checks the names and the build remaps them. Methods that override the called ones, and private methods and
-  lambdas that they use, are bypassed as well. If another mod has a mixin in one of these methods, the feature is off,
-  and the log says which mod, handler and method. Handlers of our own other features are not looked at, so whoever
-  writes a shortcut has to do that.
+  nested classes count too. For protected methods it extends the class of the game, and for methods that only the
+  package of the game may call it uses an `@Invoker` of the feature, which counts as the method behind it. Because it is
+  ordinary code, the compiler checks the names and the build remaps them. Methods that override the called ones, and
+  private methods and lambdas that they use, are bypassed as well. If another mod has a mixin in one of these methods, the
+  feature is off, and the log says which mod, handler and method. Handlers of our own other features are not looked at, so
+  whoever writes a shortcut has to do that.
 - Handlers of other mods in a bypassed method can be harmless for one feature. Those are listed, one per line, in
   `weft-fabric.reviewed.txt` of the runtime mod: feature, mod id, mixin class and handler, the first 16 hex digits of
   the SHA-256 of the handler, and the reason. The hash covers the code without debug information, the methods of the
