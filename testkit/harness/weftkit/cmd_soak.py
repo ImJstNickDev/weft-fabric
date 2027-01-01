@@ -84,8 +84,7 @@ def run_one(args, arm, hours):
 def live(server, args, places, chance, hours, result):
     """Moves the players about until the time is over."""
     start = time.monotonic()
-    first_look = min(hours / 4, 1) * 3600  # when all places have been visited, what stays in memory is all there
-    next_look, visited = start + first_look, 0
+    next_look, visited = start + min(hours / 4, 1) * 3600, 0
     while (now := time.monotonic()) < start + hours * 3600:
         visited += 1
         for number in range(args.bots):
@@ -94,14 +93,18 @@ def live(server, args, places, chance, hours, result):
             time.sleep(min(30, args.move_every))
             result["respawned"] += bring_back(server, args.bots, places, visited)
             result["ticks"].append([float(value) for value in server.ask("tick query", QUERY, 60).groups()])
-        if time.monotonic() >= next_look:
+        everywhere = visited + args.bots > len(places)  # before that, every new place adds something that stays in memory
+        if everywhere and time.monotonic() >= next_look:
             result["memory"].append(look_at_memory(server))
             next_look += args.look_every * 3600
         result["hours"] = (time.monotonic() - start) / 3600
         average, _, _, p99 = map(lambda values: sum(values) / len(values), zip(*result["ticks"][-10:]))
         memory = f", {result['memory'][-1]['bytes'] / 1e6:.0f} MB in use" if result["memory"] else ""
         print(f"{result['arm']} {result['hours']:5.1f} h: average {average:.1f} ms, P99 {p99:.1f}{memory}", flush=True)
-    result["memory"].append(look_at_memory(server))
+    if result["memory"]:
+        result["memory"].append(look_at_memory(server))
+    else:
+        print("   the time was too short to say something about the memory", flush=True)
 
 
 def move(server, number, place, chance):

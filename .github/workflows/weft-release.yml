@@ -1,0 +1,56 @@
+name: Release
+# A tag like "weft.1" builds the files of a release and puts them into a draft. Nobody sees a draft before it is published by
+# hand, after tools/same_files.py has compared it with the files that passed the tests (docs/releasing.md).
+on:
+  push:
+    tags: ['weft.*']
+  workflow_dispatch: # only builds, to try this file
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build a draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - run: python3 -I tools/privacy/privacy_check.py --tree
+      - run: python3 -I tools/guards.py
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            25
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          validate-wrappers: true
+          cache-disabled: true # nothing from another build gets into a release
+      - run: ./gradlew build --stacktrace
+        env:
+          WEFT_RELEASE: 1
+      - name: One file, and it has the version of the tag
+        id: file
+        run: |
+          cd build/weft
+          files=(weft-fabric-*.zip)
+          test ${#files[@]} -eq 1
+          if [ "$GITHUB_REF_TYPE" = tag ]; then [[ "${files[0]}" == *"+$GITHUB_REF_NAME.zip" ]]; fi
+          sha256sum "${files[0]}" > "${files[0]}.sha256"
+          echo "name=${files[0]}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release
+          path: build/weft/weft-fabric-*
+      - name: Draft
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: build/weft/${{ steps.file.outputs.name }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "weft-fabric $GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md" "$FILE" "$FILE.sha256"
