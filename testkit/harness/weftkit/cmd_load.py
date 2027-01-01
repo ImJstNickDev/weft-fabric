@@ -18,6 +18,7 @@ import time
 from . import rundir
 from .arms import ARMS
 from .cmd_boot import spawn_bots
+from .land import Land
 from .server import Server, ServerProblem
 from .settings import HOME, ROOT, setting_path
 from .troubles import TROUBLE
@@ -29,11 +30,15 @@ SEED = 1
 OVERWORLD, NETHER, END = "minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"
 
 BEHAVIOURS = ("stand", "walk", "stand", "walk", "fly")
+FLYERS = ("fly", "travel")
 GROUP = 5  # players
 APART = 1000  # blocks between two groups
 ROW = 4  # blocks between two players of a group
 FLAT_GROUND, IN_THE_AIR = -60, 150  # height of the feet; on other land the players get a platform above it
 FLYING = 40  # blocks above the others
+ABOVE_ALL = {OVERWORLD: 300, NETHER: 200, END: 200}  # height of the travellers
+CIRCLES = (400, 320, 240, 160)  # radius in blocks of the circle a traveller makes, the largest for which there is land
+ROUND_THE_VIEW = 9  # chunks that are loaded on each side of a player with view distance 6
 HOTBAR = ("iron_sword 1", "spyglass 1", "dirt 64", "stick 64")  # as testkit/client/weftclient/behaviour.py expects it
 
 RULES = {
@@ -46,7 +51,7 @@ HEAP_AFTER = re.compile(r"\] GC\(\d+\) .*\dM.*->(\d+)M")
 
 
 def arm_list(text):
-    unknown = set(text.split(",")) - set(ARMS)
+    unknown = {name.partition("@")[0] for name in text.split(",")} - set(ARMS)
     if unknown:
         raise argparse.ArgumentTypeError(f"unknown run mode {', '.join(unknown)}")
     return text.split(",")
@@ -54,13 +59,15 @@ def arm_list(text):
 
 def register(commands):
     load = commands.add_parser("load", help="measure the server while synthetic players play on it")
-    load.add_argument("--arm", "--arms", dest="arms", type=arm_list, default="S", help="run mode, or several to compare, for example S,O")
+    load.add_argument("--arm", "--arms", dest="arms", type=arm_list, default="S", help="run mode, or several to compare, for example S,O; O@25 uses Java 25")
     load.add_argument("--rounds", type=int, default=1, help="how often every mode runs; the order alternates")
     load.add_argument("--players", type=int, default=25)
     load.add_argument("--spread", choices=["near", "far", "dimensions"], default="near",
                       help=f"one group, groups of {GROUP} that are {APART} blocks apart, or three dimensions")
     load.add_argument("--minutes", type=float, default=2, help="time that is measured, after a warm-up of a minute")
     load.add_argument("--world", default="flat", help="flat, generated, or a world folder to copy")
+    load.add_argument("--places", type=pathlib.Path, help="JSON list with dimension, x, y and z for each player, on land of --world; then --spread means nothing")
+    load.add_argument("--travellers", type=int, default=0, help="how many of them fly over the land around their place as fast as with an elytra")
     load.add_argument("--history", type=pathlib.Path, help="player data written by testkit/client/anonymise.py")
     load.add_argument("--recipes", action="store_true", help="the players know all recipes, like people who have played for a long time")
     load.add_argument("--fakes", type=int, default=0, help="Carpet fake players in addition: criteria and mob AI without a network connection")
@@ -77,7 +84,7 @@ def run_load(args):
     columns = [[] for _ in args.arms]  # the runs of each mode, one for each round
     for number in range(args.rounds):
         for name, column in list(zip(args.arms, columns))[::-1 if number % 2 else 1]:
-            column.append(run_once(ARMS[name], args, channels))
+            column.append(run_once(name, args, channels))
             print_run(column[-1], args)
             sys.stdout.flush()  # the next line may take minutes
             file.write_text(json.dumps({"settings": settings, "runs": sum(columns, [])}, default=str))
@@ -87,14 +94,17 @@ def run_load(args):
     return 1 if any(run["problems"] or run["above limit"] for run in sum(columns, [])) else 0
 
 
-def run_once(arm, args, channels):
+def run_once(name, args, channels):
+    arm, _, java = name.partition("@")
+    arm = ARMS[arm]
     world = None if args.world in ("flat", "generated") else pathlib.Path(args.world)
     properties = {"level-type": "minecraft\\:normal", "generate-structures": "true"} if args.world == "generated" else {}
     folder = rundir.create(f"load-{arm.name}", arm=arm, world=world, properties=properties)
     if args.history:
         shutil.copytree(args.history, folder / "world", dirs_exist_ok=True)
-    plan = plan_players(args.players, args.spread, args.world == "flat")
-    with Server(folder, arm, flags=[f"-Xlog:gc,gc+phases:file={folder}/gc.log:timemillis", *args.flag]) as server:
+    plan = plan_on_land(args, world) if args.places else plan_players(args.players, args.spread, args.world == "flat")
+    flags = [f"-Xlog:gc,gc+phases:file={folder}/gc.log:timemillis", *args.flag]
+    with Server(folder, arm, flags=flags, jdk=HOME / "jdk" / java if java else None) as server:
         server.wait_ready()
         prepare_world(server, plan)
         fakes = spawn_bots(server, args.fakes, spacing=2, height=plan[0]["home"][1]) if args.fakes else 0
@@ -128,7 +138,7 @@ def run_once(arm, args, channels):
     if code:
         problems.append(f"the server ended with code {code}")
     above = [f"{name} {result['tick'][name]:.1f} ms, limit {limit}" for name, limit in LIMITS.items() if result["tick"][name] > limit]
-    return {"arm": arm.name, "folder": str(folder), **result, "problems": problems, "above limit": above}
+    return {"arm": name, "folder": str(folder), **result, "problems": problems, "above limit": above}
 
 
 # players and places
@@ -153,9 +163,29 @@ def plan_players(count, spread, flat):
     return plan
 
 
+def plan_on_land(args, world):
+    """The first players stay at the first places of a real world, the travellers take the next ones with enough land around them."""
+    plan = []
+    for place in json.loads(args.places.read_text()):
+        if len(plan) == args.players:
+            break
+        dimension = {"overworld": OVERWORLD, "nether": NETHER, "end": END}[place["dimension"]]
+        player = {"name": f"p{len(plan) + 1:02d}", "behaviour": "stay", "dimension": dimension, "group": None, "home": [place["x"] + 0.5, place["y"], place["z"] + 0.5]}
+        if len(plan) >= args.players - args.travellers:
+            circle = Land(world, dimension).circle_through(place["x"], place["z"], CIRCLES, ROUND_THE_VIEW)
+            if circle is None:
+                continue
+            (x, z), radius = circle
+            player |= {"behaviour": "travel", "radius": radius, "home": [x + radius, ABOVE_ALL[dimension], z]}
+        plan.append(player)
+    if len(plan) < args.players:
+        raise SystemExit(f"{args.places} has room for {len(plan)} players only")
+    return plan
+
+
 def platforms(plan):
     """Dimension, height, west, north, east and south for each group that needs ground under its feet."""
-    for group in {player["group"] for player in plan}:
+    for group in {player["group"] for player in plan} - {None}:
         members = [player for player in plan if player["group"] == group]
         x, height, _ = members[0]["home"]
         if height != FLAT_GROUND:
@@ -183,7 +213,7 @@ def place_players(server, plan):
     server.say("effect give @a resistance infinite 4 true")
     for player in plan:
         x, y, z = player["home"]
-        if player["behaviour"] == "fly":
+        if player["behaviour"] in FLYERS:
             server.say(f"gamemode creative {player['name']}")
         server.say(f"execute in {player['dimension']} run tp {player['name']} {x} {y} {z} 0 0")
     server.ask("say placed", r"\[Server\] placed")
@@ -193,7 +223,7 @@ def equip_players(server, plan):
     for dimension, _, west, north, east, south in platforms(plan):
         server.say(f"execute in {dimension} run forceload remove {west} {north} {east} {south}")
     for number, player in enumerate(plan, 1):
-        if player["behaviour"] != "fly":
+        if player["behaviour"] not in FLYERS:
             for slot, item in enumerate(HOTBAR):
                 server.say(f"item replace entity {player['name']} hotbar.{slot} with {item}")
         if player["behaviour"] == "stand":
@@ -327,7 +357,8 @@ def statistics_of(values):
 def print_run(run, args):
     received, sent = run["per player and second"]["received"], run["per player and second"]["sent"]
     world = args.world if args.world in ("flat", "generated") else "copied"
-    print(f"\n{run['arm']}: {args.players} players {args.spread} on a {world} world, {args.fakes} fakes, {args.minutes:g} minutes")
+    where = f"at real places, {args.travellers} of them travel," if args.places else args.spread
+    print(f"\n{run['arm']}: {args.players} players {where} on a {world} world, {args.fakes} fakes, {args.minutes:g} minutes")
     print("ms                    mean     p50     p95     p99     max")
     for name, title in [("tick", "tick"), ("work", "all of the thread")]:
         print(f"{title:18}" + "".join(f"{value:8.1f}" for value in run[name].values()))

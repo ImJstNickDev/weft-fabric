@@ -118,7 +118,7 @@ class Player(Connection):
 
     def _on_player_abilities(self, packet):
         may_fly, flying = packet.head[0] & 4, packet.head[0] & 2
-        if self._behaviour.kind == "fly" and may_fly and not flying:
+        if self._behaviour.flies and may_fly and not flying:
             self.send("player_abilities", b"\2")
 
     def _on_set_health(self, packet):

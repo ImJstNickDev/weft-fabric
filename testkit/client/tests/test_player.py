@@ -246,9 +246,9 @@ class Ticks(unittest.TestCase):
 
 class Behaviours(unittest.TestCase):
     def test_speed_and_area(self):
-        for kind, fastest in [("stand", 0), ("walk", 0.2159), ("fly", 0.55)]:
+        for kind, fastest in [("stand", 0), ("stay", 0), ("walk", 0.2159), ("fly", 0.55), ("travel", 1.601)]:
             for number in range(1, 6):
-                behaviour = Behaviour(kind, 1, number)
+                behaviour = Behaviour(kind, 1, number, radius=320)
                 steps = [behaviour.at(tick) for tick in range(4000)]
                 self.assertEqual((steps[0].x, steps[0].z), (0, 0))
                 self.assertLessEqual(max(((b.x - a.x) ** 2 + (b.z - a.z) ** 2) ** 0.5 for a, b in zip(steps, steps[1:])), fastest)
@@ -256,6 +256,9 @@ class Behaviours(unittest.TestCase):
                 if kind == "walk":
                     self.assertTrue(all(0 <= step.x <= 48 and step.z == 0 for step in steps))
                     self.assertEqual(max(step.x for step in steps), 48)
+                if kind == "travel":
+                    self.assertTrue(all(abs((step.x + 320) ** 2 + step.z ** 2 - 320 ** 2) < 1 for step in steps))
+                    self.assertLess(min(step.x for step in steps), -639)
 
     def test_every_action_happens(self):
         done = {action[0] for number in range(10) for tick in range(4000) for action in Behaviour("stand", 1, number).at(tick).actions}

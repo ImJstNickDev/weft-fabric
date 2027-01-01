@@ -11,6 +11,7 @@ WALK_TICKS = 224  # for one lane: 0.214 blocks per tick, a player walks 0.216
 PAUSE_TICKS = 40  # at each end of the lane
 CIRCLE = 64  # radius in blocks of the circle a flying player makes, 40 seconds long
 FLYING_SPEED = 0.5  # blocks per tick, a creative player reaches 0.54
+TRAVELLING_SPEED = 1.6  # blocks per tick, with an elytra and rockets
 FORWARD = 1  # the key as it is sent in player_input
 
 # What the harness puts into the hotbar.
@@ -33,6 +34,8 @@ CHOICES = {
     "stand": ("rest", "rest", "rest", *(name for name in SCRIPTS if name != "rest")),
     "walk": (*MOVING, "drop", "attack"),
     "fly": MOVING,
+    "stay": ("rest", "rest", "swing", "change slot", "inventory", "use"),  # in somebody's house, so nothing may change there
+    "travel": MOVING,
 }
 LOOK_DOWN_TICKS = 15
 
@@ -49,9 +52,11 @@ class Step(NamedTuple):
 
 
 class Behaviour:
-    def __init__(self, kind, seed, number):
+    def __init__(self, kind, seed, number, radius=None):
         self.kind = kind
-        self.on_ground = kind != "fly"
+        self.flies = kind in ("fly", "travel")
+        self.on_ground = not self.flies
+        self._radius = radius or CIRCLE  # of the circle that a travelling player makes
         self._seed = f"{seed} {number}"
         chance = random.Random(self._seed)
         self._angle = chance.uniform(0, math.tau)
@@ -77,6 +82,8 @@ class Behaviour:
     def _stand(self, tick):
         return 0, 0, math.degrees(self._angle), 0
 
+    _stay = _stand
+
     def _walk(self, tick):
         tick = tick - self._delay
         if tick < 0:
@@ -92,3 +99,8 @@ class Behaviour:
         x = CIRCLE * (math.cos(angle) - math.cos(self._angle))
         z = CIRCLE * (math.sin(angle) - math.sin(self._angle))
         return x, z, math.degrees(angle), FORWARD
+
+    def _travel(self, tick):
+        """The place where it starts is the one farthest to the east."""
+        angle = tick * TRAVELLING_SPEED / self._radius
+        return self._radius * (math.cos(angle) - 1), self._radius * math.sin(angle), math.degrees(angle), FORWARD

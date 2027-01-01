@@ -9,6 +9,7 @@ same work as for real players. One Python process runs all of them; it only need
 ```sh
 python3 testkit/harness/testkit.py load --arm S --players 25 --spread near --minutes 2
 python3 testkit/harness/testkit.py load --arms S,O --rounds 5 --spread far
+python3 testkit/harness/testkit.py load --arms S,O --world /path/to/world --places places.json --travellers 8
 ```
 
 | Option | Meaning |
@@ -18,6 +19,8 @@ python3 testkit/harness/testkit.py load --arms S,O --rounds 5 --spread far
 | `--spread` | `near`: one group; `far`: groups of 5, 1,000 blocks apart; `dimensions`: three groups in three dimensions |
 | `--minutes` | measured time. Start, arrival and warm-up take about two more minutes |
 | `--world` | `flat`, `generated` or a world folder, which is copied |
+| `--places` | a list like `[{"dimension": "overworld", "x": 0, "y": 70, "z": 0}]` in JSON: real places on the land of `--world`, one for each player. Then everybody stays there as if at home, and `--spread` means nothing |
+| `--travellers` | how many of them travel instead, see below. They take the last places that have enough land around them |
 | `--recipes` | the players know all recipes, see [Players with a past](#players-with-a-past) |
 | `--history` | player data from `anonymise.py`, see the same place |
 | `--fakes` | Carpet fake players in addition: they cost criteria and mob AI but have no connection. Land that is not flat has room for 26 |
@@ -56,6 +59,8 @@ Each group consists of two who stand, two who walk and one who flies.
 | stand | looks around; swings, attacks a mob that stands there for this purpose, uses a spyglass, changes the slot, closes the inventory, drops and picks up an item, places and breaks a block |
 | walk | up and down a lane of 48 blocks, looks around, a few of these actions |
 | fly | in creative mode on a circle of 128 blocks, so chunks are loaded and sent all the time |
+| stay | at a real place (`--places`): looks around, swings, uses a spyglass, changes the slot, closes the inventory |
+| travel | flies high above everything on a circle of up to 800 blocks, 32 blocks per second as with an elytra and rockets. The circle is chosen so that all land in view is already saved, so nothing is generated. This is what loading, sending and saving chunks costs |
 
 What a player does depends only on a fixed seed, its number and its tick. Only the id of the mob it hits and the answers
 to what the server asks differ between two runs. It is always night, so monsters fill the mob cap. Players cannot be

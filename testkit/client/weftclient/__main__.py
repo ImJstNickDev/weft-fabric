@@ -1,6 +1,7 @@
 """Runs all synthetic players in one process: python3 -m weftclient SETTINGS
 
-SETTINGS is JSON: server (process id), port, seed, channels, players (a list with behaviour and home of each).
+SETTINGS is JSON: server (process id), port, seed, channels, players (a list with behaviour and home of each, and the
+radius of the circle for one who travels).
 Then every line on standard input is a command of Swarm.COMMANDS, and every command is answered with one line of JSON.
 """
 import asyncio
@@ -21,7 +22,7 @@ class Swarm:
     def __init__(self, settings):
         self.port = settings["port"]
         self.players = [
-            Player(number, Behaviour(player["behaviour"], settings["seed"], number), player["home"], settings["channels"])
+            Player(number, Behaviour(player["behaviour"], settings["seed"], number, player.get("radius")), player["home"], settings["channels"])
             for number, player in enumerate(settings["players"], 1)
         ]
         self.late = 0.0
