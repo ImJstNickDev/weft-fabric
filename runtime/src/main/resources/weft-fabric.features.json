@@ -184,6 +184,37 @@
       "skips": "weftfabric.runtime.templates.Skipped"
     },
     {
+      "name": "watched-entities",
+      "default": "on",
+      "summary": "When a player moves, looks only at the entities that appear or disappear for it",
+      "mixins": [
+        "watched.ChunkMapMixin",
+        "watched.EntityMixin",
+        "watched.TrackedEntityInvoker",
+        "watched.TrackedEntityMixin"
+      ],
+      "skips": "weftfabric.runtime.watched.Skipped"
+    },
+    {
+      "name": "player-distance",
+      "default": "on",
+      "summary": "Works out the distance to the nearest player only for chunks inside the view distance",
+      "mixins": [
+        "playerdistance.PlayerDistanceAccessor",
+        "playerdistance.PlayerTicketTrackerMixin"
+      ],
+      "skips": "weftfabric.runtime.playerdistance.Skipped"
+    },
+    {
+      "name": "ticking-chunks",
+      "default": "on",
+      "summary": "A chunk that is ready for ticks is found with one look",
+      "mixins": [
+        "tickingchunks.ChunkHolderMixin"
+      ],
+      "skips": "weftfabric.runtime.tickingchunks.Skipped"
+    },
+    {
       "name": "part-save",
       "default": "on",
       "summary": "Saves only the values of an entity that a command asks for",
