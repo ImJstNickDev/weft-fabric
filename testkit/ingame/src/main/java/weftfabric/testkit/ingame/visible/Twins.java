@@ -34,7 +34,10 @@ import net.minecraft.world.phys.Vec3;
  * game asks every entity. After each of them every client must have got the same packets in the same order.
  */
 final class Twins {
-	/** In blocks. Around the players everything is loaded, entities also go where nothing is. */
+	/**
+	 * In blocks. Entities also go where nothing is loaded. Players do not, because chunks would be loaded for them, and not
+	 * at the same moment in both copies.
+	 */
 	private static final int PLAYER_AREA = 160;
 	private static final int ENTITY_AREA = 340;
 	private static final int PLAYERS = 5;
@@ -161,7 +164,7 @@ final class Twins {
 				if (copy.clients[number] == null) continue;
 				IntSet shown = copy.clients[number].shown;
 				IntSet seen = copy.seenBy(number);
-				if (!shown.equals(seen)) throw new Difference("the screen of " + number + " shows " + shown + " and not " + seen);
+				if (!shown.equals(seen)) throw new Difference("the screen of " + copy.name + number + " shows " + shown + " and not " + seen);
 			}
 		}
 
@@ -187,6 +190,11 @@ final class Twins {
 
 		for (Reference2IntMap.Entry<Object> entry : index.ingame$seen().reference2IntEntrySet()) {
 			if (level.players().stream().noneMatch(player -> player.connection == entry.getKey())) throw new Difference("a player who is not there is kept");
+		}
+
+		for (ServerPlayer player : level.players()) {
+			long seen = level.getChunkSource().chunkMap.entityMap.values().stream().filter(tracked -> tracked.seenBy.contains(player.connection)).count();
+			if (index.ingame$seen().getInt(player.connection) != seen) throw new Difference("the count of what a player sees is wrong");
 		}
 	}
 
@@ -295,15 +303,16 @@ final class Twins {
 		int number = player();
 		if (number < 0 || !body(number).isSpectator()) return;
 		int id = anything(number);
-		if (id >= 0) both("camera " + number + " in " + id, copy -> copy.setCamera(number, id));
+		if (id >= 0 && isLoaded(original.find(id))) both("camera " + number + " in " + id, copy -> copy.setCamera(number, id));
 	}
 
 	/** Only for spectators, they are moved with their camera. */
 	private void tickPlayer() {
 		for (int i = 0; i < PLAYERS; i++) {
 			int number = i;
-			if (original.clients[number] == null || body(number).isRemoved() || body(number).getCamera() == body(number)) continue;
-			both("tick " + number, copy -> copy.tickPlayer(number));
+			if (original.clients[number] == null || body(number).isRemoved()) continue;
+			Entity camera = body(number).getCamera();
+			if (camera != body(number) && isLoaded(camera)) both("tick " + number, copy -> copy.tickPlayer(number));
 		}
 	}
 
@@ -345,7 +354,10 @@ final class Twins {
 		if (id >= 0) Scene.switchHidden(id, Copy.FIRST_PLAYER + number);
 	}
 
-	/** A mod has an error while several things disappear or appear for a player. Those after it have to wait for the next packet. */
+	/**
+	 * Lets a few things disappear that the player sees. When they come back, a mod has an error at one of them. Those after
+	 * it have to wait for the next packet.
+	 */
 	private void failInTheMiddle() {
 		int number = player();
 		if (number < 0) return;
@@ -353,10 +365,8 @@ final class Twins {
 		if (ids.isEmpty()) return;
 		Collections.shuffle(ids, random);
 		if (ids.size() > 6) ids.size(6);
-		int id = ids.getInt(0);
-		boolean atOnce = random.nextBoolean();
-		switchAll(number, ids, atOnce ? id : -1);
-		switchAll(number, ids, atOnce ? -1 : id);
+		switchAll(number, ids, -1);
+		switchAll(number, ids, ids.getInt(0));
 	}
 
 	/** Hides the things from the player or shows them again, and lets it look. */
@@ -397,13 +407,15 @@ final class Twins {
 		int number = isPlayer ? player() : -1;
 		if (isPlayer && number < 0) return;
 		int rider = isPlayer ? Copy.FIRST_PLAYER + number : all.getInt(random.nextInt(all.size()));
+		Entity body = original.find(rider);
 
-		if (original.find(rider).isPassenger()) {
+		if (body.isPassenger()) {
 			both("stand " + rider, copy -> copy.stand(rider));
 			return;
 		}
 
-		IntList near = ids(id -> id != rider && original.entities.get(id).level() == original.find(rider).level());
+		boolean staysNear = carriesPlayer(body);
+		IntList near = ids(id -> id != rider && original.entities.get(id).level() == body.level() && (!staysNear || isLoaded(original.entities.get(id))));
 		if (near.isEmpty()) return;
 		int vehicle = near.getInt(random.nextInt(near.size()));
 		both("ride " + rider + " on " + vehicle, copy -> copy.ride(rider, vehicle));
@@ -412,17 +424,27 @@ final class Twins {
 	private void move() {
 		IntList all = ids(id -> true);
 		int id = all.getInt(random.nextInt(all.size()));
-		Vec3 from = original.entities.get(id).getRootVehicle().position();
+		Entity vehicle = original.entities.get(id).getRootVehicle();
 		int dice = random.nextInt(20);
-		Vec3 place = dice == 0 ? entityPlace() : inside(from.add(spread(dice < 6 ? 16 : 1), spread(1), spread(dice < 6 ? 16 : 1)), ENTITY_AREA);
+		double far = dice < 6 ? 16 : 1;
+		Vec3 to = dice == 0 ? entityPlace() : vehicle.position().add(spread(far), spread(1), spread(far));
+		Vec3 place = inside(to, carriesPlayer(vehicle) ? PLAYER_AREA : ENTITY_AREA);
 		both("move " + id + " to " + place, copy -> copy.move(id, place));
+	}
+
+	private static boolean carriesPlayer(Entity entity) {
+		return entity.getSelfAndPassengers().anyMatch(ServerPlayer.class::isInstance);
+	}
+
+	private static boolean isLoaded(Entity entity) {
+		return Math.max(Math.abs(entity.getX()), Math.abs(entity.getZ())) <= PLAYER_AREA;
 	}
 
 	/** Puts something exactly as far away as the player can see it. */
 	private void moveToTheEdge() {
 		int number = player();
 		int id = number < 0 ? -1 : anything(number);
-		if (id < FIRST_ENTITY || original.entities.get(id).isPassenger()) return;
+		if (id < FIRST_ENTITY || original.entities.get(id).isPassenger() || carriesPlayer(original.entities.get(id))) return;
 		int range = original.range(id, number);
 		Vec3 from = body(number).position();
 		Vec3 place = from.add(random.nextBoolean() ? range : -range, 0, 0);

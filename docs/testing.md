@@ -44,7 +44,8 @@ defined, which shows exactly which code differs between two loaders.
 ## Inside of a server
 
 Unit tests run without mixins. What needs the real classes of the game with our mixins in them is in `testkit/ingame`, a
-test mod. `testkit.py ingame` starts a server with Fabric API and this mod, or with the whole mod list (`--all-mods`).
+test mod. `testkit.py ingame` starts a server with Fabric API and this mod, or with the whole mod list (`--all-mods`). Only
+LuckPerms is left out, because it throws out players who have not logged in over the network.
 
 - **Who sees what** (`watched-entities`). Two copies of two empty levels get the same players and entities, with the same
   numbers, and then the same things happen in both at random: players walk, turn their heads, teleport, ride, die, leave,

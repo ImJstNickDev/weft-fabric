@@ -54,8 +54,8 @@ final class Copy {
 	final List<ServerLevel> levels;
 	final Client[] clients;
 	final Int2ObjectMap<Entity> entities = new Int2ObjectOpenHashMap<>();
+	final String name;
 	private final MinecraftServer server;
-	private final String name;
 
 	Copy(MinecraftServer server, String name, List<ServerLevel> levels, int players) {
 		this.server = server;

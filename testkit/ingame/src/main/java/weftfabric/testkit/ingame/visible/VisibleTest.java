@@ -52,7 +52,8 @@ public final class VisibleTest {
 		int before = Scene.shortcuts();
 		String ret = new Twins(seed, new Copy(server, "ours", ours, PLAYERS), new Copy(server, "original", original, PLAYERS)).run(steps);
 		int shortcuts = Scene.shortcuts() - before;
-		if (shortcuts < steps / 10) throw new Twins.Difference("the shortcut was used only " + shortcuts + " times");
+		boolean isVerified = "verify".equals(System.getProperty("weftfabric.watched-entities")); // then the game asks everywhere
+		if (!isVerified && shortcuts < steps / 10) throw new Twins.Difference("the shortcut was used only " + shortcuts + " times");
 		if (Errors.count == 0) throw new Twins.Difference("no mod has had an error");
 		return ret + ", " + shortcuts + " shortcuts, " + Errors.count / 2 + " errors in the middle";
 	}

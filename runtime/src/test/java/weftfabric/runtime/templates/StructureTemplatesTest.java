@@ -11,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,24 +21,33 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.minecraft.world.level.storage.LevelStorageSource;
 
 class StructureTemplatesTest {
 	private static final ResourceLocation NAME = ResourceLocation.parse("pack:tower");
@@ -212,6 +223,27 @@ class StructureTemplatesTest {
 
 		shelf.reader.read(NAME);
 		assertSame(shelf.disk.get(NAME), shelf.content);
+	}
+
+	/** The whole idea depends on this. A later version of the game could convert the size as well, or read it in another way. */
+	@Test
+	void theSizeIsTheOneThatTheGameGets(@TempDir Path folder) throws IOException {
+		List<Tag> sizes = List.of(numbers(2, 3, 4), numbers(0, 0, 0), numbers(-5, 3, 4), numbers(2, 3), new ListTag(), new IntArrayTag(new int[] {2, 3, 4}), StringTag.valueOf("2"));
+		int version = SharedConstants.getCurrentVersion().dataVersion().version();
+
+		try (LevelStorageSource.LevelStorageAccess world = LevelStorageSource.createDefault(folder).createAccess("world")) {
+			StructureTemplateManager game = new StructureTemplateManager(new MultiPackResourceManager(PackType.SERVER_DATA, List.of()), world, DataFixers.getDataFixer(), BuiltInRegistries.BLOCK);
+
+			for (int savedWith : new int[] {500, 1343, 2860, version, version + 1000}) {
+				for (Tag size : sizes) {
+					Shelf shelf = new Shelf();
+					CompoundTag saved = NbtUtils.addDataVersion(tower(2), savedWith);
+					saved.put("size", size);
+					shelf.disk.put(NAME, saved);
+					assertEquals(game.readStructure(saved.copy()).getSize(), shelf.reader.outline(NAME).getSize(), () -> size + " of version " + savedWith);
+				}
+			}
+		}
 	}
 
 	@Test

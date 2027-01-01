@@ -19,6 +19,7 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.DisconnectionDetails;
 import net.minecraft.network.PacketListener;
 import net.minecraft.network.ProtocolInfo;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
@@ -84,7 +85,11 @@ final class Client extends Connection {
 			teleport = position.id();
 			note("be at", position.change().position());
 		}
-		case ClientboundDisconnectPacket disconnect -> throw new IllegalStateException("thrown out: " + disconnect.reason().getString());
+		case ClientboundDisconnectPacket disconnect -> {
+			// some mods want to throw out whoever does not have them, and say so in plain text; this client stays
+			boolean isMistake = disconnect.reason().getContents() instanceof TranslatableContents reason && !reason.getKey().equals("multiplayer.disconnect.server_shutdown");
+			if (isMistake) throw new IllegalStateException("thrown out: " + disconnect.reason().getString());
+		}
 		default -> { }
 		}
 	}

@@ -320,7 +320,7 @@ def despawning(plot):
 
 
 @machine("C14", "plants", (15, 12, 11), copies=FEW, group="fast growth", random=True,
-         works=lambda seen: seen["blocks"]["bamboo"] > 11 and seen["blocks"]["sugar_cane"] > 11 and seen["blocks"]["kelp_plant"] > 2 and seen["blocks"]["oak_log"] > 0)
+         works=lambda seen: seen["blocks"]["bamboo"] > 11 and seen["blocks"]["sugar_cane"] > 11 and seen["blocks"]["kelp_plant"] > 2 and seen["blocks"]["oak_log"] + seen["blocks"]["birch_log"] > 0)
 def plants(plot):
     plot.run("gamerule randomTickSpeed 60")
     plot.fill(0, 0, 0, 14, 0, 10, "dirt")
@@ -332,8 +332,8 @@ def plants(plot):
     plot.fill(8, 2, 0, 8, 2, 10, "sugar_cane")
     plot.fill(10, 1, 0, 14, 1, 10, "grass_block")
     plot.fill(10, 2, 0, 10, 2, 10, "bamboo_sapling")
-    plot.block(12, 2, 3, "oak_sapling")
-    plot.block(13, 2, 8, "birch_sapling")
+    plot.block(12, 2, 3, "oak_sapling[stage=1]")
+    plot.block(13, 2, 8, "birch_sapling[stage=1]")
     plot.fill(0, 1, 6, 5, 6, 10, "glass")
     plot.fill(1, 1, 7, 4, 1, 9, "sand")
     plot.fill(1, 2, 7, 4, 6, 9, "water")

@@ -262,7 +262,7 @@ def worn(plot):
     plot.run(f"weft-testkit wear-backpack {second}", 30)
     plot.run(f"weft-testkit wear-backpack {first}", 32)
     saved = '"fabric:attachments"."travelersbackpack:travelers_backpack"'
-    plot.run(f"data modify block {_place(plot, 2, 5, 2)} Items append from entity {first} {saved}", 34)
+    plot.run(f"data modify block {place(plot, 2, 5, 2)} Items append from entity {first} {saved}", 34)
 
 
 # One item moves in every round. The lower filter takes it, and then the mod still looks into the chest behind the upper one.
@@ -295,4 +295,4 @@ def far_pipes(plot):
     for x in range(24, 80, 16):
         plot.unload(x, 2, 20)
     for slot, item, count in ((0, "iron_ingot", 40), (1, "gold_ingot", 20)):
-        plot.run(f"item replace block {_place(plot, 0, 2, 2)} container.{slot} with {item} {count}", 60)
+        plot.run(f"item replace block {place(plot, 0, 2, 2)} container.{slot} with {item} {count}", 60)
