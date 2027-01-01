@@ -50,7 +50,8 @@ abstract class ChunkHolderMixin {
 			LevelChunk ours = weft$chunk;
 			if (TickingChunks.VERIFY == null) return ours;
 			LevelChunk expected = original.call();
-			TickingChunks.VERIFY.compare(true, expected == ours, () -> "the holder has " + expected + ", not " + ours);
+			boolean isSame = future == tickingChunkFuture; // for another thread it can be a new one by now
+			if (isSame) TickingChunks.VERIFY.compare(true, expected == ours, () -> "the holder has " + expected + ", not " + ours);
 			return expected;
 		}
 
