@@ -1,0 +1,6 @@
+{
+  "point": "threads",
+  "text": "a hopper picks up an item, and somebody else can pick it up as well",
+  "machines": "F1$",
+  "every": 20
+}

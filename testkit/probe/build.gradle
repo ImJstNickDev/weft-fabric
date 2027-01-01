@@ -7,6 +7,7 @@ base {
 
 loom {
 	serverOnlyMinecraftJar()
+	accessWidenerPath = file('src/main/resources/weft-testkit-probe.accesswidener')
 }
 
 dependencies {
@@ -14,6 +15,8 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${upstream_loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+	// on the boot class path when the server runs
+	compileOnly project(':testkit:agent')
 }
 
 java {
@@ -24,4 +27,16 @@ java {
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.release = 21
+}
+
+processResources {
+	inputs.property 'version', project.version
+
+	filesMatching('fabric.mod.json') {
+		expand 'version': inputs.properties.version
+	}
+}
+
+remapJar {
+	archiveFileName = 'weft-testkit-probe.jar'
 }

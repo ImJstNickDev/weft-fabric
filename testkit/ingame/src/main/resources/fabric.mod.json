@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "weft-testkit-ingame",
+  "name": "weft-fabric tests inside of the game",
+  "version": "${version}",
+  "environment": "server",
+  "description": "Runs tests in a server that has just started. Only for the test kit, does nothing without -Dweftfabric.testkit.ingame.",
+  "contact": {
+    "sources": "https://github.com/ImJstNickDev/weft-fabric"
+  },
+  "license": "GPL-3.0-only",
+  "authors": [
+    "ImJstNickDev"
+  ],
+  "entrypoints": {
+    "server": [
+      "weftfabric.testkit.ingame.InGame"
+    ]
+  },
+  "mixins": [
+    "weft-testkit-ingame.mixins.json"
+  ],
+  "accessWidener": "weft-testkit-ingame.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.18.6",
+    "fabric-api": "*",
+    "minecraft": "1.21.10",
+    "java": ">=21"
+  }
+}

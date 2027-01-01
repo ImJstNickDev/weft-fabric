@@ -1,0 +1,5 @@
+{
+  "point": "threads",
+  "text": "a block event that waits already is added once more and runs twice",
+  "machines": "A1[01]$"
+}

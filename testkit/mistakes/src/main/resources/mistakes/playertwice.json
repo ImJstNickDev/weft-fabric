@@ -1,0 +1,6 @@
+{
+  "point": "threads",
+  "text": "a player picks up an item, and somebody else can pick it up as well",
+  "machines": "F5$",
+  "every": 20
+}

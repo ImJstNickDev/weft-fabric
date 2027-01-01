@@ -1,0 +1,5 @@
+{
+  "point": "threads",
+  "text": "the counter that keeps scheduled ticks in order starts again in every tick",
+  "machines": "A10$"
+}

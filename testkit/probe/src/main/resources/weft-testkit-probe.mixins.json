@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "weftfabric.testkit.probe.mixin",
+  "plugin": "weftfabric.testkit.probe.ProbePlugin",
+  "compatibilityLevel": "JAVA_21",
+  "server": [
+    "ChunkExecutorMixin",
+    "ChunkMapMixin",
+    "ChunkStepMixin",
+    "CriterionListenerMixin",
+    "EntityMixin",
+    "HolderReferenceMixin",
+    "LevelChunkMixin",
+    "LevelMixin",
+    "LevelTicksMixin",
+    "MinecraftServerMixin",
+    "ObjectiveMixin",
+    "PlayerAdvancementsMixin",
+    "RandomSourceMixin",
+    "ResourceKeyMixin",
+    "SectionStorageMixin",
+    "ServerChunkCacheMixin",
+    "ServerLevelMixin",
+    "TracingExecutorMixin",
+    "trace.BlockEntityMixin",
+    "trace.BlockStateBaseMixin",
+    "trace.LegacyRandomSourceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

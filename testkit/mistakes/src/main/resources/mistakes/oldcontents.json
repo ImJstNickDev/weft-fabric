@@ -1,0 +1,6 @@
+{
+  "point": "threads",
+  "text": "a container breaks while a hopper takes something out of it, and drops what was in it before",
+  "machines": "F2$",
+  "every": 5
+}

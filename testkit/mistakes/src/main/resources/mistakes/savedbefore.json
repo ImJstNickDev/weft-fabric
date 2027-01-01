@@ -1,0 +1,7 @@
+{
+  "point": "threads",
+  "text": "a player is saved as he was before he dropped something, and the dropped item is saved as well",
+  "machines": "F5$",
+  "every": 1,
+  "crash": true
+}

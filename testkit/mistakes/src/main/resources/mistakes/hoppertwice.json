@@ -1,0 +1,5 @@
+{
+  "point": "threads",
+  "text": "every hundredth turn of a hopper happens twice",
+  "machines": "B(1|2|5|8)$"
+}

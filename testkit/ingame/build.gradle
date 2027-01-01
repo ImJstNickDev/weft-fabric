@@ -1,0 +1,37 @@
+// Test mod for the command "ingame": tests that need the real classes of the game with all mixins in them.
+apply plugin: 'fabric-loom'
+
+base {
+	archivesName = 'weft-testkit-ingame'
+}
+
+loom {
+	serverOnlyMinecraftJar()
+	accessWidenerPath = file('src/main/resources/weft-testkit-ingame.accesswidener')
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${upstream_loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+	compileOnly project(path: ':runtime', configuration: 'namedElements')
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}
+
+processResources {
+	inputs.property 'version', project.version
+
+	filesMatching('fabric.mod.json') {
+		expand 'version': inputs.properties.version
+	}
+}

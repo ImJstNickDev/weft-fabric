@@ -1,0 +1,5 @@
+{
+  "point": 9,
+  "text": "a StackOverflowError in a block update is swallowed, and the other updates go on",
+  "machines": "A13$"
+}

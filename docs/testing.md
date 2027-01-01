@@ -28,9 +28,11 @@ difference between Rs and Rn is a race.
 | 9 | World opened by the fork, then by stock Fabric | L, O, Rn | same inventory |
 | 10 | Load with 25 synthetic players that have a past (`load --history`, or `--recipes`) | S, O, D, Rn | mean at most 30 ms, p95 40, p99 50 |
 | 11 | 24 hours with 25 synthetic players (`soak`) | O, Rn | 0 violations, 0 hidden errors, stable memory |
+| 12 | Tests inside of a server, once alone and once with all mods (`ingame`) | O | every client gets the same packets in the same order |
 
-What each release needs: `weft.1` tests 1, 2, 3 (S = L), 8 and 9. `weft.2` also 4, 6, 10 and 11 in mode O.
-`weft.3` tests 4 to 11 in modes D and Rn.
+What each release needs: `weft.1` tests 1, 2, 3 (S = L), 8 and 9. `weft.2` also 4, 6, 10 and 12 in mode O. `weft.3`
+tests 4 to 12 in modes D and Rn. What a release really passed, and with which numbers, stands in its notes in
+[releases](releases).
 
 ## Why stock Fabric needs help to be repeatable
 
@@ -38,6 +40,22 @@ Vanilla seeds every world and every entity from the clock, so two runs of the sa
 The test kit therefore runs the same Java agent and the same probe mod in both runs: they fix the seeds and the order
 in which chunks finish loading, and write one hash per tick. The agent also records the SHA-256 of every class as it is
 defined, which shows exactly which code differs between two loaders.
+
+## Inside of a server
+
+Unit tests run without mixins. What needs the real classes of the game with our mixins in them is in `testkit/ingame`, a
+test mod. `testkit.py ingame` starts a server with Fabric API and this mod, or with the whole mod list (`--all-mods`).
+
+- **Who sees what** (`watched-entities`). Two copies of two empty levels get the same players and entities, with the same
+  numbers, and then the same things happen in both at random: players walk, turn their heads, teleport, ride, die, leave,
+  change the level or the view distance, look through the eyes of others; entities move, appear, disappear, ride each
+  other or are hidden; chunks arrive late; a mod has an error in the middle of a packet. In one copy the shortcut runs, in
+  the other the game asks every entity. After every step each client must have got the same packets in the same order. Now
+  and then the test also compares what the screens show with what the server believes, and looks whether the shortcut keeps
+  something that is gone. Verify mode cannot see the order of packets or a call that is left out, so this is the test for
+  both.
+- **The chunk of a holder** (`ticking-chunks`). Futures that are late, fail, come back or are replaced, and another thread
+  that asks at the same time.
 
 ## A real client without a screen
 

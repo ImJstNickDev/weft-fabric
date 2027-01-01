@@ -1,0 +1,5 @@
+{
+  "point": 22,
+  "text": "a player is drawn for the patrol in every tick, and the timer stands still if he only watches",
+  "machines": "C17$"
+}

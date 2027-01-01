@@ -1,0 +1,5 @@
+{
+  "point": 8,
+  "text": "a mob pushes at most 8 others per tick",
+  "machines": "C(3|19)$"
+}

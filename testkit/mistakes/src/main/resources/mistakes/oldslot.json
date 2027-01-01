@@ -1,0 +1,6 @@
+{
+  "point": "threads",
+  "text": "a hopper gives an item away and then writes back the old content of its slot",
+  "machines": "F1$",
+  "every": 200
+}

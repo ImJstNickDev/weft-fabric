@@ -1,0 +1,5 @@
+{
+  "point": "threads",
+  "text": "a block event that comes up while the others run waits for the next tick",
+  "machines": "A7$"
+}

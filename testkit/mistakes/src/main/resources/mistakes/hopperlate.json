@@ -1,0 +1,5 @@
+{
+  "point": "threads",
+  "text": "a hopper waits one tick longer if the hopper that gave it the item has its turn later",
+  "machines": "B2$"
+}

@@ -5,6 +5,13 @@ base {
 	archivesName = 'weft-testkit-agent'
 }
 
+dependencies {
+	implementation "org.ow2.asm:asm:${asm_version}"
+
+	testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
 java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
@@ -13,4 +20,21 @@ java {
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.release = 21
+}
+
+shadowJar {
+	archiveFileName = 'weft-testkit-agent.jar'
+	relocate 'org.objectweb.asm', 'weftfabric.testkit.agent.asm'
+	manifest.attributes(
+		'Premain-Class': 'weftfabric.testkit.agent.Agent',
+		'Can-Retransform-Classes': 'true',
+		// relative to the folder of this jar
+		'Boot-Class-Path': 'weft-testkit-agent.jar'
+	)
+}
+
+test {
+	dependsOn shadowJar
+	useJUnitPlatform()
+	jvmArgs "-javaagent:${shadowJar.archiveFile.get().asFile}"
 }

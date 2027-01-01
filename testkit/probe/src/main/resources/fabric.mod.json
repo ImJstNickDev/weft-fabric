@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "weft-testkit-probe",
+  "name": "weft-fabric test probe",
+  "version": "${version}",
+  "environment": "server",
+  "description": "Runs a scenario and writes a hash of the whole world per tick. Only for tests, does nothing without weftkit/scenario.json.",
+  "contact": {
+    "sources": "https://github.com/ImJstNickDev/weft-fabric"
+  },
+  "license": "GPL-3.0-only",
+  "authors": [
+    "ImJstNickDev"
+  ],
+  "entrypoints": {
+    "preLaunch": [
+      "weftfabric.testkit.probe.Audit"
+    ],
+    "server": [
+      "weftfabric.testkit.probe.Probe"
+    ]
+  },
+  "mixins": [
+    "weft-testkit-probe.mixins.json"
+  ],
+  "accessWidener": "weft-testkit-probe.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.18.6",
+    "fabric-api": "*",
+    "minecraft": "1.21.10",
+    "java": ">=21"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "point": "A14",
+  "text": "scheduled ticks that are due together come back in another order after a restart",
+  "machines": "A10$",
+  "restart": true
+}

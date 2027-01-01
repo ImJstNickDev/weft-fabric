@@ -25,6 +25,8 @@ jobs:
       - run: python3 -I tools/guards.py
       - run: python3 -W error -m unittest
         working-directory: testkit/client
+      - run: python3 -W error -m unittest
+        working-directory: testkit/harness
 
   build:
     name: Build and unit tests

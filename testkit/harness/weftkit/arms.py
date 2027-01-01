@@ -9,6 +9,7 @@ class Arm:
     overlay: bool
     flags: tuple = ()
     overlay_file: pathlib.Path | None = None
+    mods: tuple = ()  # more jars for the mods folder
 
     @property
     def jar(self):

@@ -81,7 +81,7 @@ def create(label, *, arm, world=None, extra_mods=(), without_mods=(), only_mods=
         keep = only_mods is None or any(re.search(rule, jar.name) for rule in only_mods)
         if not keep or any(re.search(rule, jar.name) for rule in without_mods):
             jar.unlink()
-    for jar in extra_mods:
+    for jar in (*extra_mods, *arm.mods):
         clone(jar, folder / "mods" / pathlib.Path(jar).name)
 
     if world is not None:

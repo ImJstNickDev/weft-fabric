@@ -1,0 +1,5 @@
+{
+  "point": 23,
+  "text": "everything except players goes through a portal at the end of its tick instead of the beginning",
+  "machines": "D8$"
+}

@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "weftfabric.testkit.ingame.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "server": [
+    "EntityMixin",
+    "LivingEntityMixin",
+    "ServerPlayerMixin",
+    "WatchedEntitiesAccessor",
+    "WatchingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

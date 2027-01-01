@@ -1,0 +1,5 @@
+{
+  "point": "threads",
+  "text": "moving blocks, hoppers and other block entities tick in the order of their places, not of their making",
+  "machines": "A(1|11)$"
+}

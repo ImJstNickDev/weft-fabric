@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "weft-testkit-mistakes",
+  "name": "weft-fabric deliberate mistakes",
+  "version": "${version}",
+  "environment": "server",
+  "description": "Makes one known mistake of other servers, to see whether the tests notice it. Only for tests.",
+  "contact": {
+    "sources": "https://github.com/ImJstNickDev/weft-fabric"
+  },
+  "license": "GPL-3.0-only",
+  "authors": [
+    "ImJstNickDev"
+  ],
+  "mixins": [
+    "weft-testkit-mistakes.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.6",
+    "minecraft": "1.21.10",
+    "java": ">=21"
+  }
+}

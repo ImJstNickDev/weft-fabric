@@ -1,0 +1,5 @@
+{
+  "point": 24,
+  "text": "all entities take their random numbers from the same generator",
+  "machines": "C(3|5|6|7|13|16|20)$"
+}

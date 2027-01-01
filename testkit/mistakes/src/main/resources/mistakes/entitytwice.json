@@ -1,0 +1,5 @@
+{
+  "point": "D9",
+  "text": "in one tick of a hundred an entity gets two turns",
+  "machines": "C([1-7]|13|16|18|19|20)$"
+}

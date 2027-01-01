@@ -19,9 +19,8 @@ class ServerProblem(Exception):
     pass
 
 
-@contextlib.contextmanager
 def server_slot():
-    """Waits until fewer than `parallel_servers` test servers run on this machine."""
+    """Waits until fewer than `parallel_servers` test servers run on this machine. Closing the file gives the place back."""
     slots = HOME / "slots"
     slots.mkdir(parents=True, exist_ok=True)
     while True:
@@ -32,9 +31,7 @@ def server_slot():
             except BlockingIOError:
                 file.close()
                 continue
-            with file:
-                yield number
-            return
+            return file
         time.sleep(0.5)
 
 
@@ -68,10 +65,13 @@ def reason_to_stop():
     if free_gigabytes() < SETTINGS["keep_free_gb"]:
         return f"less than {SETTINGS['keep_free_gb']} GB of memory left"
     if SETTINGS["guard"]:
-        try:
-            done = subprocess.run(SETTINGS["guard"], shell=True, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
-        except subprocess.TimeoutExpired:
-            return "the guard command did not answer"
+        for last_try in (False, True):
+            try:
+                done = subprocess.run(SETTINGS["guard"], shell=True, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
+                break
+            except subprocess.TimeoutExpired:
+                if last_try:
+                    return "the guard command did not answer twice"
         if done.returncode:
             return (done.stdout + done.stderr).strip() or f"the guard command ended with {done.returncode}"
     return None
@@ -95,7 +95,6 @@ class Server:
 
     def __enter__(self):
         self._slot = server_slot()
-        self._slot.__enter__()
         try:
             reason = reason_to_stop()
             if reason:
@@ -104,7 +103,7 @@ class Server:
             self.process = subprocess.Popen(self.command, cwd=self.folder, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
             output.close()
         except BaseException:
-            self._slot.__exit__(None, None, None)
+            self._slot.close()
             raise
         self.started = time.monotonic()
         threading.Thread(target=self._guard, daemon=True).start()
@@ -116,8 +115,9 @@ class Server:
             if reason:
                 self.stopped_because = reason
                 self.kill()
-                return
+                break
             time.sleep(3)
+        self._slot.close()  # another server can start while this one's results are read
 
     def __exit__(self, kind, value, trace):
         try:
@@ -127,7 +127,7 @@ class Server:
             if self.process.poll() is None:
                 self.kill()
         finally:
-            self._slot.__exit__(None, None, None)
+            self._slot.close()
 
     def say(self, command):
         try:

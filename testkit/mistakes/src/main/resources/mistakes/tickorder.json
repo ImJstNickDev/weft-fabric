@@ -1,0 +1,5 @@
+{
+  "point": "threads",
+  "text": "scheduled ticks that are due together run in the order of their places, not of their making",
+  "machines": "A10$"
+}
