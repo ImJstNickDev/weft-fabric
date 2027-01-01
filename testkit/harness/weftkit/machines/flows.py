@@ -188,8 +188,9 @@ def backpacks(plot):
     spawn = f"player {name} spawn at {_text(plot.point(4.5, 2.0, 4.5))} facing 0 0 in {plot.dimension} in survival"
     for start in (half + 20 + 170 * number for half in HALVES for number in range(8)):
         if start < TICKS:
-            inside = ",".join(f"{{slot:{slot},item:{plot.item(count=random.randint(1, 64))}}}" for slot in random.sample(range(27), 9))
-            plot.summon("item", 4.5, 2.2, 4.5, f"Item:{plot.item('travelersbackpack:standard', components=f',{chr(34)}travelersbackpack:backpack_container{chr(34)}:[{inside}]')}", tick=start)
+            inside = {slot: plot.item(count=random.randint(1, 64)) for slot in random.sample(range(27), 9)}
+            backpack = plot.shulker(inside, "travelersbackpack:standard", holds="travelersbackpack:backpack_container")
+            plot.summon("item", 4.5, 2.2, 4.5, f"Item:{backpack}", tick=start)
         else:  # by now there are enough of them: he takes all, and puts one on
             plot.run(f"fill {_text(plot.at(1, 1, 1))} {_text(plot.at(7, 6, 7))} air replace travelersbackpack:standard destroy", start, unsure=True)
             plot.lift(4.5, 2.2, 4.5, start + 1)

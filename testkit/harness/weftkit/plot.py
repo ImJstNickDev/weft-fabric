@@ -188,11 +188,12 @@ class Plot:
         place = "" if slot is None else f"Slot:{slot}b,"
         return f'{{{place}id:"{name if ":" in name else "minecraft:" + name}",count:{count},components:{{"minecraft:custom_data":{{weft:{self._number(count)}}}{components}}}}}'
 
-    def shulker(self, inside, name="shulker_box", slot=None, count=1):
-        """A shulker box with other items, as {slot: item}. Its number is in its name, because it loses everything else when it is placed."""
+    def shulker(self, inside, name="shulker_box", slot=None, count=1, holds="minecraft:container"):
+        """A shulker box or a backpack with other items, as {slot: item}. Its number is in its name, because it loses everything else when it is placed or broken."""
         place = "" if slot is None else f"Slot:{slot}b,"
         container = ",".join(f"{{slot:{number},item:{item}}}" for number, item in inside.items())
-        return f'{{{place}id:"minecraft:{name}",count:{count},components:{{"minecraft:custom_name":"weft {self._number(count)}","minecraft:container":[{container}]}}}}'
+        box = name if ":" in name else "minecraft:" + name
+        return f'{{{place}id:"{box}",count:{count},components:{{"minecraft:custom_name":"weft {self._number(count)}","{holds}":[{container}]}}}}'
 
     def stack(self, name="cobblestone", count=1):
         """The same in the words of a command that gives something to somebody."""
