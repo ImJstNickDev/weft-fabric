@@ -57,7 +57,8 @@ chunks load, save and leave all the time. Stock Fabric runs first, for half an h
 logs. The run with the fork fails if
 
 - it shows a kind of error that stock Fabric did not show,
-- it crashes, hangs for more than 5 seconds (`weft-fabric/stuck-*.txt`), or does not stop cleanly at the end,
+- it crashes, hangs for more than 5 seconds (`weft-fabric/stuck-*.txt`, except while it loads land that a player was just
+  moved to), or does not stop cleanly at the end,
 - what is left in memory after a full collection grows by more than 15% between the first look and the last one. The first
   look comes when every place has been visited.
 

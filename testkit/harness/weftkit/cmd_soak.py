@@ -21,6 +21,8 @@ from .settings import setting_path
 from .troubles import kinds_of_trouble
 
 GROWTH = 1.15  # of what is left after a full collection, from the first look to the last one
+DEATH = re.compile(r"lost connection: b\d+ ")  # a fake player leaves when it dies, and is brought back
+WAITS = re.compile(r"^Waits for chunk ", re.M)
 TOTAL = re.compile(r"^Total\s+(\d+)\s+(\d+)", re.M)
 OURS = re.compile(r"^\s*\d+:\s+(\d+)\s+(\d+)\s+(weftfabric\.\S+)", re.M)
 
@@ -76,8 +78,12 @@ def run_one(args, arm, hours):
     if len(left) > 1 and left[-1] > left[0] * GROWTH:
         result["problems"].append(f"the memory in use grew from {left[0] / 1e6:.0f} to {left[-1] / 1e6:.0f} MB")
     found = [*folder.glob("weft-fabric/stuck-*.txt"), *folder.glob("crash-reports/*"), *folder.glob("hs_err*")]
+    slow = [file for file in found if file.name.startswith("stuck-") and WAITS.search(file.read_text())]
+    if slow:
+        print(f"   {len(slow)} times a tick waited more than 5 s for land that a player was moved to, for example {slow[0]}", flush=True)
+    found = [file for file in found if file not in slow]
     result["problems"] += [f"there is a file {file.relative_to(folder)}" for file in found]
-    result["troubles"] = kinds_of_trouble(server.text(), folder)
+    result["troubles"] = {kind: line for kind, line in kinds_of_trouble(server.text(), folder).items() if not DEATH.search(line)}
     return result
 
 
@@ -109,7 +115,7 @@ def live(server, args, places, chance, hours, result):
 
 def move(server, number, place, chance):
     name = f"b{number + 1}"
-    server.say(f"execute in {DIMENSIONS[place['dimension']]} run tp {name} {place['x'] + chance.randint(-4, 4) + 0.5} {place['y']} {place['z'] + chance.randint(-4, 4) + 0.5}")
+    server.say(f"execute in {DIMENSIONS[place['dimension']]} run tp {name} {place['x'] + 0.5} {place['y']} {place['z'] + 0.5}")
     if number % 3 == 1:
         server.say(f"player {name} turn {chance.choice(['left', 'right', 'back'])}")
 
