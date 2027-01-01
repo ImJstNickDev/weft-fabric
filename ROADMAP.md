@@ -31,6 +31,7 @@ Identical results required for each item. The baseline decides the order.
 - [x] Blocks that every moving mob reads
 - [x] Chunks that are loaded from the disk in the middle of a tick, again and again
 - [x] Structure checks
+- [x] Templates of structures that are read and converted on the server thread while chunks load
 - [ ] Smaller items
 - [ ] Same end state as stock on the test scenarios, one hour in verify mode
 

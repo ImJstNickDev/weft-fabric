@@ -18,6 +18,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import org.jetbrains.annotations.Nullable;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.templates.StructureTemplates;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -150,9 +151,13 @@ public final class StructureStarts {
 	}
 
 	/** Called on any thread. Only complete chunks count, others may still get their starts. */
-	private synchronized void finish(long chunk, @Nullable CompoundTag saved) {
-		if (reading.remove(chunk) && saved != null && SerializableChunkData.getChunkStatusFromTag(saved) == ChunkStatus.FULL) {
-			readAhead.put(chunk, saved.getCompoundOrEmpty("structures").getCompoundOrEmpty("starts"));
+	private void finish(long chunk, @Nullable CompoundTag saved) {
+		boolean isComplete = saved != null && SerializableChunkData.getChunkStatusFromTag(saved) == ChunkStatus.FULL;
+		CompoundTag begun = isComplete ? saved.getCompoundOrEmpty("structures").getCompoundOrEmpty("starts") : null;
+		if (begun != null) StructureTemplates.readAhead(level, begun);
+
+		synchronized (this) {
+			if (reading.remove(chunk) && begun != null) readAhead.put(chunk, begun);
 		}
 	}
 

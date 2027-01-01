@@ -173,6 +173,17 @@
       "skips": "weftfabric.runtime.structures.Skipped"
     },
     {
+      "name": "structure-templates",
+      "default": "on",
+      "summary": "Reads only the size of the templates of structures that are already built, and not on the server thread",
+      "mixins": [
+        "templates.SerializableChunkDataMixin",
+        "templates.SinglePoolElementMixin",
+        "templates.StructureTemplateManagerMixin"
+      ],
+      "skips": "weftfabric.runtime.templates.Skipped"
+    },
+    {
       "name": "part-save",
       "default": "on",
       "summary": "Saves only the values of an entity that a command asks for",

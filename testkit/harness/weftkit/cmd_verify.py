@@ -12,8 +12,8 @@ from .server import Server
 
 FEATURES = pathlib.Path(__file__).parents[3] / "runtime/src/main/resources/weft-fabric.features.json"
 # puzzleslib-events calls the same method in another way and asked-chunks changes how long something stays, so there is no second result.
-# structure-starts needs structures, which only the real zones have.
-NOT_COMPARED = {"asked-chunks", "puzzleslib-events", "structure-starts"}
+# The two about structures need some, which only the real zones have.
+NOT_COMPARED = {"asked-chunks", "puzzleslib-events", "structure-starts", "structure-templates"}
 TAGS = ["weft_a", "weft_b", "weft_c", "refresh_operator"]
 MOBS = ["marker", "armor_stand", "item_frame", "pig", "villager"]
 DATA, NAMED = '{"minecraft:custom_data":{a:1b,b:2}}', '{"minecraft:custom_name":"x","!minecraft:rarity":{}}'
