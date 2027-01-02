@@ -285,12 +285,21 @@
       "skips": "weftfabric.runtime.surroundings.Skipped"
     },
     {
-      "name": "mob-counts",
+      "name": "kept-counts",
       "default": "on",
-      "summary": "Counting the mobs around each player makes no objects",
+      "summary": "Keeps the numbers of mobs for the mob caps up to date instead of counting every mob in every tick",
       "mixins": [
-        "mobcounts.MobCountsMixin"
-      ]
+        "keptcounts.EnderManMixin",
+        "keptcounts.EntityMixin",
+        "keptcounts.FromBucketMixin",
+        "keptcounts.LocalMobCapCalculatorAccessor",
+        "keptcounts.MobCountsAccessor",
+        "keptcounts.MobMixin",
+        "keptcounts.NaturalSpawnerInvoker",
+        "keptcounts.ServerChunkCacheMixin",
+        "keptcounts.SpawnStateAccessor"
+      ],
+      "skips": "weftfabric.runtime.keptcounts.Skipped"
     },
     {
       "name": "structure-mobs",
