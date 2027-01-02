@@ -119,6 +119,11 @@ final class Fork<T> implements Round.Rest {
 	private final Form form;
 	private final List<T> members;
 	private final boolean[] hadTurn;
+	/**
+	 * Whether a turn has reached into other areas. It may have carried somebody there, and a turn over there carries him on to where
+	 * no land is, before or after we ask for him. So from then on both is the same for us.
+	 */
+	private boolean hasReachedOut;
 	private @Nullable Round round;
 	/** For the report. */
 	int rounds, stops, aloneTurns;
@@ -323,7 +328,7 @@ final class Fork<T> implements Round.Rest {
 				Area there = loop.areaOf(member);
 
 				if (there == null) {
-					answer = When.ALONE; // nobody lives there
+					answer = hasReachedOut ? When.LAST : When.ALONE; // nobody lives there
 				} else {
 					answer = isSolo || there != area ? When.LAST : loop.ask(member, area);
 				}
@@ -340,6 +345,7 @@ final class Fork<T> implements Round.Rest {
 			try {
 				while (!isDone() && ask() != When.BESIDE && answer.compareTo(latest) <= 0 && !ground.isStopped()) {
 					aloneTurns++;
+					hasReachedOut |= answer == When.LAST;
 					takeNext();
 				}
 			} finally {

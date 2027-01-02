@@ -453,6 +453,44 @@ class ForkTest {
 		}
 	}
 
+	/** Those to whom somebody was carried may carry him on, before or after we ask. That may not decide when his turn comes. */
+	@Test
+	void whoWasCarriedAwayComesLast() {
+		for (int seed = 0; seed < SEEDS; seed++) {
+			World world = new World(seed, true);
+			List<Mob> mobs = world.mobs.subList(0, 6);
+			for (Mob mob : mobs) World.settle(mob, world.villages.get(mob.id % 2), 0);
+			Mob guest = mobs.get(5);
+			List<Integer> order = new ArrayList<>();
+
+			new Fork<>(world, new Shuffled(new Random(seed), 1), new Fork.Loop<Mob>() {
+				@Override
+				public @Nullable Area areaOf(Mob mob) {
+					return world.areaOf(mob);
+				}
+
+				@Override
+				public boolean isUnknown(Mob mob) {
+					return false;
+				}
+
+				@Override
+				public Fork.When ask(Mob mob, Area area) {
+					return mob.id == 0 || mob.id == 1 || mob.id == 4 ? Fork.When.LAST : Fork.When.BESIDE;
+				}
+
+				@Override
+				public void turn(Mob mob) {
+					order.add(mob.id);
+					if (mob.id == 1) World.settle(guest, world.villages.get(0), 0);
+					if (mob.id == 2) guest.x += 40; // no land there
+				}
+			}, mobs).run();
+
+			assertEquals(List.of(0, 1, 4, 5), order.stream().filter(id -> id != 2 && id != 3).toList(), () -> "order " + order);
+		}
+	}
+
 	@Test
 	void villagesWithNothingInCommonGetTheTickOfTheGame() {
 		for (int seed = 0; seed < SEEDS; seed++) {

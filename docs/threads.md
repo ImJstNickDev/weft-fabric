@@ -86,8 +86,8 @@ both are one fork: an area lets mobs spawn in all its chunks and then ticks its 
    An entity of an unknown class: its whole area runs as alone turns. After an update of a mod its hooks are unknown again.
 9. **Inside an area nothing depends on time.** Who runs a part may, and how far the other areas are at a stop. What reaches from
    one area into another waits for a moment that does not depend on time either, see below. So with the same seeds a loop ends in
-   the same world with one thread and with four, unless land comes or goes in the middle of it, or a turn reads a chunk of
-   another area that changes in this very tick.
+   the same world with one thread and with four, unless land comes or goes in the middle of it, or a turn asks for
+   a chunk or an entity of another area that changes or goes in this very tick.
 
 ### Who runs what, and when
 
@@ -150,7 +150,7 @@ second column wait until no other area can go on.
 | `TELEPORTED` |  | somebody else has brought it here from far away, and the block that it stood on there is outside. A mob also remembers its way and where it wanted to go, so its turns are alone for three minutes |
 | `FAR_SEARCH` |  | it searches or reads a block far away: a cartographer about to get new offers, a dolphin with a fish, an allay whose note block is outside, a villager at night whose bed is outside, a bee whose flower is on the land of another area, a vex that was called there |
 | `LINKED_CHEST` | last | a cart with a hopper at a chest of the mod Linked Chests, or an item that may touch a hopper or a chute that leads into one: it sets the hopper to work in its own turn |
-| `NO_LAND` |  | nothing is loaded where it is |
+| `NO_LAND` |  | nothing is loaded where it is. It is last if another one with "last" came before it, because that one may have carried it away |
 
 The constants of `Reason` name the code of the game that makes each one necessary. A question must not change the game: it
 loads no chunk and does not keep one loaded, draws no random number, and fills no cache whose content depends on the moment.
