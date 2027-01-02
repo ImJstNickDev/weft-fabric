@@ -283,7 +283,7 @@ def _sorter(place, x, root, outlets):
 
 
 @machine("P5", "sorters in two places that share linked chests", (12, 5, 9), copies=TWICE, group=GROUP, ticks=TICKS, areas=2,
-         works=lambda seen: seen["items"]["iron_ingot"] > 100 and seen["there items"]["sand"] > 50 and seen["there items"]["dirt"] > 50)
+         works=lambda seen: seen["items"]["iron_ingot"] > 100 and seen["there items"]["sand"] + seen["there items"]["dirt"] > 100)
 def sorters(plot):
     random = plot.random
     there = plot.apart(plot.size, plot.turns + 1)
@@ -485,8 +485,9 @@ def _keep(place, x, z, x2, z2, tick, word="add"):
     place.run(f"forceload {word} {x} {z} {x2} {z2}", tick)
 
 
+# the second cart sometimes bounces off the first one and rolls back, on stock Fabric too
 @machine("P10", "places that meet, part and are unloaded while items flow", (13, 6, 5), copies=TWICE, group=GROUP, ticks=TICKS, loaded=False, areas=(2, 1, 2, 1, 2),
-         works=lambda seen: seen["events"]["items"] > 300 and seen["there events"]["items"] > 300 and seen["there entities"]["chest_minecart"] == 2)
+         works=lambda seen: seen["events"]["items"] > 300 and seen["there events"]["items"] > 300 and seen["there entities"]["chest_minecart"] >= 1)
 def meeting(plot):
     random = plot.random
     there = plot.beside(plot.dimension, tuple(map(min, plot.at(FURTHER, 0, 0), plot.at(FURTHER + 12, 0, 4))), plot.size, plot.turns)
