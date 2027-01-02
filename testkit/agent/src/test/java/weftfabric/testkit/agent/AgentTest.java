@@ -29,6 +29,7 @@ import java.util.random.RandomGenerator;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import weftfabric.testgame.StartsLate;
 
 /** Runs in a JVM that was started with the agent, see build.gradle. */
 class AgentTest {
@@ -73,6 +74,16 @@ class AgentTest {
 		other.join();
 		assertEquals(expected, Streams.nextSeed());
 		assertEquals(1, Streams.draws());
+	}
+
+	@Test
+	void aClassThatStartsTakesNothingFromTheTurn() {
+		Streams.reset(1);
+		long expected = Streams.nextSeed();
+		Streams.reset(1);
+		StartsLate.roll();
+		assertEquals(1, Streams.draws());
+		assertEquals(expected, Streams.nextSeed());
 	}
 
 	@Test

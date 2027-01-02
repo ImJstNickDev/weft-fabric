@@ -6,7 +6,9 @@
 package weftfabric.testkit.agent;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +82,19 @@ public final class Streams {
 
 	public static void leave(long before) {
 		current().goTo(before);
+	}
+
+	/**
+	 * A class fills its static fields when somebody needs it for the first time. What it takes then depends only on its name, so the
+	 * turn in which that happens gets the same numbers as if it were not the first one.
+	 */
+	public static void enterClass(String name) {
+		long before = enter(name.hashCode() * GAMMA);
+		current().beforeClasses.push(before);
+	}
+
+	public static void leaveClass() {
+		leave(current().beforeClasses.pop());
 	}
 
 	/** What this thread has. While it waits, another one can go on with it. */
@@ -190,6 +205,8 @@ public final class Streams {
 		private long state;
 		private long draws;
 		private Random random;
+		/** What to go on with after the class that fills its static fields now. That one may need others first. */
+		private final Deque<Long> beforeClasses = new ArrayDeque<>();
 
 		private Stream() {
 		}

@@ -34,6 +34,8 @@ fork as it is used. Every command prints a table, keeps the server folders in `r
 - **Random numbers.** Vanilla takes seeds from the clock. The agent patches the places in the JDK where unseeded
   generators get their seed, and the one class of Minecraft that mixes in the clock. Every thread has a stream of its
   own, so a worker thread cannot change what the server thread gets.
+  A class that fills its static fields when somebody needs it for the first time has one as well, so it does not matter in
+  whose turn that happens.
 - **Orders by address.** The JVM invents a number for every object without a `hashCode`, and maps and sets that compare by
   identity are sorted by it, so their order is another one in every process. The agent gives enums a number from their
   name and lets those maps use the `hashCode()` of everything marked as `StableHash`. The probe marks registry keys,

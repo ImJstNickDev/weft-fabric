@@ -28,7 +28,7 @@ import org.objectweb.asm.Opcodes;
 /**
  * Sends every unseeded source of randomness to {@link Streams}, and gives everything that is sorted by memory addresses a
  * fixed order: in the JDK and in fastutil, so that it works for all mods without touching them, and in the one class of
- * Minecraft that makes its own seeds.
+ * Minecraft that makes its own seeds. In all others only the start of a class is different, see {@link Streams#enterClass}.
  */
 final class Patches implements ClassFileTransformer, Opcodes {
 	private static final String STREAMS = "weftfabric/testkit/agent/Streams";
@@ -36,6 +36,9 @@ final class Patches implements ClassFileTransformer, Opcodes {
 	/** The start value of the counter that Minecraft mixes with the clock to get a seed. */
 	private static final long UNIQUIFIER = 8682522807148012L;
 	private static final String MINECRAFT = "the seeds of Minecraft";
+	private static final String START = "<clinit>";
+	/** The same eight letters, as they stand in a class file. */
+	private static final long START_LETTERS = 0x3C636C696E69743EL;
 	private static final List<String> GENERATORS = generators();
 	private static final List<String> NOT_OF_THE_GAME = List.of("java/", "javax/", "jdk/", "sun/", "com/sun/", "weftfabric/testkit/");
 
@@ -142,15 +145,16 @@ final class Patches implements ClassFileTransformer, Opcodes {
 		}
 
 		boolean minecraft = name.startsWith("net/minecraft/") && contains(bytes, UNIQUIFIER);
+		boolean other = !minecraft && !isTarget(name);
 
-		if (!minecraft && !isTarget(name)) {
+		if (other && !(isOfTheGame(name) && contains(bytes, START_LETTERS))) {
 			return null;
 		}
 
 		try {
 			ClassReader reader = new ClassReader(bytes);
 			ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
-			reader.accept(minecraft ? new Minecraft(writer) : new Jdk(writer, name), 0);
+			reader.accept(minecraft ? new Minecraft(writer) : other ? new Starting(writer, name) : new Jdk(writer, name), 0);
 			return writer.toByteArray();
 		} catch (Throwable problem) {
 			throw fail(name, problem);
@@ -209,6 +213,36 @@ final class Patches implements ClassFileTransformer, Opcodes {
 		body.accept(code);
 		code.visitMaxs(0, 0);
 		code.visitEnd();
+	}
+
+	private static final class Starting extends ClassVisitor {
+		private final String owner;
+
+		private Starting(ClassVisitor next, String owner) {
+			super(API, next);
+			this.owner = owner;
+		}
+
+		@Override
+		public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+			MethodVisitor code = super.visitMethod(access, name, descriptor, signature, exceptions);
+			if (!name.equals(START)) return code;
+
+			return new MethodVisitor(API, code) {
+				@Override
+				public void visitCode() {
+					super.visitCode();
+					visitLdcInsn(owner);
+					callStreams(mv, "enterClass", "(Ljava/lang/String;)V");
+				}
+
+				@Override
+				public void visitInsn(int opcode) {
+					if (opcode == RETURN) callStreams(mv, "leaveClass", "()V");
+					super.visitInsn(opcode);
+				}
+			};
+		}
 	}
 
 	private final class Jdk extends ClassVisitor {
