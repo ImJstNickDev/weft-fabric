@@ -24,6 +24,20 @@
       "needsVersion": "5.3.0"
     },
     {
+      "name": "block-entity-marks",
+      "default": "on",
+      "summary": "Does not visit block entities that sleep, wait or are out of range",
+      "mixins": [
+        "blockentities.BoundTickerMixin",
+        "blockentities.LevelMixin",
+        "blockentities.SculkSpreaderMixin",
+        "blockentities.TickerEntryMixin",
+        "blockentities.VibratingBlockEntityMixin",
+        "blockentities.VibrationListenerMixin"
+      ],
+      "skips": "weftfabric.runtime.blockentities.Skipped"
+    },
+    {
       "name": "early-filter",
       "default": "on",
       "summary": "Asks what the next stages of a command ask when it chooses its entities, so it does not build objects for entities that are dropped right after. Needs entity-index",
