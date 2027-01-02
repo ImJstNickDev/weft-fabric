@@ -18,6 +18,8 @@ nbt-tags fabric-data-attachment-api-v1 net.fabricmc.fabric.mixin.attachment.Enti
 nbt-tags puzzleslib fuzs.puzzleslib.fabric.mixin.MobFabricMixin#addAdditionalSaveData c8b462932cf2a1a8 writes a key of its own into the saved data, the tags stay as they are
 nbt-tags tcdcommons io.github.thecsdev.tcdcommons.mixin.events.MixinServerPlayerEntity#onWriteCustomDataToNbt 738de91a0244b2f8 lets other mods write keys of their own
 
+quiet-tracker do_a_barrel_roll nl.enjarai.doabarrelroll.mixin.roll.EntityTrackerEntryMixin#doABarrelRoll$syncRollS2C 136a467286a8ad3d only players roll, and for players nothing is left out
+
 standing carpet-tis-addition carpettisaddition.mixins.helpers.mixin.IWorldMixin#method_20743 89c669940e32894e other entities cannot let one fall that stands on a whole block
 standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_checkMovement ae370567d3e19333 is not applied together with Lithium
 standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_dontUseThatLargeBlockCollisions cbc4cc16946f8537 is not applied together with Lithium

@@ -5,17 +5,19 @@
 
 package weftfabric.runtime.watched;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
-import it.unimi.dsi.fastutil.objects.ObjectLists;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 
 /**
@@ -23,8 +25,11 @@ import net.minecraft.world.level.ChunkPos;
  * appear or disappear when a player moves are found without asking all of them. One per level, only for the server thread.
  */
 public final class WatchedEntities {
+	private static final ServerPlayer[] NOBODY = {};
+
 	private final Long2ObjectOpenHashMap<ReferenceArrayList<Watched>> chunks = new Long2ObjectOpenHashMap<>();
 	private final Reference2IntOpenHashMap<Object> seen = new Reference2IntOpenHashMap<>();
+	private final ReferenceLinkedOpenHashSet<ServerPlayer> moved = new ReferenceLinkedOpenHashSet<>();
 	/** Only in verify mode: what should change, and what the game has changed since then. */
 	private @Nullable ReferenceOpenHashSet<Watched> expected;
 	private @Nullable ReferenceOpenHashSet<Watched> changed;
@@ -60,13 +65,26 @@ public final class WatchedEntities {
 		if (changed != null) changed.add(watched);
 	}
 
-	public void forget(Object player) {
-		seen.removeInt(player);
+	public void forget(ServerPlayer player) {
+		seen.removeInt(player.connection);
+		moved.remove(player);
+	}
+
+	/** Called for each step of a player. However many there are, it looks around once, at the start of the next tick. */
+	void noteStep(ServerPlayer player) {
+		moved.add(player);
+	}
+
+	/** Returns everybody who has moved since the last call. */
+	ServerPlayer[] takeMoved() {
+		ServerPlayer[] ret = moved.toArray(NOBODY);
+		moved.clear();
+		return ret;
 	}
 
 	/** Returns the entities of {@code all} that appear or disappear for the player. */
-	public ReferenceOpenHashSet<Watched> findChanges(Viewer player, ObjectCollection<?> all) {
-		ReferenceOpenHashSet<Watched> found = new ReferenceOpenHashSet<>(4);
+	List<Watched> findChanges(Viewer player, ObjectCollection<?> all) {
+		List<Watched> found = new ArrayList<>();
 		int distance = player.distance() + 1; // one more, for those that have just gone too far away
 		int farAway = seen.getInt(player.key());
 
@@ -90,7 +108,7 @@ public final class WatchedEntities {
 	}
 
 	/** After a teleport a player still sees what was around it before. */
-	private void addFarAway(Viewer player, int distance, ObjectCollection<?> all, ReferenceOpenHashSet<Watched> found) {
+	private void addFarAway(Viewer player, int distance, ObjectCollection<?> all, List<Watched> found) {
 		int count = 0;
 
 		for (Object object : all) {
@@ -105,22 +123,8 @@ public final class WatchedEntities {
 		seen.put(player.key(), count);
 	}
 
-	/** Returns what was found in the order of the game. */
-	static ObjectCollection<?> inOrder(ReferenceOpenHashSet<Watched> found, ObjectCollection<?> all) {
-		if (found.isEmpty()) return ObjectLists.emptyList();
-		if (found.size() == 1) return ObjectLists.singleton(found.iterator().next());
-		ObjectArrayList<Object> ret = new ObjectArrayList<>(found.size());
-
-		for (Object watched : all) {
-			if (found.contains(watched)) ret.add(watched);
-			if (ret.size() == found.size()) break;
-		}
-
-		return ret;
-	}
-
-	void startNoting(ReferenceOpenHashSet<Watched> found) {
-		expected = found;
+	void startNoting(List<Watched> found) {
+		expected = new ReferenceOpenHashSet<>(found);
 		changed = new ReferenceOpenHashSet<>();
 	}
 

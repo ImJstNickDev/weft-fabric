@@ -8,7 +8,10 @@ package weftfabric.testkit.ingame.visible;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
+import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 
@@ -31,7 +34,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Lets the same things happen in two copies of a world, at random. In the first the shortcut runs, in the second the
- * game asks every entity. After each of them every client must have got the same packets in the same order.
+ * game asks every entity. At the end of each tick every client must have the same.
  */
 final class Twins {
 	/**
@@ -87,7 +90,7 @@ final class Twins {
 			try {
 				happen();
 				comparePackets();
-				if (step % CHECKED_EVERY == 0) compareScreens();
+				if (step % CHECKED_EVERY == 0) checkIndices();
 			} catch (RuntimeException e) {
 				throw new Difference("step " + step + ": " + e.getMessage() + "\nafter " + String.join("\n      ", history));
 			}
@@ -114,10 +117,14 @@ final class Twins {
 
 	/** Runs the same in both copies. */
 	private void both(String what, Consumer<Copy> action) {
-		if (history.size() == 8) history.removeFirst();
-		history.add(what);
+		note(what);
 		boolean hasFailed = fails(ours, action);
 		if (fails(original, action) != hasFailed) throw new Difference("the error of the mod comes only in one copy");
+	}
+
+	private void note(String what) {
+		if (history.size() == 8) history.removeFirst();
+		history.add(what);
 	}
 
 	private static boolean fails(Copy copy, Consumer<Copy> action) {
@@ -129,6 +136,7 @@ final class Twins {
 		}
 	}
 
+	/** What does not wait for the tick has to come at once and in the same order. */
 	private void comparePackets() {
 		for (int number = 0; number < PLAYERS; number++) {
 			Client client = ours.clients[number];
@@ -142,12 +150,6 @@ final class Twins {
 				throw new Difference("client " + number + " should get " + from(expected, place) + " but gets " + from(received, place));
 			}
 
-			for (String packet : received) {
-				if (packet.startsWith("add")) appeared++;
-				if (packet.startsWith("remove")) disappeared++;
-			}
-
-			packets += received.size();
 			received.clear();
 			expected.clear();
 		}
@@ -157,17 +159,58 @@ final class Twins {
 		return packets.subList(place, Math.min(packets.size(), place + 6)) + " (" + (packets.size() - place) + " packets)";
 	}
 
-	/** What a screen shows must be what the server believes that it shows. */
+	/** At the end of a tick every client has to know the same about the same entities, and the server has to believe that it does. */
 	private void compareScreens() {
-		for (Copy copy : List.of(ours, original)) {
-			for (int number = 0; number < PLAYERS; number++) {
-				if (copy.clients[number] == null) continue;
-				IntSet shown = copy.clients[number].shown;
+		for (int number = 0; number < PLAYERS; number++) {
+			Client client = ours.clients[number];
+			if (client == null) continue;
+
+			for (Copy copy : List.of(ours, original)) {
+				IntSet shown = copy.clients[number].shown.keySet();
 				IntSet seen = copy.seenBy(number);
 				if (!shown.equals(seen)) throw new Difference("the screen of " + copy.name + number + " shows " + shown + " and not " + seen);
 			}
+
+			var expected = original.clients[number].shown;
+			if (!client.shown.keySet().equals(expected.keySet())) throw new Difference("client " + number + " should have " + expected.keySet() + " but has " + client.shown.keySet());
+
+			for (int id : expected.keySet()) {
+				Map<String, Object> known = client.shown.get(id);
+				if (known.equals(expected.get(id)) || knowsBetter(known, expected.get(id), ours.find(id))) continue;
+				throw new Difference("client " + number + " should know about " + id + " " + expected.get(id) + " but knows " + known);
+			}
+
+			packets += client.packets;
+			appeared += client.appeared;
+			disappeared += client.disappeared;
+			client.packets = client.appeared = client.disappeared = 0;
+		}
+	}
+
+	/**
+	 * Somebody gets on, a player begins to see the vehicle, and the other one gets off again, all between two ticks: in the game this
+	 * player goes on seeing him ride. With one look per tick he sees what is true. The place of somebody who rides is never sent: his
+	 * client works it out from the vehicle, and until he gets off it has the one from the moment when he appeared.
+	 */
+	private static boolean knowsBetter(Map<String, Object> known, Map<String, Object> expected, Entity entity) {
+		Map<String, Object> rest = new TreeMap<>(known);
+		Map<String, Object> expectedRest = new TreeMap<>(expected);
+		String passengers = Client.passengers(entity.getPassengers().stream().mapToInt(Entity::getId).toArray());
+
+		if (Objects.equals(known.get(Client.PASSENGERS), passengers)) {
+			rest.remove(Client.PASSENGERS);
+			expectedRest.remove(Client.PASSENGERS);
 		}
 
+		if (entity.isPassenger()) {
+			rest.remove(Client.PLACE);
+			expectedRest.remove(Client.PLACE);
+		}
+
+		return rest.equals(expectedRest);
+	}
+
+	private void checkIndices() {
 		for (ServerLevel level : ours.levels) checkIndex(level);
 	}
 
@@ -341,7 +384,21 @@ final class Twins {
 	}
 
 	private void tick() {
-		both("tick", Copy::tick);
+		tickWithoutLook();
+		compareScreens();
+	}
+
+	private void tickWithoutLook() {
+		List<IntList> moved = ours.levels.stream().map(level -> {
+			IntList ret = new IntArrayList();
+			index(level).ingame$moved().forEach(player -> ret.add(player.getId() - Copy.FIRST_PLAYER));
+			return ret;
+		}).toList();
+
+		both("tick", copy -> {
+			for (int level = 0; level < moved.size() && copy == original; level++) copy.askAgain(level, moved.get(level));
+			copy.tick();
+		});
 	}
 
 	// what they see
@@ -355,8 +412,8 @@ final class Twins {
 	}
 
 	/**
-	 * Lets a few things disappear that the player sees. When they come back, a mod has an error at one of them. Those after
-	 * it have to wait for the next packet.
+	 * Lets a few things disappear that the player sees. When they come back, a mod has an error at one of them. The others
+	 * have to come with the next step at the latest.
 	 */
 	private void failInTheMiddle() {
 		int number = player();
@@ -365,17 +422,24 @@ final class Twins {
 		if (ids.isEmpty()) return;
 		Collections.shuffle(ids, random);
 		if (ids.size() > 6) ids.size(6);
-		switchAll(number, ids, -1);
-		switchAll(number, ids, ids.getInt(0));
+		Vec3 place = body(number).position();
+		switchAll(number, ids);
+		tick();
+		Errors.failAt(ids.getInt(0), Copy.FIRST_PLAYER + number);
+		switchAll(number, ids);
+		tickWithoutLook();
+		Errors.failAt(-1, -1);
+		both("look " + number, copy -> copy.walk(number, place, 90));
+		tick();
 	}
 
-	/** Hides the things from the player or shows them again, and lets it look. */
-	private void switchAll(int number, IntList ids, int error) {
+	/** Hides the things from the player or shows them again, and lets it look. The error comes now in one copy and in the tick in the other. */
+	private void switchAll(int number, IntList ids) {
 		ids.forEach((int id) -> Scene.switchHidden(id, Copy.FIRST_PLAYER + number));
 		Vec3 place = body(number).position();
-		Errors.failAt(error);
-		both("look " + number + " after a change of " + ids + ", error at " + error, copy -> copy.walk(number, place, 90));
-		Errors.failAt(-1);
+		note("look " + number + " after a change of " + ids);
+		fails(ours, copy -> copy.walk(number, place, 90));
+		fails(original, copy -> copy.walk(number, place, 90));
 	}
 
 	private void addOrRemove() {
@@ -396,9 +460,9 @@ final class Twins {
 		int level = level();
 		Vec3 place = entityPlace();
 		boolean fails = random.nextInt(10) == 0;
-		if (fails) Errors.failAt(id);
+		if (fails) Errors.failAt(id, -1);
 		both("add " + id + " " + type.toShortString() + " to " + level + place + (fails ? " with an error" : ""), copy -> copy.spawn(id, type, level, place));
-		Errors.failAt(-1);
+		Errors.failAt(-1, -1);
 	}
 
 	private void ride() {

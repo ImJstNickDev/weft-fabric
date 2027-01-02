@@ -16,7 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 
-/** The feature watched-entities: do players see what they would see without it? */
+/** The features watched-entities and quiet-tracker: do players see what they would see without it? */
 public final class VisibleTest {
 	/** In chunks around the middle. Two more are needed so that everything in here runs. */
 	private static final int LOADED = 18;
@@ -54,7 +54,8 @@ public final class VisibleTest {
 		int shortcuts = Scene.shortcuts() - before;
 		boolean isVerified = "verify".equals(System.getProperty("weftfabric.watched-entities")); // then the game asks everywhere
 		if (!isVerified && shortcuts < steps / 10) throw new Twins.Difference("the shortcut was used only " + shortcuts + " times");
+		if (Scene.leftOut() == 0 && !"verify".equals(System.getProperty("weftfabric.quiet-tracker"))) throw new Twins.Difference("no entity was quiet");
 		if (Errors.count == 0) throw new Twins.Difference("no mod has had an error");
-		return ret + ", " + shortcuts + " shortcuts, " + Errors.count / 2 + " errors in the middle";
+		return ret + ", " + shortcuts + " shortcuts, " + Scene.leftOut() + " looks left out, " + Errors.count / 2 + " errors in the middle";
 	}
 }

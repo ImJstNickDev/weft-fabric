@@ -22,6 +22,7 @@ public final class Scene {
 	/** Entity and player, for a mod that hides players or entities. */
 	private static final LongSet HIDDEN = new LongOpenHashSet();
 	private static int shortcuts;
+	private static int leftOut;
 
 	private Scene() { }
 
@@ -35,6 +36,14 @@ public final class Scene {
 
 	static int shortcuts() {
 		return shortcuts;
+	}
+
+	public static void countLeftOut(int entities) {
+		leftOut += entities;
+	}
+
+	static int leftOut() {
+		return leftOut;
 	}
 
 	public static boolean isHidden(Entity entity, ServerPlayer player) {

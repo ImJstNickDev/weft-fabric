@@ -29,7 +29,7 @@ difference between Rs and Rn is a race.
 | 9 | World opened by the fork, then by stock Fabric | L, O, Rn | same inventory |
 | 10 | Load with 25 synthetic players that have a past (`load --history`, or `--recipes`) | S, O, D, Rn | mean at most 30 ms, p95 40, p99 50 |
 | 11 | 24 hours with 25 synthetic players (`soak`) | O, Rn | 0 violations, 0 hidden errors, stable memory |
-| 12 | Tests inside of a server, once alone and once with all mods (`ingame`) | O | every client gets the same packets in the same order |
+| 12 | Tests inside of a server, once alone and once with all mods (`ingame`) | O | every client has the same at the end of each tick |
 
 What each release needs: `weft.1` tests 1, 2, 3 (S = L), 8 and 9. `weft.2` also 4, 6, 10 and 12 in mode O. `weft.3`
 tests 4 to 12 in modes D and Rn. What a release really passed, and with which numbers, stands in its notes in
@@ -51,11 +51,12 @@ LuckPerms is left out, because it throws out players who have not logged in over
 - **Who sees what** (`watched-entities`). Two copies of two empty levels get the same players and entities, with the same
   numbers, and then the same things happen in both at random: players walk, turn their heads, teleport, ride, die, leave,
   change the level or the view distance, look through the eyes of others; entities move, appear, disappear, ride each
-  other or are hidden; chunks arrive late; a mod has an error in the middle of a packet. In one copy the shortcut runs, in
-  the other the game asks every entity. After every step each client must have got the same packets in the same order. Now
-  and then the test also compares what the screens show with what the server believes, and looks whether the shortcut keeps
-  something that is gone. Verify mode cannot see the order of packets or a call that is left out, so this is the test for
-  both.
+  other or are hidden; chunks arrive late; a mod has an error when somebody begins to see something. In one copy the
+  shortcuts run, in the other the game asks every entity, at each step and once more before the tick for those who have
+  moved. Chunks have to come at once and in the same order. At the end of each tick every client must know the same about the
+  same entities: place, rotation, passengers, data. The test also compares that with what the server believes, and now and
+  then it looks whether the shortcut keeps something that is gone. The looks that `quiet-tracker` leaves out are in it as
+  well.
 - **The chunk of a holder** (`ticking-chunks`). Futures that are late, fail, come back or are replaced, and another thread
   that asks at the same time.
 

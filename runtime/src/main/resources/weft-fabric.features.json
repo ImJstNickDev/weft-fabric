@@ -189,7 +189,7 @@
     {
       "name": "watched-entities",
       "default": "on",
-      "summary": "When a player moves, looks only at the entities that appear or disappear for it",
+      "summary": "However often a player moves, it looks around once per tick, and only at the entities that appear or disappear for it",
       "mixins": [
         "watched.ChunkMapMixin",
         "watched.EntityMixin",
@@ -197,6 +197,26 @@
         "watched.TrackedEntityMixin"
       ],
       "skips": "weftfabric.runtime.watched.Skipped"
+    },
+    {
+      "name": "quiet-tracker",
+      "default": "on",
+      "summary": "Does not ask an entity what it has to send as long as it looks the same and no flag is set",
+      "mixins": [
+        "quiet.ChunkMapMixin",
+        "quiet.ServerEntityMixin",
+        "quiet.TrackedEntityMixin"
+      ],
+      "skips": "weftfabric.runtime.quiet.Skipped"
+    },
+    {
+      "name": "locator-bar",
+      "default": "on",
+      "summary": "Tells the locator bars once per tick who has moved, and does nothing without the game rule locatorBar",
+      "mixins": [
+        "locatorbar.ChunkMapMixin",
+        "locatorbar.ServerWaypointManagerMixin"
+      ]
     },
     {
       "name": "near-mobs",

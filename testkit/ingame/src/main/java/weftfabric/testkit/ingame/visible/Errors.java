@@ -15,6 +15,7 @@ final class Errors {
 	/** How often it happened, in both copies together. */
 	static int count;
 	private static int id = -1;
+	private static int viewer;
 
 	static final class Wanted extends RuntimeException { }
 
@@ -22,13 +23,15 @@ final class Errors {
 
 	static void register() {
 		EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
-			if (entity.getId() != id) return;
+			if (entity.getId() != id || viewer >= 0 && player.getId() != viewer) return;
 			count++;
 			throw new Wanted();
 		});
 	}
 
-	static void failAt(int entity) {
+	/** With -1 for a player the next one who begins to see the entity. */
+	static void failAt(int entity, int player) {
 		id = entity;
+		viewer = player;
 	}
 }

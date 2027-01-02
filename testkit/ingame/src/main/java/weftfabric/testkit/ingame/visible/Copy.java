@@ -13,6 +13,7 @@ import java.util.UUID;
 import com.mojang.authlib.GameProfile;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import weftfabric.runtime.watched.Watched;
@@ -153,6 +154,30 @@ final class Copy {
 
 	void setViewDistance(int distance) {
 		server.getPlayerList().setViewDistance(distance);
+	}
+
+	/**
+	 * Lets the game ask everything once more for those who have moved, as the last step before the tick. Between two ticks only
+	 * the last step counts, and the entities may have moved since then.
+	 */
+	void askAgain(int level, IntList players) {
+		ServerLevel where = levels.get(level);
+
+		for (int number : players) {
+			ServerPlayer player = clients[number].player;
+
+			try {
+				for (var tracked : where.getChunkSource().chunkMap.entityMap.values()) {
+					if (tracked.entity == player) {
+						tracked.updatePlayers(where.players());
+					} else {
+						tracked.updatePlayer(player);
+					}
+				}
+			} catch (Errors.Wanted e) {
+				// the others have to wait for the next step
+			}
+		}
 	}
 
 	void tick() {

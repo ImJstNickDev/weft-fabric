@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import weftfabric.runtime.watched.Watched;
 import weftfabric.runtime.watched.Watching;
 import weftfabric.testkit.ingame.visible.Scene;
 
@@ -22,13 +21,17 @@ import net.minecraft.server.level.ServerPlayer;
 /** Takes the shortcut away from some levels. */
 @Mixin(value = Watching.class, remap = false)
 abstract class WatchingMixin {
-	@Inject(method = "choose", at = @At("HEAD"), cancellable = true)
-	private static void askAll(ChunkMap level, ServerPlayer player, Watched own, List<ServerPlayer> players, ObjectCollection<?> all, CallbackInfoReturnable<ObjectCollection<?>> info) {
-		if (Scene.isOriginal(level)) info.setReturnValue(all);
+	@Inject(method = "step", at = @At("HEAD"), cancellable = true)
+	private static void askAll(ChunkMap level, ServerPlayer player, ObjectCollection<?> all, CallbackInfoReturnable<ObjectCollection<?>> info) {
+		if (Scene.isOriginal(level)) {
+			info.setReturnValue(all);
+		} else {
+			Scene.countShortcut();
+		}
 	}
 
-	@Inject(method = "choose", at = @At("RETURN"))
-	private static void count(ChunkMap level, ServerPlayer player, Watched own, List<ServerPlayer> players, ObjectCollection<?> all, CallbackInfoReturnable<ObjectCollection<?>> info) {
-		if (info.getReturnValue() != all) Scene.countShortcut();
+	@Inject(method = "lookAfterSections", at = @At("HEAD"), cancellable = true)
+	private static void askAll(ChunkMap level, List<ServerPlayer> players, ObjectCollection<?> all, CallbackInfoReturnable<ObjectCollection<?>> info) {
+		if (Scene.isOriginal(level)) info.setReturnValue(all);
 	}
 }

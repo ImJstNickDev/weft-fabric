@@ -5,9 +5,12 @@
 
 package weftfabric.runtime.mixin.watched;
 
+import java.util.List;
+
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
 import org.spongepowered.asm.mixin.Final;
@@ -24,16 +27,11 @@ import weftfabric.runtime.watched.WatchedLevel;
 import weftfabric.runtime.watched.Watching;
 
 import net.minecraft.server.level.ChunkMap;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
 @Mixin(ChunkMap.class)
 abstract class ChunkMapMixin implements WatchedLevel {
-	@Shadow
-	@Final
-	ServerLevel level;
-
 	@Shadow
 	@Final
 	private Int2ObjectMap<?> entityMap;
@@ -47,6 +45,11 @@ abstract class ChunkMapMixin implements WatchedLevel {
 	@Override
 	public WatchedEntities weft$watchedEntities() {
 		return weft$watched;
+	}
+
+	@Override
+	public Int2ObjectMap<?> weft$tracked() {
+		return entityMap;
 	}
 
 	@Override
@@ -69,17 +72,22 @@ abstract class ChunkMapMixin implements WatchedLevel {
 			((Watchable) watched.weft$entity()).weft$setWatched(null);
 		}
 
-		if (entity instanceof ServerPlayer player) weft$watched.forget(player.connection);
+		if (entity instanceof ServerPlayer player) weft$watched.forget(player);
 		return removed;
 	}
 
 	@ModifyExpressionValue(method = "move", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;values()Lit/unimi/dsi/fastutil/objects/ObjectCollection;", remap = false))
-	private ObjectCollection<?> weft$onlyChanges(ObjectCollection<?> all, ServerPlayer player) {
-		return Watching.choose((ChunkMap) (Object) this, player, (Watched) entityMap.get(player.getId()), level.players(), all);
+	private ObjectCollection<?> weft$step(ObjectCollection<?> all, ServerPlayer player) {
+		return Watching.step((ChunkMap) (Object) this, player, all);
 	}
 
-	@Inject(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;getLastSectionPos()Lnet/minecraft/core/SectionPos;"))
-	private void weft$check(ServerPlayer player, CallbackInfo info) {
-		Watching.check((ChunkMap) (Object) this, player, (ObjectCollection<?>) entityMap.values());
+	@Inject(method = "tick()V", at = @At("HEAD"))
+	private void weft$lookAfterSteps(CallbackInfo info) {
+		Watching.lookAfterSteps((ChunkMap) (Object) this);
+	}
+
+	@ModifyExpressionValue(method = "tick()V", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;values()Lit/unimi/dsi/fastutil/objects/ObjectCollection;", ordinal = 1, remap = false))
+	private ObjectCollection<?> weft$lookAfterSections(ObjectCollection<?> all, @Local(ordinal = 0) List<ServerPlayer> players) {
+		return Watching.lookAfterSections((ChunkMap) (Object) this, players, all);
 	}
 }

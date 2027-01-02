@@ -6,7 +6,6 @@
 package weftfabric.runtime.watched;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -151,7 +150,7 @@ class WatchedEntitiesTest {
 	}
 
 	private List<Object> choose() {
-		return new ArrayList<>(WatchedEntities.inOrder(entities.findChanges(player, all.values()), all.values()));
+		return new ArrayList<>(entities.findChanges(player, all.values()));
 	}
 
 	@Test
@@ -250,7 +249,7 @@ class WatchedEntitiesTest {
 	}
 
 	private void expectAndAsk(ObjectCollection<?> everything, Thing... changes) {
-		assertEquals(Set.of(changes), entities.findChanges(player, everything));
+		assertEquals(Set.of(changes), Set.copyOf(entities.findChanges(player, everything)));
 		for (Thing thing : changes) ask(thing);
 	}
 
@@ -278,9 +277,10 @@ class WatchedEntitiesTest {
 			player.x = Math.floorMod(player.x + random.nextInt(9) - 4, 300);
 			player.z = random.nextInt(200) == 0 ? random.nextInt(300) : player.z;
 			List<Object> chosen = choose();
-			List<Object> changed = new ArrayList<>(all.values());
+			Set<Object> changed = new ReferenceOpenHashSet<>(all.values());
 			changed.removeIf(thing -> !ask((Thing) thing));
-			assertIterableEquals(changed, chosen, "round " + round);
+			assertEquals(changed, new ReferenceOpenHashSet<>(chosen), "round " + round);
+			assertEquals(changed.size(), chosen.size(), "round " + round);
 		}
 	}
 

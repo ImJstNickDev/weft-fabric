@@ -27,6 +27,10 @@ final class PlayerView implements Viewer {
 		distance = ((WatchedLevel) level).weft$viewDistance(player);
 	}
 
+	ServerPlayer player() {
+		return player;
+	}
+
 	@Override
 	public Object key() {
 		return player.connection;
