@@ -4,8 +4,9 @@ A **server-side fork of [Fabric Loader](https://github.com/FabricMC/fabric-loade
 The goal is a Fabric server that loads the same mods as today, spends less time per tick, and can use more
 than one CPU core, without changing how redstone and farms behave and without new duplication bugs.
 
-> **[weft.3](docs/releases/weft.3.md) is the version to install.** It does much less work than stock Fabric, still on one thread.
-> Mobs far away from every player sleep, as on Paper. Threads come later. Make a backup of your world first.
+> **[weft.4](docs/releases/weft.4.md) is the version to install.** It does much less work than stock Fabric, and mobs far away from
+> every player sleep, as on Paper. Places that are far apart can run on [several threads](docs/install.md#several-threads), if you switch
+> that on. Make a backup of your world first.
 
 Players do not need anything: clients keep the normal Fabric Loader.
 
@@ -19,8 +20,8 @@ own features off cleanly instead of letting the server run half patched.
 
 1. The reference is a normal Fabric server with the same mods: same events, same order.
 2. Remove wasted work first, on one thread, with identical results. Threads come after that, off by default.
-3. Everything in the same loaded area (redstone, pistons, scheduled ticks, entities, items, hoppers) stays on one
-   thread. Only dimensions, or areas that do not touch, may run side by side.
+3. Nothing in the same loaded area (redstone, pistons, scheduled ticks, entities, items, hoppers) ever runs at the same
+   time. Only entities and random ticks of areas that do not touch may run side by side ([docs/threads.md](docs/threads.md)).
 4. Never wait in the middle of an action. That is how threaded servers duplicate items.
 5. Every optimisation has a switch, and a mode that also computes the vanilla result and compares.
 6. No new data formats in the world, so you can go back to stock Fabric Loader.

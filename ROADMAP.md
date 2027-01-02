@@ -49,13 +49,15 @@ The server does only what has changed since the last tick. All of it gives ident
 - [x] Functions of data packs run as Java
 - [x] One command that tests a build: `testkit.py check`
 
-## Phase 4: threads → `weft.4`, off until every count of items is right
+## Phase 4: threads → `weft.4`, off by default
 
-Each step starts only if the previous one is clean and the numbers say it pays off.
+Each step started only after the previous one was clean.
 
-- [ ] Areas of loaded chunks that do not touch, one after the other on one thread
-- [ ] The same in a random order
-- [ ] The same on 4 to 6 threads: mobs and chunks only, everything else stays on the server thread
+- [x] Areas of loaded chunks that do not touch, one after the other on one thread
+- [x] The same in a random order
+- [x] The same on 4 to 6 threads: mobs and chunks only, everything else stays on the server thread
+- [x] Every shared field of the game and of the mods found by a program, and each one given a rule
+- [x] Faults on purpose: the server notices each one, and goes back to one thread if it has to
 
 ## Phase 5: hand-over
 

@@ -35,7 +35,7 @@ Everything else gives the same results as stock Fabric, tick by tick.
 - **Mods of the pack**: Puzzles Lib, Chisels & Bits, Carpet, Carpet TIS Addition, Better Archeology and Chunk Loaders do their checks for
   every mob or chunk in a shorter way.
 
-Each has a switch and a mode that compares, as before.
+Each has a switch, and a mode that compares wherever a second result is possible, as before.
 
 ## How much
 
