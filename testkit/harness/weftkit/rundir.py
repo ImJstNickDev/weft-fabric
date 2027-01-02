@@ -85,6 +85,8 @@ def create(label, *, arm, world=None, extra_mods=(), without_mods=(), only_mods=
         clone(jar, folder / "mods" / pathlib.Path(jar).name)
 
     if world is not None:
+        if not (pathlib.Path(world) / "level.dat").exists():
+            raise SystemExit(f"{world} is not the folder of a world")
         clone(world, folder / "world")
     if arm.overlay:
         with zipfile.ZipFile(arm.overlay_file or overlay_zip()) as archive:

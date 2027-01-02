@@ -31,9 +31,17 @@ difference between Rs and Rn is a race.
 | 11 | 24 hours with 25 synthetic players (`soak`) | O, Rn | 0 violations, 0 hidden errors, stable memory |
 | 12 | Tests inside of a server, once alone and once with all mods (`ingame`) | O | every client has the same at the end of each tick |
 
-What each release needs: `weft.1` tests 1, 2, 3 (S = L), 8 and 9. `weft.2` also 4, 6, 10 and 12 in mode O. `weft.3`
-tests 4 to 12 in modes D and Rn. What a release really passed, and with which numbers, stands in its notes in
+What each release needs: `weft.1` tests 1, 2, 3 (S = L), 8 and 9. `weft.2` also 4, 6, 10 and 12 in mode O, `weft.3` the
+same again. `weft.4` tests 4 to 12 in modes D and Rn. What a release really passed, and with which numbers, stands in its notes in
 [releases](releases).
+
+## One command for a new build
+
+`testkit.py check` runs what a new build has to pass, side by side as far as the computer has room, and prints one line per
+step: the machines (test 4, with the numbered items of test 6), verify mode on a test world and on land of a real world,
+equal ticks on the test scenarios (3) and the tests inside of a server (12). On the real land it also fails if a feature has
+switched itself off. With `--before OLD.zip` the old and the new build then run at the same time, each on half of the
+processors, and the milliseconds per tick of both are printed.
 
 ## Why stock Fabric needs help to be repeatable
 

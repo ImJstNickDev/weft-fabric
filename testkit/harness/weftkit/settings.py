@@ -29,6 +29,7 @@ def load():
     unknown = set(values) - set(DEFAULTS)
     if unknown:
         raise SystemExit(f"{path}: unknown settings {', '.join(sorted(unknown))}")
+    values["heap"] = os.environ.get("WEFT_TESTKIT_HEAP", values["heap"])
     return values
 
 

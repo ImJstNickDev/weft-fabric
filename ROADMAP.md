@@ -35,16 +35,29 @@ Identical results required for each item. The baseline decides the order.
 - [x] Players who move: every entity of the level is asked, and distances are worked out 32 chunks far
 - [x] Same end state as stock on the test scenarios, and 751 million answers compared in verify mode
 
-## Phase 3: threads → `weft.3`, off by default
+## Phase 3: less work, one thread → `weft.3`
+
+The server does only what has changed since the last tick. All of it gives identical results, except for the first line.
+
+- [ ] Mobs far away from every player sleep, as on Paper. Farms with a player above or next to them work as before
+- [ ] "Who is near me" is answered without a search when the answer is nobody
+- [ ] Spawn attempts that cannot succeed end before any block is read, with the same random numbers
+- [ ] Mob counts and the list of chunks near players are kept instead of built in every tick
+- [ ] Who sees whom is worked out once per tick, and only for what has moved
+- [ ] Block entities that sleep are not visited
+- [ ] Hooks of other mods that run for every mob ask the shortest question first
+- [ ] Functions of data packs run as Java
+- [ ] One command that tests a build: `testkit.py check`
+
+## Phase 4: threads → `weft.4`, off until every count of items is right
 
 Each step starts only if the previous one is clean and the numbers say it pays off.
 
-- [ ] Ownership checks, still on one thread
-- [ ] Helpers that only compute
-- [ ] One thread per dimension
-- [ ] Areas that do not touch, 2 to 4 threads
+- [ ] Areas of loaded chunks that do not touch, one after the other on one thread
+- [ ] The same in a random order
+- [ ] The same on 4 to 6 threads: mobs and chunks only, everything else stays on the server thread
 
-## Phase 4: hand-over
+## Phase 5: hand-over
 
 - [ ] 24 hours with 25 synthetic players
 - [x] Installation guide

@@ -12,8 +12,9 @@ from .server import Server
 
 FEATURES = pathlib.Path(__file__).parents[3] / "runtime/src/main/resources/weft-fabric.features.json"
 # puzzleslib-events calls the same method in another way and asked-chunks changes how long something stays, so there is no second result.
-# The two about structures need some, which only the real zones have. The others do not take the place of any code of the game.
-NOT_COMPARED = {"asked-chunks", "puzzleslib-events", "structure-starts", "structure-templates", "blackbox", "census", "command", "internet-redstone", "internet-redstone-trace"}
+# The two about structures need some, flee-block needs its monsters and read-ahead many entities, which only real land has. far-mobs changes the game on purpose,
+# and the list that loader-chunks fills is compared by chunk-list. The others do not take the place of any code of the game.
+NOT_COMPARED = {"far-mobs", "loader-chunks", "flee-block", "asked-chunks", "puzzleslib-events", "read-ahead", "structure-starts", "structure-templates", "blackbox", "census", "command", "internet-redstone", "internet-redstone-trace"}
 TAGS = ["weft_a", "weft_b", "weft_c", "refresh_operator"]
 MOBS = ["marker", "armor_stand", "item_frame", "pig", "villager"]
 DATA, NAMED = '{"minecraft:custom_data":{a:1b,b:2}}', '{"minecraft:custom_name":"x","!minecraft:rarity":{}}'
@@ -243,6 +244,8 @@ def run(args):
                     server.say(f"execute {before}as {selector} {after} run tag @s {chance.choice(['add', 'remove'])} {chance.choice(TAGS)}")
             if number % 25 == 24:
                 server.say("reload")
+            if number % 10 == 5:
+                server.say(f"gamerule locatorBar {'false' if number % 20 == 5 else 'true'}")
             server.sprint(20, timeout=60)
         code = server.stop()
     results = server.verified()

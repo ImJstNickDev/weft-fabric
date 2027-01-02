@@ -48,10 +48,11 @@ def place_bots(server, count, places, groups, chance):
         place = used[number % len(used)]
         dx, dz = (0, 0) if number < len(used) else (chance.randint(-6, 6), chance.randint(-6, 6))
         server.say(f"player b{number + 1} spawn at {place['x'] + dx + 0.5} {place['y']} {place['z'] + dz + 0.5} facing {chance.randint(-180, 179)} 10 "
-                   f"in {DIMENSIONS[place['dimension']]} in survival")
+                   f"in {DIMENSIONS[place['dimension']]} in creative")
         server.ask("list", r"There are \d+ of a max", timeout=120)  # a busy computer needs long for the first land
     for effect in ["resistance", "fire_resistance", "saturation", "water_breathing"]:
         server.say(f"effect give @a minecraft:{effect} infinite 4 true")
+    server.say("gamemode survival @a")  # not before, or the monsters of a busy place kill the first ones while the others arrive
     for number in range(count):
         if number % 3 == 1:
             server.say(f"player b{number + 1} move forward")
@@ -102,11 +103,15 @@ def run_measure(args):
             online = int(server.ask("list", r"There are (\d+) of a max").group(1))
             entities = {short: int(server.ask(f"execute in {long} run execute if entity @e[distance=0..]", r"Test passed. Count: (\d+)|Test failed").group(1) or 0)
                         for short, long in DIMENSIONS.items()}
+            if arm.overlay:
+                server.say("weft")
             code = server.stop(timeout=180)
         average, p50, p95, p99 = (statistics.fmean(column) for column in zip(*blocks))
         print(f"{name}: average {average:.2f} ms, P50 {p50:.2f}, P95 {p95:.2f}, P99 {p99:.2f} | CPU {cpu:.2f} ms per tick, {waited:.2f} waiting for one | {ticks / seconds:.1f} ticks per second | "
               f"slowest 100 ticks {max(b[0] for b in blocks):.2f} | "
               f"{online} of {args.bots} bots, entities {sum(entities.values())} {entities} | exit code {code} | {folder}", flush=True)
+        for line in re.findall(r"Mobs far from all players: .*", server.text())[-1:]:
+            print(f"   {line}")
         errors = len(re.findall(r"/ERROR\]", server.text()))
         if errors:
             print(f"   {errors} error lines in the console")
