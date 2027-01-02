@@ -1,5 +1,7 @@
 """ledger: compares the final bytes of every class of the loader, the game and all mods on two arms."""
+import hashlib
 import re
+import zipfile
 
 from . import probe, report
 from .compare import two_arms
@@ -30,6 +32,15 @@ def loader_classes_we_change():
     return {".".join(file.relative_to(source).with_suffix("").parts) for file in [*touched, *versioned]}
 
 
+def unchanged(folder, ledger, names):
+    """Those of these classes that are in the jar of a library with the same bytes. The code of the fork uses some that nobody else loads."""
+    files, found = {name.split()[0].replace(".", "/") + ".class": name for name in names}, []
+    for jar in (folder / "libraries").rglob("*.jar") if files else ():
+        with zipfile.ZipFile(jar) as content:
+            found += [files[file] for file in files.keys() & set(content.namelist()) if hashlib.sha256(content.read(file)).hexdigest() == ledger[files[file]]]
+    return found
+
+
 @report.command("ledger")
 def run_ledger(args):
     folders = [probe.create(f"ledger-{arm.name}", arm, {"audit": True}) for arm in args.arms]
@@ -40,6 +51,8 @@ def run_ledger(args):
     ours = loader_classes_we_change() if len({arm.overlay for arm in args.arms}) == 2 else set()
     different = [name for name in sorted(first.keys() | second.keys()) if first.get(name) != second.get(name)]
     explained = [name for name in different if ours and (name.startswith("weftfabric.") or re.split(r"[$ ]", name)[0] in ours)]
+    if ours:
+        explained += unchanged(folders[1], second, [name for name in different if name not in first and name not in explained])
     unexplained = [name for name in different if name not in explained]
 
     names = ",".join(arm.name for arm in args.arms)
