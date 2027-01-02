@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkLevel;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -96,15 +97,29 @@ public final class Access {
 	}
 
 	/**
-	 * Who asks for one of these stages wants to know where structures are. In a chunk that has come that far nobody changes it any
-	 * more, so it can be read from everywhere. Mobs that spawn ask up to 8 chunks away.
+	 * Who asks for one of these stages wants to know where structures are, or the biome. In a chunk that has come that far no turn
+	 * changes it any more, so it can be read from everywhere. Mobs that spawn ask for structures up to 8 chunks away, and a zombie
+	 * villager that is being made asks for the biome at 0, 0, 0, because it has no other place yet.
 	 */
 	private static boolean isFinal(ChunkStatus status) {
-		return status == ChunkStatus.STRUCTURE_STARTS || status == ChunkStatus.STRUCTURE_REFERENCES;
+		return status == ChunkStatus.STRUCTURE_STARTS || status == ChunkStatus.STRUCTURE_REFERENCES || status == ChunkStatus.BIOMES;
 	}
 
 	/** {@code ServerChunkCache.getChunkNow}, which never waits and leaves no ticket. */
 	public static @Nullable LevelChunk chunkNow(Chunks chunks, int x, int z) {
+		return chunkNow(chunks, x, z, false);
+	}
+
+	/**
+	 * The same for our shortcuts that take the complete chunk instead of one of the stages in {@link #isFinal}. They only want to
+	 * know what no turn changes, so it may be on the land of another area. Also for the server thread.
+	 */
+	public static @Nullable LevelChunk chunkWithFinals(ServerLevel level, int x, int z) {
+		ServerChunkCache chunks = level.getChunkSource();
+		return isArea() ? chunkNow((Chunks) chunks, x, z, true) : chunks.getChunkNow(x, z);
+	}
+
+	static @Nullable LevelChunk chunkNow(Chunks chunks, int x, int z, boolean wantsFinals) {
 		Here here = AreaThread.current().here;
 		ServerLevel level = chunks.weft$level();
 		if (level == here.level() && here.recentChunks.get(x, z, ChunkStatus.FULL) instanceof LevelChunk recent) return recent;
@@ -112,7 +127,7 @@ public final class Access {
 		ChunkHolder holder = chunks.weft$holder(ChunkPos.asLong(x, z));
 		if (holder == null || !(holder.getChunkIfPresent(ChunkStatus.FULL) instanceof LevelChunk chunk)) return null;
 
-		return here.isForeign(level, x, z) ? leave(here, Crossing.FOREIGN_CHUNK, level, x, z, () -> chunk) : chunk;
+		return wantsFinals || !here.isForeign(level, x, z) ? chunk : leave(here, Crossing.FOREIGN_CHUNK, level, x, z, () -> chunk);
 	}
 
 	/** {@code ServerChunkCache.getChunkFuture}, which waits too. No turn is known to use it. */

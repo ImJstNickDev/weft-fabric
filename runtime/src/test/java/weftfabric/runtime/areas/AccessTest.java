@@ -453,14 +453,16 @@ class AccessTest {
 		}
 	}
 
-	/** Mobs that spawn ask for structures up to eight chunks away. */
+	/** Mobs that spawn ask for structures up to eight chunks away, and a zombie villager asks for the biome before it has a place. */
 	@Test
-	void whereStructuresAreMayBeReadFromEverywhere() {
+	void structuresAndBiomesMayBeReadFromEverywhere() {
 		areas.runOnAreaThreads(member -> {
 			for (int i = 0; i < 100; i++) {
 				for (int x : new int[] {0, FAR}) {
 					assertNotNull(game.getChunk(x, 0, ChunkStatus.STRUCTURE_STARTS, true));
 					assertNotNull(game.getChunk(x, 0, ChunkStatus.STRUCTURE_REFERENCES, true));
+					assertNotNull(game.getChunk(x, 0, ChunkStatus.BIOMES, false));
+					assertNotNull(Access.chunkNow(game, x, 0, true));
 				}
 			}
 		});

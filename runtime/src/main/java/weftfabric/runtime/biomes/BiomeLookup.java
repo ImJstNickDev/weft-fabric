@@ -8,6 +8,7 @@ package weftfabric.runtime.biomes;
 import org.jetbrains.annotations.Nullable;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.areas.Access;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -34,7 +35,7 @@ public final class BiomeLookup {
 
 		for (int chunkX = QuartPos.toSection(minX); chunkX <= QuartPos.toSection(minX + 1); chunkX++) {
 			for (int chunkZ = QuartPos.toSection(minZ); chunkZ <= QuartPos.toSection(minZ + 1); chunkZ++) {
-				LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
+				LevelChunk chunk = Access.chunkWithFinals(level, chunkX, chunkZ);
 				if (chunk == null) return null;
 
 				for (int x = Math.max(minX, QuartPos.fromSection(chunkX)); x <= Math.min(minX + 1, QuartPos.fromSection(chunkX) + 3); x++) {
