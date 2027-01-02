@@ -29,6 +29,8 @@ final class ModWatches {
 	 * command.
 	 */
 	private static final Set<String> GOOD_RULES = Set.of("stackableShulkerBoxes", "updateSuppressionSimulator");
+	/** Shows the time of the last ticks after each tick, and no turn asks for it. */
+	private static final String TICK_TIMES = "__tps";
 
 	private ModWatches() { }
 
@@ -71,7 +73,8 @@ final class ModWatches {
 	/** For each logger there is a switch whose name begins like this. It is on while somebody who is online listens. */
 	private static void addLoggers(List<QuietCheck.Watch> watches, Class<?> registry) {
 		Field[] switches = List.of(registry.getDeclaredFields()).stream()
-				.filter(field -> field.getName().startsWith("__") && field.getType() == boolean.class && Modifier.isStatic(field.getModifiers())).toArray(Field[]::new);
+				.filter(field -> field.getName().startsWith("__") && field.getType() == boolean.class && Modifier.isStatic(field.getModifiers()))
+				.filter(field -> !field.getName().equals(TICK_TIMES)).toArray(Field[]::new);
 		if (switches.length == 0) throw new IllegalStateException(registry + " has no switches");
 
 		watches.add(() -> get(() -> {

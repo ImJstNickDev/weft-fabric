@@ -36,6 +36,7 @@
     "areas.LegacyRandomSourceAccessor",
     "areas.LevelChunkMixin",
     "areas.LevelDebugAccessor",
+    "areas.LevelDebugMixin",
     "areas.LevelTicksAccessor",
     "areas.LevelTicksMixin",
     "areas.LivingEntityAccessor",

@@ -657,3 +657,21 @@ def funnels(plot):
         item = plot.item(count=len(places)).replace(f"count:{len(places)},", "count:1,", 1)
         for place in places:
             place.summon("item", x + 0.5, 5.0, 2.5, "Item:" + item, tick=tick)
+
+
+# a zombie villager that is being made has no place yet, so it asks for the biome at 0, 0, 0. On easy there would be none
+@machine("P14", "villagers who become zombies while another place is at 0, 0 and an operator watches the tick times", (21, 4, 5), copies=TWICE[:1], group="spawning", areas=2,
+         works=lambda seen: seen["appeared"]["zombie_villager"] > 5 and not seen["entities"]["villager"])
+def infection(plot):
+    zero = plot.beside("minecraft:overworld", (-12, 96, -12), (3, 3, 3))
+    zero.fill(0, 0, 0, 2, 0, 2, "stone")
+    plot.fill(0, 0, 0, 20, 3, 4, "stone")
+    operator = plot.player(10.5, 4.0, 2.5, mode="creative")
+    plot.run(f"weft-testkit watch-ticks {operator}", 2)
+    plot.run(f"execute as {operator} run log tps", 2)
+    for number, x in enumerate(range(1, 20, 2)):
+        plot.fill(x, 1, 1, x, 2, 3, "air")
+        plot.summon("zombie", x + 0.5, 1.0, 1.5, "PersistenceRequired:1b,IsBaby:0b,CanPickUpLoot:0b", tick=5)
+        for tick in range(10 + 37 * number, 1000, 400):
+            # the one before is dead by now, or stands here as a zombie that nobody attacks
+            plot.summon("villager", x + 0.5, 1.0, 3.5, KEPT, tick=tick)

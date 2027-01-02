@@ -156,6 +156,7 @@ public final class Probe implements DedicatedServerModInitializer {
 				areas = scenario.countAreas ? new AreaCount(scenario.boxes) : null;
 
 				if (!scenario.free) {
+					ModActions.noFirstPlayer();
 					Generators.reset(server, scenario.seed);
 
 					if (!scenario.boxes.isEmpty()) {

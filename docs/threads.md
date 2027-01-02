@@ -179,7 +179,7 @@ spawn or a random tick can reach, in the final code of the game and of the mods:
 
 | Place | What other threads get | What an area thread gets |
 |---|---|---|
-| `ServerChunkCache.getChunk` | they wait for the server thread | a chunk that is there, at once; the ticket that the question leaves behind is a note. A missing chunk is a late call, one of another area a fault A |
+| `ServerChunkCache.getChunk` | they wait for the server thread | a chunk that is there, at once; the ticket that the question leaves behind is a note. A missing chunk is a late call, one of another area a fault A, except for who only wants to know its structures or its biomes: no turn changes them |
 | `ServerChunkCache.getChunkNow` | null | the chunk if it is complete, otherwise null like the server thread. A chunk of another area is a fault A here too |
 | `ServerChunkCache.getChunkFuture` | a promise that the server thread has to keep | a late call. No turn is known to use it |
 | `Level.getBlockEntity`, Lithium's `lithium$getLoadedExistingBlockEntity` | null, and a broken chest would lose what is in it | the answer of the server thread |
@@ -251,10 +251,12 @@ These need nothing:
 Before each fork `QuietCheck` asks for what writes into one place for the whole server while it is switched on. Then this fork
 is not divided, and the log says once why:
 
-- somebody listens to a logger of Carpet or Carpet TIS Addition, or one of their trackers or reports runs,
+- somebody listens to a logger of Carpet or Carpet TIS Addition, or one of their trackers or reports runs. `/log tps` is not among
+  them, because no turn asks for it,
 - a script of Carpet is loaded or waits for an event,
 - a rule of Carpet has another value than the usual one. `stackableShulkerBoxes` and the rules for commands were read and may,
-- somebody has a debug screen open that the server feeds,
+- an operator has a debug screen open that the server feeds. The chart of the tick times (F3+2) may stay open: its numbers come from
+  the server and not from the levels, so we let the levels sleep behind it,
 - somebody peeks into the inventory of another player,
 - another feature of ours runs with `verify`.
 
@@ -267,6 +269,9 @@ log prints a line for `config/weft-fabric/areas-mods.txt` with which the owner a
 another file. The tools of the test bench do not count.
 
 After the mods of a pack were read, `tools/areas_mods.py MODS_FOLDER` writes the list anew.
+
+With only a part of these mods the areas stay off as well, as soon as one that is missing would change a method with a shared field
+in it. Then a field is read fewer times than when somebody counted, and `weft-fabric/features.txt` says which one.
 
 ## Faults
 

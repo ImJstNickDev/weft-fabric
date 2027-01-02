@@ -5,12 +5,16 @@
 
 package weftfabric.testkit.probe;
 
+import java.lang.reflect.Field;
+import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.debug.DebugSubscriptions;
 import net.minecraft.world.entity.npc.WanderingTraderSpawner;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -22,6 +26,8 @@ import net.minecraft.world.level.CustomSpawner;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.PatrolSpawner;
+
+import net.fabricmc.loader.api.FabricLoader;
 
 /** Things that a player does in a screen and that no command of the game can do, and timers that would take too long, as commands of a scenario. */
 final class ModActions {
@@ -38,10 +44,24 @@ final class ModActions {
 	private static final String PATROL_IN = "weft-testkit patrol-in ";
 	/** For example "weft-testkit put PLAYER 3": takes what the player holds in the hand to slot 3 of the open screen, or only to the "cursor". */
 	private static final String PUT = "weft-testkit put ";
+	/** Makes this player an operator who has the chart of the tick times open. */
+	private static final String WATCH_TICKS = "weft-testkit watch-ticks ";
 	private static final String CHUNK_LOADERS = "com.supermartijn642.chunkloaders.capability.";
 	private static final String BACKPACKS = "com.tiviacz.travelersbackpack.common.ServerActions";
 
 	private ModActions() {
+	}
+
+	/**
+	 * Traveler's Backpack looks once after the start at the first player without a backpack whose turn comes, and never at the others.
+	 * Fake players of two areas may come in another order than on one thread, so here it has already looked.
+	 */
+	static void noFirstPlayer() throws ReflectiveOperationException {
+		if (FabricLoader.getInstance().isModLoaded("travelersbackpack")) {
+			Field first = Player.class.getDeclaredField("checkAbilitiesForRemoval");
+			first.setAccessible(true);
+			first.setBoolean(null, false);
+		}
 	}
 
 	/** Returns false if this is an ordinary command. */
@@ -67,6 +87,10 @@ final class ModActions {
 					patrol.nextTick = Integer.parseInt(command.substring(PATROL_IN.length()));
 				}
 			}
+		} else if (command.startsWith(WATCH_TICKS)) {
+			ServerPlayer player = server.getPlayerList().getPlayerByName(command.substring(WATCH_TICKS.length()));
+			server.getPlayerList().op(player.nameAndId());
+			player.requestDebugSubscriptions(Set.of(DebugSubscriptions.DEDICATED_SERVER_TICK_TIME));
 		} else if (command.startsWith(PUT)) {
 			String[] words = command.substring(PUT.length()).split(" ");
 			put(server.getPlayerList().getPlayerByName(words[0]), words[1]);
