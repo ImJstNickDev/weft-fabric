@@ -6,17 +6,22 @@
 package weftfabric.testkit.probe;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import weftfabric.testkit.agent.Streams;
 
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 
 /**
  * Gives every turn its own luck, so that a machine does the same whatever happens in other places of the world.
@@ -111,6 +116,14 @@ public final class Turns {
 		if (!active || turn.key == 0) return remember(original.getAsInt());
 
 		return remember(turn.next());
+	}
+
+	/** Makes an entity from a file. Some mods take random numbers in its constructor, before it knows which one it is. */
+	public static Optional<Entity> load(Level level, ValueInput data, Supplier<Optional<Entity>> original) {
+		UUID id = active && level instanceof ServerLevel ? data.read("UUID", UUIDUtil.CODEC).orElse(null) : null;
+		if (id == null) return original.get();
+
+		return call((ServerLevel) level, "entity from a file", Streams.mix(id.getMostSignificantBits()) ^ id.getLeastSignificantBits(), original);
 	}
 
 	/** An entity that comes from a file: its number may only depend on which entity it is. */

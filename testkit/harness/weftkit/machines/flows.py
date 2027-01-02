@@ -29,10 +29,11 @@ def moments(plot, first, every, halves=HALVES):
 
 
 def shell(plot, inside="air"):
-    """Glass around the whole machine, and a tray below: an item that is locked in by blocks moves up through all of them, also through the roof."""
+    """Glass around the whole machine, and a tub around that: an item that is locked in by blocks moves up through all of them, also through
+    the roof, and a dropper at the edge shoots through the wall."""
     x, y, z = plot.size
-    plot.fill(-4, -4, -4, x + 3, -2, z + 3, "barrier")
-    plot.fill(-3, -3, -3, x + 2, -2, z + 2, "air")
+    plot.fill(-4, -4, -4, x + 3, y + 2, z + 3, "barrier")
+    plot.fill(-3, -3, -3, x + 2, y + 2, z + 2, "air")
     plot.fill(0, 0, 0, x - 1, y - 1, z - 1, "glass")
     plot.fill(1, 1, 1, x - 2, y - 2, z - 2, inside)
 
@@ -224,7 +225,7 @@ def players(plot):
         elif action < 0.7:
             plot.run(f"player {name} dropStack {random.choice(('all', 'mainhand', '3', '12'))}", tick, unsure=True)
         else:  # dead with everything on the ground, or gone with everything in a file
-            if action < 0.88 and tick > away.get(name, 0) + 60:
+            if action < 0.88 and tick > max(away.get(name, 0), tick // TICKS * TICKS) + 60:  # nobody can be hurt just after he came
                 plot.death(name, tick)
             else:
                 plot.run(f"player {name} kill", tick)
