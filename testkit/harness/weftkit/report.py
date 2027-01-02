@@ -1,6 +1,7 @@
 """How the commands show and store their results."""
 import datetime
 import functools
+import itertools
 import json
 
 from .server import ServerProblem
@@ -19,8 +20,15 @@ def save(name, passed, **details):
     folder = setting_path("results")
     folder.mkdir(parents=True, exist_ok=True)
     now = datetime.datetime.now()
-    file = folder / f"{name}-{now:%m%d-%H%M%S}.json"
-    file.write_text(json.dumps({"test": name, "time": now.isoformat(timespec="seconds"), "passed": passed, **details}) + "\n")
+    text = json.dumps({"test": name, "time": now.isoformat(timespec="seconds"), "passed": passed, **details}) + "\n"
+    for attempt in itertools.count():  # two parts of a check can end in the same second
+        file = folder / f"{name}-{now:%m%d-%H%M%S}{'' if attempt == 0 else f'-{attempt}'}.json"
+        try:
+            with file.open("x") as out:
+                out.write(text)
+            break
+        except FileExistsError:
+            continue
     print(f"{'PASSED' if passed else 'FAILED'}, summary in {file}")
     return 0 if passed else 1
 
