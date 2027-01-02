@@ -242,6 +242,29 @@
       "skips": "weftfabric.runtime.tickingchunks.Skipped"
     },
     {
+      "name": "chunk-list",
+      "default": "on",
+      "summary": "Keeps the lists of chunks for spawning and random ticks, and adds up inhabited time only when somebody needs it",
+      "mixins": [
+        "chunklist.ChunkAccessMixin",
+        "chunklist.ChunkHolderMixin",
+        "chunklist.ChunkMapAccess",
+        "chunklist.DistanceManagerMixin",
+        "chunklist.ServerChunkCacheMixin",
+        "chunklist.SimulationChunkTrackerMixin",
+        "chunklist.SpawnDistanceMixin"
+      ],
+      "skips": "weftfabric.runtime.chunklist.Skipped"
+    },
+    {
+      "name": "loader-chunks",
+      "default": "on",
+      "summary": "Chunk Loaders adds its chunks to the list of chunk-list without a set of the whole list",
+      "mixins": [],
+      "needsMod": "chunkloaders",
+      "needsVersion": "1.2.9"
+    },
+    {
       "name": "part-save",
       "default": "on",
       "summary": "Saves only the values of an entity that a command asks for",

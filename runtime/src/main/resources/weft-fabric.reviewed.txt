@@ -3,6 +3,8 @@
 
 early-filter carpet-tis-addition carpettisaddition.mixins.utils.command.CommandSourceStackMixin#copyExtraParsedArgsIfNeeded b0c22b0178f33173 copies arguments to a source that nobody uses, because its entity is dropped by the next stage
 
+chunk-list inhabitor de.maxhenkel.inhabitor.mixin.ChunkAccessMixin#incrementInhabitedTime 41766771c28fd53b notes that the time has grown and asks for it when the chunk is saved. Right before that we add up the time with this method
+
 nbt-tags balm net.blay09.mods.balm.mixin.EntityMixin#saveWithoutId 5247dfb427dca491 writes a key of its own into the saved data, the tags stay as they are
 nbt-tags cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinEntity#toTag 4fe43a1567fb383b writes a key of its own into the saved data, the tags stay as they are. A component could change something while it is saved: of those in the pack only a worn backpack does, see WornBackpack
 nbt-tags carpet-extra carpetextra.mixins.EntityMixin#fillDoubleAppender 70123685556453e6 helps to write a key of its own, only with the rule reloadSuffocationFix
