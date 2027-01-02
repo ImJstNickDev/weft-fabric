@@ -5,6 +5,7 @@
 
 package weftfabric.testkit.probe;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.mojang.serialization.DataResult;
@@ -45,6 +46,15 @@ final class Items {
 		}
 
 		return note;
+	}
+
+	/** Adds every stack of a container to a list, with the same exception. */
+	static void collect(Container container, List<ItemStack> stacks) {
+		if (lootTable(container) != null) return;
+
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			if (!container.getItem(slot).isEmpty()) stacks.add(container.getItem(slot));
+		}
 	}
 
 	static Note add(Note note, ItemStack stack, RegistryAccess registries) {

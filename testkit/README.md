@@ -20,8 +20,9 @@ Build first: `./gradlew build`. Then `python3 testkit/harness/testkit.py COMMAND
 | `world` | makes the test world with stock Fabric: normal terrain in all three dimensions, a village, a yard with redstone and farms. Needed once |
 | `parity --arms S,L --ticks 12000 --seeds 3` | runs the test world on two arms at the same time and compares every tick, about 10 minutes per seed. On a difference it repeats both runs with the trace on and prints the first different event |
 | `ledger --arms S,L` | compares the SHA-256 of every class of the loader, the game and all mods, after all mixins. Only differences that `tools/upstream-touched.txt` or `weftfabric.*` explain are allowed |
-| `machines --arms S,O` | builds redstone, item transport, farms and duplication tricks in many places and directions and compares every event inside each of them, see below |
+| `machines --arms S,O` | builds redstone, item transport, farms and duplication tricks in many places and directions and compares every event inside each of them, see below. With `--form threads` the second server runs areas, see [docs/testing.md](../docs/testing.md#areas) |
 | `mistakes` | gives one server a known mistake of other server software (a hopper that waits, a blocked duplicator, a mob that sleeps) and checks that the machines notice it |
+| `faults --form threads` | lets turns do what they must never do while areas run side by side, and checks how the engine ends it. Needs `./gradlew :testkit:faults:assemble`, see [docs/testing.md](../docs/testing.md#faults-on-purpose) |
 | `selftest` | proves that `parity` is not blind: 14 runs with one tiny change each (one random number, two swapped slots of a chest, 1/4096 of a block, the priority of one scheduled tick, one score, ...), and each must be found at the right tick in the right part of the hashes. The trace must name the swapped block events. A run with slow thread pools and other numbers for objects has to stay equal |
 
 The arms are described in [docs/testing.md](../docs/testing.md): S is stock Fabric, L the fork with everything off, O the
@@ -80,6 +81,7 @@ The harness writes `weftkit/scenario.json`. An unknown key is an error.
 | `ticks` | number of ticks, then the server stops |
 | `areas` | chunk coordinates, both corners included. These chunks tick for the whole run, with or without players. Chunks that the saved world kept loaded in another way (`/forceload`, portals) are not. `margin` is the number of complete chunks around them, by default what a player would load |
 | `boxes` | block coordinates and a name, both corners included. Each box gets its own hashes in `boxes.txt` |
+| `countAreas` | `true` writes down which boxes lie in one [area](../docs/threads.md#words), see `areas.txt` |
 | `players` | name and the console command that brings this player into the game, for example a fake player of Carpet |
 | `commands` | console commands per tick, run before the tick. Those that fail are listed in `result.json`. `weft-testkit keep-chunk DIMENSION PLAYER X Y Z` gives the chunk loader at this place to the player and keeps its chunk, like the map screen of that mod, `weft-testkit wear-backpack PLAYER` puts on the backpack in the hand of the player, `weft-testkit put PLAYER SLOT` moves what is in his hand to a slot of the open screen, or to the `cursor`, `weft-testkit trader-in N` and `weft-testkit patrol-in N` let the wandering trader or a patrol try to come N ticks later |
 | `fullEvery` | ticks between two looks at the complete state, 20 if left out |
@@ -90,6 +92,9 @@ The harness writes `weftkit/scenario.json`. An unknown key is an error.
 | `die` | after this tick the process ends as if somebody had killed it |
 | `saveFirst` | `true` saves everything just before that |
 | `slowPools` | `true` lets every task in Minecraft's thread pools start up to half a millisecond late. The result has to be the same |
+| `stall` | with areas: `true` lets area threads sleep now and then. The agent needs the option `stall` for the sleeps before locks |
+| `lateCalls` | with areas: one in so many changes of a stack of items stops for a late call |
+| `touches` | with areas, in the form `one` or `shuffled`: `true` looks for what two areas touch in the same round. The agent needs the option `touches` |
 | `generate` | `true` allows new chunks, only for making a world |
 | `audit` | `true` loads every class for the ledger and stops before the game starts |
 
@@ -125,14 +130,18 @@ Names are the intermediary names of production; the harness translates them if M
 happened in the box, in its order. `visible` is the state after the tick as a player could see it, and since when each entity
 has had exactly one turn per tick (`since` in the trace; another number means a turn too many or too few); every 20 ticks it
 also has everything that entities and block entities would save, such as the points of an experience orb. `exact` also has the
-numbers that depend on the order in the whole world (entity ids, UUIDs, random states), so with several threads only the
-first two can be compared. The JSON file says how many events of each kind there were, which entities appeared, and which
+entity ids, the UUIDs, the random states and the order in which the entities of the box have their turns. The JSON file says how many events of each kind there were, which entities appeared, and which
 blocks, entities and items are in the box at the end.
 
 **`numbers.txt`** and **`numbers.json`** (only with `boxes`): where the numbered items are, see below. The first file has a line
 `tick number total` for every change of a total, the second one says for each number at which places it was at the end.
 
-**`result.json`**: status (`done`, or `died` with `die`), number of ticks, seconds, failed commands, the players that are
+**`areas.txt`** (only with `countAreas`): a line `tick area name` whenever a box comes into another area. The area is the number of
+**`races.txt`** (only with `touches`): one line per pair of places in the code, with tabs: the field, how often it was touched like
+this, the round, then for both areas who it was and its stack. The names of fields in `watch.txt` are followed from the start, so
+the first stack is not empty.
+
+**`result.json`**: what the engine for areas did (`areas`), status (`done`, or `died` with `die`), number of ticks, seconds, failed commands, the players that are
 still there at the end, and the tick in which `disturb` took effect. `parity` also fails if a player got lost, a command
 failed, a server ended with an error or no new tick came for 15 minutes.
 
@@ -183,6 +192,22 @@ be in the middle of a run: a failed command fails the run.
 | D | chunks that come and go, portals, players who travel |
 | E | blocks of the mods of the pack |
 | F | many numbered items on their way while something breaks, always at another moment |
+| P | machines that stand in two places at once, see below |
+
+### Two places at once
+
+Machines that each stand in one place cannot notice what goes wrong between two places. So the recipes of group P have two
+parts or more, in different areas: something goes from one to the other, or both use the same thing. `plot.apart` gives a
+recipe another place in the same dimension, 256 blocks or more away, `plot.beside` one in another dimension. The recipe says with
+`areas` how many areas it needs, or which numbers one after the other if its places meet and part. The probe counts
+them in every run, with code of its own so that it also works on stock Fabric, and the run fails if the number is wrong.
+
+Two things are important when you write one:
+
+- Within one tick it must not matter which of two places is first, because nobody decides that on a server with threads. So
+  whatever arrives in a place meets nobody there in the same tick, except hoppers: block entities tick after all entities.
+- The moment in which something goes wrong has to come often and always a bit different. Numbered items are on their way all
+  the time, and the times have a random part, so that every beat of the hopper clock comes up.
 
 ### Numbered items
 

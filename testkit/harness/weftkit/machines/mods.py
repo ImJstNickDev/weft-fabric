@@ -263,6 +263,8 @@ def worn(plot):
     plot.run(f"weft-testkit wear-backpack {second}", 30)
     plot.run(f"weft-testkit wear-backpack {first}", 32)
     saved = '"fabric:attachments"."travelersbackpack:travelers_backpack"'
+    # all players share this copy, so it is that of whoever was saved last. The selector saves him, as those of data packs do
+    plot.run(f'execute if entity @a[name={second},nbt=!{{Tags:["nobody"]}}]', 34)
     plot.run(f"data modify block {place(plot, 2, 5, 2)} Items append from entity {first} {saved}", 34)
 
 

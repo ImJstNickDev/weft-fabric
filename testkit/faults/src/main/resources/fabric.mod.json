@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "weft-testkit-faults",
+  "name": "weft-fabric provoked faults",
+  "version": "${version}",
+  "environment": "server",
+  "description": "Does in the middle of a turn what the engine for areas must never let happen, to see what it does about it. Only for tests.",
+  "contact": {
+    "sources": "https://github.com/ImJstNickDev/weft-fabric"
+  },
+  "license": "GPL-3.0-only",
+  "authors": [
+    "ImJstNickDev"
+  ],
+  "mixins": [
+    "weft-testkit-faults.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.6",
+    "minecraft": "1.21.10",
+    "java": ">=21"
+  }
+}

@@ -4,6 +4,7 @@
   "package": "weftfabric.testkit.probe.mixin",
   "plugin": "weftfabric.testkit.probe.ProbePlugin",
   "compatibilityLevel": "JAVA_21",
+  "mixinPriority": 2000,
   "server": [
     "ChunkExecutorMixin",
     "ChunkMapMixin",
@@ -23,7 +24,14 @@
     "SectionStorageMixin",
     "ServerChunkCacheMixin",
     "ServerLevelMixin",
+    "ServerPlayerMixin",
     "TracingExecutorMixin",
+    "areas.AreaFormMixin",
+    "areas.ForkMixin",
+    "areas.ForkPartMixin",
+    "areas.ItemStackMixin",
+    "areas.LevelGroundMixin",
+    "areas.RoundMixin",
     "trace.BlockEntityMixin",
     "trace.BlockStateBaseMixin",
     "trace.LegacyRandomSourceMixin"

@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "weftfabric.testkit.faults.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "server": [
+    "EntityMixin",
+    "MinecraftServerMixin",
+    "ServerLevelMixin",
+    "ServerPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

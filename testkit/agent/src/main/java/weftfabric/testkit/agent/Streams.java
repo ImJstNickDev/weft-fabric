@@ -82,6 +82,18 @@ public final class Streams {
 		current().goTo(before);
 	}
 
+	/** What this thread has. While it waits, another one can go on with it. */
+	public static Stream own() {
+		return current();
+	}
+
+	/** From now on this thread goes on with the numbers of a thread that waits. Returns what it had before. */
+	public static Stream swap(Stream stream) {
+		Stream before = current();
+		CURRENT.set(stream);
+		return before;
+	}
+
 	/** The next number of this thread, already mixed. */
 	public static long nextSeed() {
 		Stream stream = current();
@@ -172,11 +184,15 @@ public final class Streams {
 	private record Generator(WeakReference<Random> random, long origin) {
 	}
 
-	private static final class Stream {
+	/** The numbers of one thread. */
+	public static final class Stream {
 		private int epoch = -1;
 		private long state;
 		private long draws;
 		private Random random;
+
+		private Stream() {
+		}
 
 		private void restart() {
 			String name = Thread.currentThread().getName();

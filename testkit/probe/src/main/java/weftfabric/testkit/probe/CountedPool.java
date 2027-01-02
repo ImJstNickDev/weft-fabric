@@ -5,13 +5,15 @@
 
 package weftfabric.testkit.probe;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.AbstractExecutorService;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 
 import org.jetbrains.annotations.Nullable;
@@ -27,7 +29,9 @@ import org.jetbrains.annotations.Nullable;
 public final class CountedPool extends AbstractExecutorService {
 	private static final int MAX_DELAY = 500_000;
 	private static final AtomicInteger OPEN = new AtomicInteger();
-	private static final Queue<Task> WAITING = new ConcurrentLinkedQueue<>();
+	/** Areas hand over tasks side by side. They come in the order of the areas and not of the clock, and inside of an area as they were given. */
+	private static final Queue<Task> WAITING = new PriorityBlockingQueue<>(64, Comparator.<Task>comparingLong(task -> task.stage).thenComparingInt(task -> task.area).thenComparingLong(task -> task.number));
+	private static final AtomicLong TASKS = new AtomicLong();
 	/** A task that takes longer and only waits itself needs another one to get on. */
 	private static final long STUCK = TimeUnit.MILLISECONDS.toNanos(20);
 	private static final long SPIN = TimeUnit.MICROSECONDS.toNanos(20);
@@ -136,6 +140,8 @@ public final class CountedPool extends AbstractExecutorService {
 	private static final class Task implements Runnable {
 		final ExecutorService pool;
 		private final Runnable work;
+		private final long stage = Engine.stage(), number = TASKS.incrementAndGet();
+		private final int area = Engine.isInTurn() ? Engine.area() : Engine.NOBODY;
 		@Nullable
 		volatile Thread boss;
 		@Nullable

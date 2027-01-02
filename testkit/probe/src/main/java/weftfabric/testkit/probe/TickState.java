@@ -5,12 +5,11 @@
 
 package weftfabric.testkit.probe;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import weftfabric.testkit.agent.Streams;
 
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.RegistryAccess;
@@ -37,7 +36,7 @@ import net.minecraft.world.scores.Scoreboard;
 /** The quick look at the world after every tick: one hash per part, so that a difference points at something. */
 public final class TickState {
 	/** Minecraft does not define the order in which one tick grants several criteria, so they count as a set. */
-	private static final Set<String> AWARDS = new HashSet<>();
+	private static final Set<String> AWARDS = ConcurrentHashMap.newKeySet();
 
 	private TickState() {
 	}
@@ -53,10 +52,10 @@ public final class TickState {
 				.part("ticks", events.ticks.take())
 				.part("blockEvents", events.blockEvents.take())
 				.part("entities", entities(events))
-				.part("entityOrder", entityOrder(events))
+				.part("entityOrder", events.isOneList ? entityOrder(events) : 0)
 				.part("items", items(events))
 				.part("time", time(events))
-				.part("random", new Note(events.name, "random", "of the level").add("state", Generators.state(level.random)).add("blocks", level.randValue).value())
+				.part("random", events.isOneList ? new Note(events.name, "random", "of the level").add("state", Generators.state(level.random)).add("blocks", level.randValue).value() : 0)
 				.toString();
 	}
 
@@ -66,7 +65,7 @@ public final class TickState {
 				.part("awards", awards())
 				.part("scoreboard", scoreboard(server.getScoreboard()))
 				.part("storage", storage(server))
-				.part("random", new Note("server", "random", "without a seed").add("numbers", Streams.draws()).value())
+				.part("random", new Note("server", "random", "without a seed").add("numbers", Turns.draws()).value())
 				.toString();
 	}
 

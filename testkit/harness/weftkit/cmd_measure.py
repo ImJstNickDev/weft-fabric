@@ -10,7 +10,7 @@ import re
 import statistics
 import time
 
-from . import rundir
+from . import engine, rundir
 from .arms import ARMS
 from .server import Server
 from .settings import HOME
@@ -27,6 +27,8 @@ def register(commands):
     measure.add_argument("--places", type=pathlib.Path, required=True)
     measure.add_argument("--arms", default="S,O", help="run one after the other, for example S,O,S,O. O@25 uses Java 25, O:zgc the flags of --variant zgc")
     measure.add_argument("--variant", action="append", default=[], metavar="NAME=FLAGS", help="JVM flags for the arms that end in :NAME")
+    measure.add_argument("--first", action="append", default=[], metavar="NAME=COMMAND", help="console command that the arms that end in :NAME get once, before the bots come")
+    measure.add_argument("--alternate", action="append", default=[], metavar="NAME=COMMAND", help="compares inside one run: before every 100 ticks one of these console commands is sent, each of them equally often")
     measure.add_argument("--bots", type=int, default=18)
     measure.add_argument("--groups", type=int, default=0, help="number of places to use; 0 is one for each bot, 1 puts everybody together")
     measure.add_argument("--ticks", type=int, default=2000)
@@ -65,6 +67,32 @@ def game_time(server):
     return int(server.ask("time query gametime", r"The time is (\d+)").group(1))
 
 
+def alternated(server, args, chance):
+    """Goes through all commands again and again, every time in another order. Returns (name, milliseconds of its 100 ticks)."""
+    commands = dict(entry.split("=", 1) for entry in args.alternate)
+    order = random.Random(args.seed)
+    blocks = []
+    for _ in range(args.ticks // 100 // len(commands)):
+        for name in order.sample(list(commands), len(commands)):
+            server.say(commands[name])
+            time.sleep(0.5 if args.real_time else 0)  # so that the 100 ticks lie behind the command
+            blocks.append((name, run_block(server, args, chance)))
+    return blocks
+
+
+def print_differences(blocks):
+    """Runs differ by a millisecond from each other, neighbours inside one run much less: compare each block with the one of the same round."""
+    names = sorted({name for name, _ in blocks})
+    averages = {name: [times[0] for other, times in blocks if other == name] for name in names}
+    for name in names:
+        average, p50, p95, p99 = (statistics.fmean(column) for column in zip(*(times for other, times in blocks if other == name)))
+        print(f"   {name}: average {average:.2f} ms, P50 {p50:.2f}, P95 {p95:.2f}, P99 {p99:.2f} in {len(averages[name])} times 100 ticks")
+    for name in names[1:]:
+        gaps = [other - first for first, other in zip(averages[names[0]], averages[name])]
+        error = statistics.stdev(gaps) / len(gaps) ** 0.5 if len(gaps) > 1 else float("nan")
+        print(f"   {name} minus {names[0]}: {statistics.fmean(gaps):+.2f} ms, standard error {error:.2f}")
+
+
 def run_block(server, args, chance):
     """100 ticks. Returns average, P50, P95 and P99 in milliseconds."""
     for number in range(1, args.bots, 3):
@@ -81,23 +109,30 @@ def run_block(server, args, chance):
 def run_measure(args):
     places = json.loads(args.places.read_text())
     variants = dict(variant.split("=", 1) for variant in args.variant)
+    first_commands = [entry.split("=", 1) for entry in args.first]
     wrong = 0
     for name in args.arms.split(","):
         arm_and_java, _, variant = name.partition(":")
         arm, _, java = arm_and_java.partition("@")
         arm = ARMS[arm].using(args.overlay)
         chance = random.Random(args.seed)
-        flags = args.flag + (variants[variant].split() if variant else [])
+        commands = [command for wanted, command in first_commands if wanted == variant]
+        if variant and variant not in variants and not commands:
+            raise SystemExit(f"nothing is known about the variant {variant}")
+        flags = args.flag + variants.get(variant, "").split()
         if args.profile:
             flags.append("-XX:StartFlightRecording=filename=rec.jfr,settings=profile")
         folder = rundir.create(f"measure-{re.sub(r'[^A-Za-z0-9]+', '-', name)}", arm=arm, world=args.world, without_mods=WITHOUT)
         with Server(folder, arm, heap=args.heap, flags=flags, jdk=HOME / "jdk" / java if java else None) as server:
             server.wait_ready(timeout=300)
+            for command in commands:
+                server.say(command)
             place_bots(server, args.bots, places, args.groups, chance)
             for _ in range(args.warm_up // 100):
                 run_block(server, args, chance)
             before, first, started = server.thread_seconds(), game_time(server), time.monotonic()
-            blocks = [run_block(server, args, chance) for _ in range(args.ticks // 100)]
+            compared = alternated(server, args, chance) if args.alternate else []
+            blocks = [times for _, times in compared] or [run_block(server, args, chance) for _ in range(args.ticks // 100)]
             after, ticks, seconds = server.thread_seconds(), game_time(server) - first, time.monotonic() - started
             cpu, waited = ((end - start) * 1000 / ticks for start, end in zip(before, after))
             online = int(server.ask("list", r"There are (\d+) of a max").group(1))
@@ -105,11 +140,14 @@ def run_measure(args):
                         for short, long in DIMENSIONS.items()}
             if arm.overlay:
                 server.say("weft")
+                server.say("weft areas places")  # only in the console, because it names places
             code = server.stop(timeout=180)
         average, p50, p95, p99 = (statistics.fmean(column) for column in zip(*blocks))
         print(f"{name}: average {average:.2f} ms, P50 {p50:.2f}, P95 {p95:.2f}, P99 {p99:.2f} | CPU {cpu:.2f} ms per tick, {waited:.2f} waiting for one | {ticks / seconds:.1f} ticks per second | "
               f"slowest 100 ticks {max(b[0] for b in blocks):.2f} | "
               f"{online} of {args.bots} bots, entities {sum(entities.values())} {entities} | exit code {code} | {folder}", flush=True)
+        if compared:
+            print_differences(compared)
         for line in re.findall(r"Mobs far from all players: .*", server.text())[-1:]:
             print(f"   {line}")
         errors = len(re.findall(r"/ERROR\]", server.text()))
@@ -118,5 +156,8 @@ def run_measure(args):
         for feature, compared, different in server.verified():
             print(f"   {feature}: {compared} compared, {different} different")
             wrong += different
+        if stopped := engine.why_stopped(folder):
+            print(f"   {stopped}")
+            wrong += 1
         wrong += code != 0 or online != args.bots
     return 1 if wrong else 0

@@ -5,6 +5,7 @@
 
 package weftfabric.testkit.probe;
 
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
@@ -24,15 +25,20 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.ticks.ScheduledTick;
 
-/** What happened in one level since the last look, in the order in which it happened. */
+/**
+ * What happened in one level since the last look, in the order in which it happened. Area threads come here in the middle of
+ * their turns. In a run with boxes only the order inside of a box counts, so each box has a list of its own.
+ */
 public final class LevelEvents {
 	private static final int RANDOM_FRAMES = 3;
 	private static final Map<Object, LevelEvents> OWNERS = new IdentityHashMap<>();
 	/** The owners of the random generators; empty without a trace window. */
-	private static final Map<RandomSource, Entity> ENTITIES = new IdentityHashMap<>();
+	private static final Map<RandomSource, Entity> ENTITIES = Collections.synchronizedMap(new IdentityHashMap<>());
 
 	final ServerLevel level;
 	final String name;
+	/** Whether the order of events in the whole level counts. Otherwise the three hashes stay empty. */
+	final boolean isOneList = Scenario.CURRENT.boxes.isEmpty();
 	final Hash blocks = new Hash();
 	final Hash ticks = new Hash();
 	final Hash blockEvents = new Hash();
@@ -65,7 +71,7 @@ public final class LevelEvents {
 	}
 
 	public void blockChanged(BlockPos pos, BlockState before, BlockState after) {
-		blocks.add(pos.asLong()).add(Block.getId(before)).add(Block.getId(after));
+		if (isOneList) blocks.add(pos.asLong()).add(Block.getId(before)).add(Block.getId(after));
 		boxes.event("block", pos, Block.getId(before), Block.getId(after), 0);
 
 		if (Trace.isActive()) {
@@ -77,7 +83,7 @@ public final class LevelEvents {
 	public ScheduledTick<?> tickScheduled(ScheduledTick<?> asked) {
 		ScheduledTick<?> tick = Disturbance.scheduledTick(asked);
 		// the number that orders ticks is only comparable within one level and run, the order of these calls says the same
-		ticks.add(tick.pos().asLong()).add(typeId(tick.type())).add(tick.triggerTick()).add(tick.priority().getValue());
+		if (isOneList) ticks.add(tick.pos().asLong()).add(typeId(tick.type())).add(tick.triggerTick()).add(tick.priority().getValue());
 		boxes.event("schedule", tick.pos(), typeId(tick.type()), tick.triggerTick() - level.getGameTime(), tick.priority().getValue());
 
 		if (Trace.isActive()) {
@@ -89,7 +95,7 @@ public final class LevelEvents {
 	}
 
 	public void tickRuns(BlockPos pos, Object type) {
-		ticks.add(~pos.asLong()).add(typeId(type));
+		if (isOneList) ticks.add(~pos.asLong()).add(typeId(type));
 		boxes.event("tick", pos, typeId(type), 0, 0);
 
 		if (Trace.isActive()) {
@@ -98,7 +104,7 @@ public final class LevelEvents {
 	}
 
 	public void blockEventQueued(BlockPos pos, Block block, int first, int second) {
-		blockEvents.add(pos.asLong()).add(typeId(block)).add(first).add(second);
+		if (isOneList) blockEvents.add(pos.asLong()).add(typeId(block)).add(first).add(second);
 		boxes.event("queue", pos, typeId(block), first, second);
 
 		if (Trace.isActive()) {
@@ -107,7 +113,7 @@ public final class LevelEvents {
 	}
 
 	public void blockEventRuns(BlockEventData event) {
-		blockEvents.add(~event.pos().asLong()).add(typeId(event.block())).add(event.paramA()).add(event.paramB());
+		if (isOneList) blockEvents.add(~event.pos().asLong()).add(typeId(event.block())).add(event.paramA()).add(event.paramB());
 		boxes.event("blockEvent", event.pos(), typeId(event.block()), event.paramA(), event.paramB());
 
 		if (Trace.isActive()) {

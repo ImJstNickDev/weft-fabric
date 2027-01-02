@@ -4,9 +4,10 @@ import pathlib
 import re
 import time
 
-from . import probe, realworld, report, testworld
+from . import engine, probe, realworld, report, testworld
 from .arms import ARMS
-from .compare import Comparison, first_event, two_arms
+from .cmd_machines import COMPARABLE, first_difference, read
+from .compare import Comparison, Difference, first_event, two_arms
 from .server import ServerProblem
 
 FULL_EVERY = 20  # ticks between two looks at the complete state
@@ -15,6 +16,7 @@ STUCK_MINUTES = 15  # without a new tick
 MOD_ID = "weft-testkit-probe"
 GAVE_UP = re.compile(r"/(WARN|ERROR)\]: weft-fabric ")  # "... is inactive, this is plain Fabric Loader", "... could not start"
 SELFTEST_MINUTES = 10
+LOWEST, HIGHEST = -64, 319  # blocks of a dimension
 CHANGE_TICK = 60  # with a look at the complete state
 CHANGES = {  # what selftest changes, and the part of the hashes that has to show it
     "random": "minecraft:overworld random",
@@ -46,6 +48,7 @@ def register(commands):
     parity.add_argument("--places", type=pathlib.Path, help="JSON list with dimension, x, y and z: one player stays at each place that has enough saved land around it")
     parity.add_argument("--players", type=positive, default=12, help="how many of these places")
     parity.add_argument("--flag", action="append", default=[], help="extra JVM flag for the arms with the fork")
+    engine.add_form(parity)
     parity.set_defaults(run=run_parity)
     selftest = commands.add_parser("selftest", help="change one tiny thing in a run and check that the comparison finds it")
     selftest.set_defaults(run=run_selftest)
@@ -63,7 +66,31 @@ def create(label, arm, scenario, world=None):
     folder = probe.create(f"{label}-{arm.name}", arm, scenario, world=world or testworld.FOLDER, properties=properties)
     if world:
         realworld.keep_nothing_loaded(folder / "world")
+    if scenario.get("boxes"):
+        (folder / "config/scalablelux.properties").write_text("parallelism=1\n")  # then it works in the pools of the game, one task after the other
     return folder
+
+
+def place_by_place(scenario):
+    """For areas: every place is followed on its own, as the machines are, and every turn has its own random numbers."""
+    boxes = []
+    for number, area in enumerate(scenario["areas"], 1):
+        (west, north), (east, south) = area["from"], area["to"]
+        boxes.append({"name": f"place {number}", "dimension": area["dimension"], "from": [west * 16, LOWEST, north * 16], "to": [east * 16 + 15, HIGHEST, south * 16 + 15]})
+    return {**scenario, "boxes": boxes}
+
+
+def compare_places(folders, scenario):
+    """What the comparison of the whole world cannot see, because the order between two places is free. Returns the first difference or None, and why the run proves nothing or None."""
+    first, second = (read(folder)[0] for folder in folders)
+    differences = ((name, first_difference(first[name], second[name], COMPARABLE)) for name in first)
+    found = [(*difference, name) for name, difference in differences if difference]
+    counts = probe.result(folders[1])["areas"]
+    problem = engine.why_stopped(folders[1]) or (None if counts["rounds"] else "no area ever ran beside another one")
+    if not found:
+        return None, problem
+    tick, kinds, name = min(found)
+    return Difference(tick, tuple(f"{name} {kind}" for kind in kinds)), problem
 
 
 def run_and_compare(label, arms, scenarios, *, world=None, stop_at_difference=True):
@@ -121,7 +148,7 @@ def explain(arms, scenarios, difference, world=None):
             return [comparison.problem]
         found = comparison.difference
         if found and found.tick >= start:
-            return ["first different event:", *first_event(*folders)]
+            return ["first different event:", *first_event(*folders, [box["name"] for box in scenarios[0].get("boxes", ())])]
         difference = found or difference
     lines = [f"{REPEATS} repeats with the trace did not show it again: the difference depends on timing or on memory addresses"]
     if off := not_tested(arms, folders):
@@ -139,14 +166,16 @@ def run_parity(args):
     if (args.world is None) != (args.places is None):
         raise SystemExit("--world and --places belong together")
     make = realworld.scenario(args.world, args.places, args.players) if args.world else testworld.scenario
-    arms = [arm.using(flags=args.flag) if arm.overlay else arm for arm in args.arms]
+    arms = [arm.using(flags=args.flag) if arm.overlay else arm for arm in engine.arms(args)]
     names = ",".join(arm.name for arm in arms)
     runs, rows, details = [], [], []
     for seed in range(args.first_seed, args.first_seed + args.seeds):
-        scenarios = [make(args.ticks, seed)] * 2
+        scenarios = [place_by_place(make(args.ticks, seed)) if arms[1].form else make(args.ticks, seed)] * 2
         started = time.monotonic()
         comparison, folders = run_and_compare("parity", arms, scenarios, world=args.world)
         difference = comparison.difference
+        if arms[1].form and not difference and not comparison.problem:
+            difference, comparison.problem = compare_places(folders, scenarios[0])
         equal = not difference and not comparison.problem and comparison.ticks == args.ticks
         off = not_tested(arms, folders)
         seconds = round(time.monotonic() - started)

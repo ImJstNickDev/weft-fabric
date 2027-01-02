@@ -93,5 +93,6 @@ def create(label, *, arm, world=None, extra_mods=(), without_mods=(), only_mods=
             archive.extractall(folder)
         if world is not None:
             (folder / "config/weft-fabric").mkdir(exist_ok=True)
-            (folder / "config/weft-fabric/accepted-worlds.txt").write_text("world\n")
+            for name in ("accepted-worlds.txt", "accepted-worlds-areas.txt"):
+                (folder / "config/weft-fabric" / name).write_text("world\n")
     return folder

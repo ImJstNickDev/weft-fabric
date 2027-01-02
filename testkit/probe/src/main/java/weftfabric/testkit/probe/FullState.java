@@ -76,7 +76,7 @@ final class FullState {
 				.part("tickLists", ticks)
 				.part("entityData", entities(events))
 				.part("blockEntityData", blockEntities)
-				.part("blockEntityOrder", blockEntityOrder(events, chunks))
+				.part("blockEntityOrder", events.isOneList ? blockEntityOrder(events, chunks) : 0)
 				.part("poi", poi(events))
 				.part("savedData", savedData(events))
 				.toString();

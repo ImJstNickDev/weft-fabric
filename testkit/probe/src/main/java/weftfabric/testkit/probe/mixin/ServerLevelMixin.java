@@ -93,13 +93,16 @@ abstract class ServerLevelMixin {
 		}
 	}
 
-	@Inject(method = "blockEvent", at = @At("HEAD"))
-	private void weft$recordQueuedEvent(BlockPos pos, Block block, int first, int second, CallbackInfo info) {
+	/** Around the whole method, because an area only writes down what it wants to put into the queue. */
+	@WrapMethod(method = "blockEvent")
+	private void weft$recordQueuedEvent(BlockPos pos, Block block, int first, int second, Operation<Void> original) {
 		LevelEvents events = LevelEvents.of(this);
 
 		if (events != null) {
 			events.blockEventQueued(pos, block, first, second);
 		}
+
+		original.call(pos, block, first, second);
 	}
 
 	@Inject(method = "runBlockEvents", at = @At("HEAD"))

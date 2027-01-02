@@ -91,6 +91,34 @@ class AgentTest {
 		assertFalse(Files.exists(folder.resolve("ledger.txt")));
 	}
 
+	/** As in a late call: the other thread goes on with the numbers of the one that waits, and that one goes on behind them. */
+	@Test
+	void aWaitingThreadLendsItsNumbers() throws InterruptedException {
+		Streams.reset(1);
+		Streams.enter(7);
+		List<Long> expected = List.of(Streams.nextSeed(), Streams.nextSeed(), Streams.nextSeed());
+
+		Streams.enter(7);
+		List<Long> drawn = new ArrayList<>(List.of(Streams.nextSeed()));
+		Streams.Stream own = Streams.own();
+		List<Long> ofOther = new ArrayList<>();
+		Thread other = new Thread(() -> {
+			Streams.enter(9);
+			ofOther.add(Streams.nextSeed());
+			Streams.Stream before = Streams.swap(own);
+			drawn.add(Streams.nextSeed());
+			Streams.swap(before);
+			ofOther.add(Streams.nextSeed());
+		});
+		other.start();
+		other.join();
+		drawn.add(Streams.nextSeed());
+		assertEquals(expected, drawn);
+
+		Streams.enter(9);
+		assertEquals(List.of(Streams.nextSeed(), Streams.nextSeed()), ofOther);
+	}
+
 	private record Named(String name) implements StableHash {
 	}
 

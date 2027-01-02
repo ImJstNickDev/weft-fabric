@@ -42,12 +42,20 @@ final class Scenario {
 	boolean saveFirst;
 	List<Area> areas = List.of();
 	List<Box> boxes = List.of();
+	/** Writes down which boxes lie in one area. */
+	boolean countAreas;
 	Map<String, String> players = Map.of();
 	Map<Integer, List<String>> commands = Map.of();
 	@Nullable
 	Window trace;
 	@Nullable
 	Change disturb;
+	/** With areas: area threads sleep now and then. */
+	boolean stall;
+	/** With areas: one in so many changes of a stack of items stops for a late call. 0: none. */
+	int lateCalls;
+	/** With areas: look for things that two areas touch in the same round. The agent needs the option of the same name. */
+	boolean touches;
 
 	private Scenario() {
 	}

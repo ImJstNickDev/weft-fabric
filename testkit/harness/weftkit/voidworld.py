@@ -23,15 +23,19 @@ REGION = 32  # chunks per side
 MINUTES = 10
 
 
-def create(folder, chunks, saved=None):
+def create(folder, chunks, saved=None, pack=None):
     """Makes a world at `folder` that has exactly these chunks: {dimension: [(x, z), ...]}. Needs a template, see `make_template`.
 
     `saved` is what the files say about some of them: {(dimension, x, z): {"starts": {...}, "References": {...}, "points": [...]}}, which
     are the structures that begin there, those that reach there, and the points of interest, all written as the game does it.
+
+    `pack`: files of a data pack, as {path below "data": content}. The game switches a new pack on by itself.
     """
     saved = saved or {}
     rundir.clone(TEMPLATE, folder)
     (folder / "carpet.conf").write_text(CARPET)
+    if pack:
+        _write_pack(folder / "datapacks/machines", "for the machines", pack)
     for dimension, name in FOLDERS.items():
         region = folder / name
         empty = _read_chunk(region / "r.0.0.mca", 0, 0)
@@ -54,7 +58,9 @@ def make_template():
     arm = ARMS["S"]
     areas = [{"dimension": dimension, "from": [0, 0], "to": [0, 0], "margin": 0} for dimension in FOLDERS]
     folder = probe.create("void", arm, {"seed": 1, "ticks": 1, "generate": True, "areas": areas}, properties=PROPERTIES)
-    _write_pack(folder / "world/datapacks/void")
+    generators = {name: {"type": "minecraft:flat", "settings": {"biome": biome, **EMPTY}} for name, biome in OTHER_DIMENSIONS.items()}
+    dimensions = {f"minecraft/dimension/{name}.json": {"type": f"minecraft:{name}", "generator": generator} for name, generator in generators.items()}
+    _write_pack(folder / "world/datapacks/void", "empty dimensions", dimensions)  # server.properties cannot change these two
     _enable_pack(folder / "server.properties", "file/void")
     with probe.server(folder, arm) as server:
         probe.wait(server, MINUTES * 60)
@@ -63,14 +69,14 @@ def make_template():
     rundir.clone(folder / "world", TEMPLATE)
 
 
-def _write_pack(folder):
-    """A data pack that is read when the world is made: the two dimensions that server.properties cannot change."""
-    dimensions = folder / "data/minecraft/dimension"
-    dimensions.mkdir(parents=True)
-    (folder / "pack.mcmeta").write_text(json.dumps({"pack": {"description": "empty dimensions", "min_format": 88, "max_format": 88}}))
-    for name, biome in OTHER_DIMENSIONS.items():
-        generator = {"type": "minecraft:flat", "settings": {"biome": biome, **EMPTY}}
-        (dimensions / f"{name}.json").write_text(json.dumps({"type": f"minecraft:{name}", "generator": generator}))
+def _write_pack(folder, description, files):
+    """A data pack. Commands are text, everything else is JSON."""
+    folder.mkdir(parents=True)
+    (folder / "pack.mcmeta").write_text(json.dumps({"pack": {"description": description, "min_format": 88, "max_format": 88}}))
+    for path, content in files.items():
+        file = folder / "data" / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(content if isinstance(content, str) else json.dumps(content))
 
 
 def _enable_pack(file, name):

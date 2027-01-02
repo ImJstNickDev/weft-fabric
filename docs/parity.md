@@ -75,8 +75,9 @@ A few lines have no machine of their own:
 
 The groups E and F of the machines are not in this list. E are blocks of mods of the pack. F are streams of numbered items
 in which something breaks at another moment every time; they look for new ways to double or lose an item. F12 to F16 are for
-the counting itself: one item in every kind of place that can have one. F17 is the one place in which two areas can reach into
-the same inventory at the same time: hopper minecarts tick with the entities, and linked chests far apart share their items.
+the counting itself: one item in every kind of place that can have one. F17 is for the one inventory that two areas could reach
+at the same time: linked chests far apart share their items, and hopper minecarts tick with the entities. So do items that fall
+into a hopper or a chute beside such a chest. They have no machine of their own, only a unit test of the question before their turn.
 
 ### Redstone, pistons, dupers
 
@@ -163,3 +164,25 @@ the same inventory at the same time: hopper minecarts tick with the entities, an
 | D9 | Every contraption above on 1, 2 and 8 threads, also on the border between two parallel areas | identical log inside the contraption | compare logs |
 | D12 | Entity through a Nether portal that has no other side yet, bedrock in the way | the new portal replaces the bedrock | blocks on the other side |
 | D13 | Villager who lives five chunks from a village, and somebody asks whether he stands in its structure | the question makes the village known to him, like in the game | his position and the answer |
+
+### Two places at once
+
+Every contraption above stands in one place, and all of them are compared one by one. What goes wrong *between* two places
+that run at the same time stays hidden that way. So each of these machines stands in two places or more that are different
+[areas](threads.md#words). Numbered items are on their way in nearly all of them, and none may be there twice or be missing at
+the end.
+
+| # | Contraption | Vanilla result | How to observe |
+|---|---|---|---|
+| P1 | Ender pearl brings a player with a full inventory who dies on arrival, or who has a chest open | everything he had lies there once; the chest closes in his next turn, and what he held with the mouse falls down | numbered items, number of deaths, chests that open |
+| P2 | Hopper carts, chest carts and boats change the place while hoppers fill and empty them; pets, leashed animals and donkeys with chests | everybody arrives with all items and has one turn per tick; a leash breaks and leaves one lead; the pet follows | numbered items, leads, events per tick |
+| P3 | Items, chest carts and donkeys through Nether portals in two places and back in the same tick; sand and items through two End portals | same exit tick and place as today, each block of sand is there twice | numbered items, sand on both sides |
+| P4 | Linked chest under a hopper cart in one place, with hoppers and an open pouch of a player in the other one | all of them see the same items at any time | numbered items |
+| P5 | Sorter that puts into a linked chest, and in another place a sorter and a hopper that empty it | same way for every item as today | numbered items, items per barrel |
+| P6 | TNT, pistons and hands break full shulker boxes and chests in 16 places in the same tick while hoppers fill them | the contents come out once | numbered items |
+| P7 | Arrows, tridents, fire, TNT and a wolf of a player who is far away kill mobs in two other places, also in the same tick | he gets the credit before the loot is decided, and each reward once | loot that depends on his score, score and items from two reward functions |
+| P8 | Spikes that switch `doMobLoot` off for a moment, and mobs that die in another place | every mob there drops what it has; the rule is on at the end | item count |
+| P9 | Players who wear a backpack die in two places in the same tick | the backpack stands where he died, the rest lies there once | numbered items |
+| P10 | Two places meet, part, get unloaded and saved while carts and items move between them | nothing gets lost; `machines --crash` finds the same on the disk | numbered items |
+| P11 | The turn of a player breaks off with an error while carts and hoppers go on in another place | only this turn ends, nobody else notices | numbered items, events per tick |
+| P12 | Lightning in two places in the same tick; villagers who die far from their bed and their job; fox, allay and copper golem who carry something away | each rod gives its signal; bed and job are free for the next villager; the items stay with their carrier | signals, villagers with a job, numbered items |

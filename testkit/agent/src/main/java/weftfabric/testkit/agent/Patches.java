@@ -37,6 +37,7 @@ final class Patches implements ClassFileTransformer, Opcodes {
 	private static final long UNIQUIFIER = 8682522807148012L;
 	private static final String MINECRAFT = "the seeds of Minecraft";
 	private static final List<String> GENERATORS = generators();
+	private static final List<String> NOT_OF_THE_GAME = List.of("java/", "javax/", "jdk/", "sun/", "com/sun/", "weftfabric/testkit/");
 
 	private final Map<String, Consumer<MethodVisitor>> bodies = new HashMap<>();
 	private final Map<String, Consumer<MethodVisitor>> instructions = new HashMap<>();
@@ -152,11 +153,22 @@ final class Patches implements ClassFileTransformer, Opcodes {
 			reader.accept(minecraft ? new Minecraft(writer) : new Jdk(writer, name), 0);
 			return writer.toByteArray();
 		} catch (Throwable problem) {
-			// the JVM would swallow it and run with the unchanged class
-			problem.printStackTrace();
-			Runtime.getRuntime().halt(1);
-			return null;
+			throw fail(name, problem);
 		}
+	}
+
+	/** Ends the run, because the JVM would swallow the problem and go on with the unchanged class. */
+	static RuntimeException fail(String className, Throwable problem) {
+		System.out.println("weft-testkit: the agent cannot change " + className);
+		problem.printStackTrace();
+		System.out.flush();
+		Runtime.getRuntime().halt(1);
+		return new IllegalStateException(problem);
+	}
+
+	/** Minecraft, its libraries and all mods. Not the JDK, and not ourselves. */
+	static boolean isOfTheGame(String className) {
+		return className != null && NOT_OF_THE_GAME.stream().noneMatch(className::startsWith);
 	}
 
 	private static boolean contains(byte[] bytes, long constant) {

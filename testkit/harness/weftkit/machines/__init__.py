@@ -31,6 +31,9 @@ More about a machine:
   Otherwise each must be there exactly once, from the moment it comes into the world until the end.
 - `changes`: the fork changes it on purpose, so only `works` counts, on both arms.
 - `random`: what it does depends on random numbers, so with threads only its yield can be compared.
+- `areas`: for a machine with places far from each other (`plot.apart`): how many areas (docs/threads.md) they are. If they
+  are not, the run fails. (2, 1, 2) says that two areas meet and part again.
+- `pack`: a data pack for the world of the machine, as {path below "data": content}.
 """
 import collections
 import dataclasses
@@ -73,12 +76,16 @@ class Machine:
     away: bool
     random: bool
     changes: bool = False
+    areas: tuple = ()  # empty: nobody asks
+    is_ordered: bool = True  # with areas the same things happen as often. Not if it matters which of its places is first
+    pack: dict = dataclasses.field(default_factory=dict)
 
 
 def machine(id, name, size, *, works, ticks=1200, copies=EVERYWHERE, group="", at=None, dimension="minecraft:overworld", level=None, loaded=True, loses=False,
-            away=False, random=False, changes=False):
+            away=False, random=False, changes=False, areas=(), is_ordered=True, pack=None):
     def add(build):
-        ALL.append(Machine(id, name, size, build, works, ticks, copies[:1] if at else copies, group, at, dimension, level, loaded, loses, away, random, changes))
+        numbers = (areas,) if isinstance(areas, int) else areas
+        ALL.append(Machine(id, name, size, build, works, ticks, copies[:1] if at else copies, group, at, dimension, level, loaded, loses, away, random, changes, numbers, is_ordered, pack or {}))
         return build
     return add
 

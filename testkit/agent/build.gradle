@@ -7,6 +7,8 @@ base {
 
 dependencies {
 	implementation "org.ow2.asm:asm:${asm_version}"
+	implementation "org.ow2.asm:asm-tree:${asm_version}"
+	implementation "org.ow2.asm:asm-analysis:${asm_version}"
 
 	testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -37,4 +39,16 @@ test {
 	dependsOn shadowJar
 	useJUnitPlatform()
 	jvmArgs "-javaagent:${shadowJar.archiveFile.get().asFile}"
+	exclude '**/example/**'
 }
+
+// needs the other options of the agent
+def touchTest = tasks.register('touchTest', Test) {
+	dependsOn shadowJar
+	useJUnitPlatform()
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	jvmArgs "-javaagent:${shadowJar.archiveFile.get().asFile}=touches,stall"
+	include '**/example/**'
+}
+check.dependsOn touchTest

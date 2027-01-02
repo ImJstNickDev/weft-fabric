@@ -74,6 +74,7 @@ class Plot:
         self.unsure = set()  # commands that may find nothing to do
         self.random = random.Random(name)  # for machines that differ from copy to copy
         self.others = []  # more places that belong to it, see `beside`
+        self.ground = None  # gives the corner of a free place for a box of this size and direction, see cmd_machines.layout
         self.visits = []  # (dimension, block x, block z) where something of it goes
         self.saved = {}  # what is in the files of some chunks before the server starts, see `voidworld.create`
 
@@ -91,6 +92,12 @@ class Plot:
         other.commands, other.players, other.numbers, other.unsure, other.number = self.commands, self.players, self.numbers, self.unsure, self.number
         other.restart = self.restart
         self.others.append(other)
+        return other
+
+    def apart(self, size, turns=0):
+        """Another place of the same machine in the same dimension, so far away that it is an area of its own (docs/threads.md)."""
+        other = self.beside(self.dimension, self.ground(size, turns), size, turns)
+        other.random = self.random
         return other
 
     def village(self, x, y, z, seen_from):

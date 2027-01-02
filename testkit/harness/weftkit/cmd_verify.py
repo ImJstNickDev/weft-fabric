@@ -48,7 +48,9 @@ YARD_BLOCKS = ["oak_fence", "cobblestone_wall", "oak_fence_gate", "stone_slab", 
                "bamboo[age=1]", "pointed_dripstone", "candle[lit=true]", "mud", "dirt_path", "stone", "stone", "wither_rose", "detector_rail", "cake", "brewing_stand", "bell", "tall_grass", "short_grass"]
 YARD_MOBS = ["zombie", "skeleton", "spider", "slime{Size:0}", "slime{Size:3}", "chicken", "cow", "sheep", "rabbit", "bat", "iron_golem", "bee", "strider", "pig", "villager", "goat", "camel", "horse", "ravager", "allay",
              "minecart", "oak_boat", "experience_orb{Value:3}", "arrow", "item{Item:{id:\"minecraft:stone\",count:1}}", "falling_block{BlockState:{Name:\"minecraft:sand\"},Time:1}", "snow_golem", "silverfish", "ghast",
-             "horse{Tame:1b,Passengers:[{id:\"minecraft:zombie\"}]}", "camel{Passengers:[{id:\"minecraft:husk\"}]}", "pig{Passengers:[{id:\"minecraft:chicken\"}]}", "turtle", "axolotl", "shulker", "wind_charge"]
+             "horse{Tame:1b,Passengers:[{id:\"minecraft:zombie\"}]}", "camel{Passengers:[{id:\"minecraft:husk\"}]}", "pig{Passengers:[{id:\"minecraft:chicken\"}]}", "turtle", "axolotl", "shulker", "wind_charge", "enderman"]
+# All but the first limit their skeletons, ghasts, endermen and striders by what others weigh.
+YARD_BIOMES = ["plains", "soul_sand_valley", "soul_sand_valley", "warped_forest"]
 
 # Values of an entity that commands ask for one at a time, and patterns that no shortcut knows.
 VALUES = ["Pos", "Pos[0]", "Motion[1]", "Rotation[0]", "Health", "UUID", "UUID[0]", "Tags", "Tags[0]", "Item", "Item.id", "Item.components", "Inventory", "Inventory[0].id", "SelectedItem", "SelectedItem.id", "equipment",
@@ -164,6 +166,8 @@ def yard_command(chance, bots):
         [f"fill {x} {y} {z} {x + 5} {y + 1} {z + 5} air replace redstone_block"],
         [f"summon {mob} {x}.5 -58 {z}.5 {'{' + data if data else ''}"],
         [f"summon {mob} {x}.5 -58 {z}.5 {'{' + data if data else ''}"],
+        [f"fillbiome {x} {y} {z} {x + 6} {y + 2} {z + 6} {chance.choice(YARD_BIOMES)}"],
+        [f"fillbiome {x} 316 {z} {x + 6} 319 {z + 6} {chance.choice(YARD_BIOMES)}", f"summon skeleton {x}.5 {chance.choice([-58, -58, 318, 330])} {z}.5 {{NoAI:1b,NoGravity:1b}}"],
         [f"data merge entity {some} {{Motion:[{push}]}}"],
         [f"data merge entity {some} {{Motion:[{push}]}}"],
         [f"tp {some} {x}.{chance.randrange(10)} {y} {z}.{chance.randrange(10)}"],
@@ -222,7 +226,7 @@ def run(args):
     folder = rundir.create("verify", arm=arm)
     names, asked, items, recipes = advancements(folder)
     chance = random.Random(args.seed)
-    with Server(folder, arm, flags=["-Dweftfabric.all=verify", *args.flag]) as server:
+    with Server(folder, arm, flags=["-Dweftfabric.all=verify", "-Dweftfabric.threads=4", *args.flag]) as server:
         server.wait_ready()
         server.say("gamerule sendCommandFeedback false")
         server.say("scoreboard objectives add weft_score dummy")

@@ -1,6 +1,13 @@
+import functools
+import pathlib
+import tempfile
+import types
 import unittest
 
+from weftkit.cmd_machines import LEVEL, WIDE, Ground, areas_of
 from weftkit.plot import Plot, turned
+
+PLAIN = types.SimpleNamespace(group="", level=None)  # a machine without wishes
 
 
 class Turned(unittest.TestCase):
@@ -101,6 +108,44 @@ class Items(unittest.TestCase):
         self.assertEqual(plot.numbers, {0: 1, 1: 1})
         self.assertEqual(plot.commands, {7: ["setblock 81 60 0 stone"]})
         self.assertEqual([other.name for other in plot.others], ["test, there"])
+
+
+class FarApart(unittest.TestCase):
+    def test_every_place_gets_land_of_its_own(self):
+        ground = Ground(WIDE)
+        plot = Plot("test", ground.take(PLAIN, "border along x", (5, 4, 3), 1), (5, 4, 3), 1, tag="m0")
+        plot.ground = functools.partial(ground.take, PLAIN, "border along x")
+        there, further = plot.apart((9, 4, 3)), plot.apart((3, 2, 1), 2)
+        corners = [place.corner for place in (plot, there, further)]
+        for axis, other in ((0, 1), (0, 2), (1, 2)):
+            self.assertGreater(max(abs(corners[axis][0] - corners[other][0]), abs(corners[axis][2] - corners[other][2])), WIDE * 16 - 20)
+        self.assertEqual([place.turns for place in plot.others], [0, 2])
+        self.assertEqual([place.dimension for place in plot.others], [plot.dimension] * 2)
+        self.assertIs(there.random, plot.random)
+
+    def test_position_of_the_middle(self):
+        x, y, z = Ground(WIDE).take(PLAIN, "border along z", (6, 4, 2), 1)
+        self.assertEqual(((x + 1) % (WIDE * 16), y + 2, (z + 3) % (WIDE * 16)), (0, LEVEL, 8))
+        x, _, z = Ground(WIDE).take(PLAIN, "corner of regions", (2, 2, 2), 0)
+        self.assertEqual(((x + 1) % 512, (z + 1) % 512), (0, 0))
+
+    def areas(self, lines, enough):
+        plot = Plot("test", (0, 60, 0), (3, 1, 1))
+        plot.beside("minecraft:overworld", (800, 60, 0), (3, 1, 1))
+        with tempfile.TemporaryDirectory() as name:
+            folder = pathlib.Path(name)
+            (folder / "weftkit").mkdir()
+            (folder / "weftkit/areas.txt").write_text("".join("\t".join(line) + "\n" for line in lines))
+            return areas_of(folder, plot, enough)
+
+    def test_areas_meet_and_part(self):
+        first, second = "test", "test, there"
+        apart = [("1", "4", first), ("3", "5", second)]  # in the first tick only one of them has land
+        self.assertEqual(self.areas(apart, 2), (2,))
+        self.assertEqual(self.areas([*apart, ("1", "0", "somebody else"), ("50", "4", second), ("70", "5", second)], 2), (2, 1, 2))
+        self.assertEqual(self.areas([*apart, ("50", "-1", second), ("70", "5", second)], 2), (2,))
+        self.assertEqual(self.areas([*apart, ("50", "4", second)], 1), (1,))
+        self.assertEqual(self.areas([], 2), ())
 
 
 class Travel(unittest.TestCase):

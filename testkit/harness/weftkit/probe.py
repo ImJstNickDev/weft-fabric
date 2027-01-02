@@ -4,7 +4,7 @@ import fcntl
 import json
 import subprocess
 
-from . import rundir
+from . import engine, rundir
 from .server import Server, ServerProblem
 from .settings import HOME, ROOT, SETTINGS
 
@@ -26,11 +26,14 @@ def create(label, arm, scenario, *, world=None, properties=None):
 
 
 def server(folder, arm, *, ledger=False):
+    scenario = json.loads((folder / "weftkit/scenario.json").read_text())
     agent = f"weftkit/{AGENT.name}"
-    if json.loads((folder / "weftkit/scenario.json").read_text()).get("free"):
-        # The seeds come from the clock, as on a real server. The jar is only there for the classes that the probe uses.
-        return Server(folder, arm, flags=[f"-Xbootclasspath/a:{agent}"])
-    return Server(folder, arm, flags=[f"-javaagent:{agent}" + ("=ledger" if ledger else "")])
+    # free: the seeds come from the clock, as on a real server
+    wanted = {"ledger": ledger, "stall": arm.form and scenario.get("stall"), "touches": arm.form and scenario.get("touches"), "free": scenario.get("free")}
+    words = [word for word, on in wanted.items() if on]
+    if words == ["free"]:
+        return Server(folder, arm, flags=[f"-Xbootclasspath/a:{agent}"])  # only there for the classes that the probe uses
+    return Server(folder, arm, flags=[f"-javaagent:{agent}" + (f"={','.join(words)}" if words else "")])
 
 
 @contextlib.contextmanager
@@ -75,6 +78,7 @@ def finished(folder, output="result.json"):
     file = folder / "weftkit" / output
     if not file.exists():
         reasons = [line for line in (folder / "console.log").read_text(errors="replace").splitlines() if "weft-testkit: " in line]
+        reasons += filter(None, [engine.why_stopped(folder)])
         raise ServerProblem("\n".join([f"the scenario broke off, see {folder / 'console.log'}", *reasons]))
     return file
 

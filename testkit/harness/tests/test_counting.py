@@ -58,6 +58,19 @@ class Counting(unittest.TestCase):
         self.check(lines, away=True)
         self.check(lines, loaded=False)
 
+    def test_at_the_cursor(self):
+        plot = Plot("test", (0, 60, 0), (3, 1, 1))
+        plot.block(1, 0, 0, f"chest{{Items:[{plot.item(slot=0, count=3)}]}}", 1)
+        result = Result([(machine(), plot)])
+        for offset, places, wrong in (0, {"cursor of somebody": 2, "chest 1, 60, 0": 1}, 0), (100, {"chest 1, 60, 0": 1}, 0), (100, {}, 1):
+            with tempfile.TemporaryDirectory() as folder:
+                folder = pathlib.Path(folder)
+                (folder / "result.json").write_text('{"ticks": 100}')
+                (folder / "numbers.txt").write_text(f"20 0 {sum(places.values())}\n")
+                (folder / "numbers.json").write_text(json.dumps({"0": {f"overworld {place}": some for place, some in places.items()}}))
+                result.count_numbers(folder, offset, 0)
+            self.assertEqual(len(result.items.get("test", [])), wrong, "what is not saved may be gone after the restart, but nothing else")
+
     def test_destroyed(self):
         self.assertEqual(self.check([(20, 3), (40, 1)], loses=True), 2)
         self.assertEqual(self.check([], loses=True), 3)

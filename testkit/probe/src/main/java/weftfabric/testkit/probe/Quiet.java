@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
@@ -30,7 +31,11 @@ public final class Quiet {
 	/** Has a permit as long as a light thread is about to wake up. */
 	private static Semaphore lightTasks = new Semaphore(0);
 	private static final Set<String> PLACES = ConcurrentHashMap.newKeySet();
-	private static volatile boolean waiting;
+	/** How many threads wait for the pools in a way that we know. */
+	private static final AtomicInteger WAITING = new AtomicInteger();
+	/** Every thread that had turns beside others. */
+	private static final Set<Thread> AREA_THREADS = ConcurrentHashMap.newKeySet();
+	private static final String ENGINE = "weftfabric.";
 
 	private Quiet() {
 	}
@@ -43,20 +48,46 @@ public final class Quiet {
 		helper.start();
 	}
 
+	/** This thread runs areas, so it can wait for a worker like the server thread. */
+	static void watch(Thread areaThread) {
+		AREA_THREADS.add(areaThread);
+	}
+
 	/**
 	 * Somewhere the server thread waits for a worker without telling us, and that one waits for its turn. The run goes on,
 	 * but how many tasks get their turn now is a matter of luck, so each such place is worth a hook.
 	 */
 	private static void help(Thread server) {
 		for (int stuck = 0; CountedPool.isInTurns(); LockSupport.parkNanos(200_000)) {
-			boolean needed = !waiting && CountedPool.isAnyWaiting() && server.getState() != Thread.State.RUNNABLE;
-			stuck = needed ? stuck + 1 : 0;
+			Thread waiting = WAITING.get() == 0 && CountedPool.isAnyWaiting() ? findWaiting(server) : null;
+			stuck = waiting == null ? 0 : stuck + 1;
 
 			if (stuck > 2) {
-				note(server.getStackTrace());
+				note(waiting.getStackTrace());
 				CountedPool.runNext();
 			}
 		}
+	}
+
+	@Nullable
+	private static Thread findWaiting(Thread server) {
+		if (!Engine.isRoundOpen()) return server.getState() == Thread.State.RUNNABLE ? null : server;
+		if (isWaiting(server)) return server;
+
+		for (Thread thread : AREA_THREADS) {
+			if (isWaiting(thread)) return thread;
+		}
+
+		return null;
+	}
+
+	/** While areas run, most threads that stand wait for each other or sleep because of {@link Pressure}. That ends without us. */
+	private static boolean isWaiting(Thread thread) {
+		Thread.State state = thread.getState();
+		if (state != Thread.State.WAITING && state != Thread.State.TIMED_WAITING) return false;
+
+		Object reason = LockSupport.getBlocker(thread);
+		return reason == null || !(reason instanceof Class<?> type ? type : reason.getClass()).getName().startsWith(ENGINE);
 	}
 
 	private static void note(StackTraceElement[] frames) {
@@ -85,25 +116,23 @@ public final class Quiet {
 	/** The server thread waits for one thing that a worker reads from the disk. */
 	public static void awaitWorkers() {
 		if (CountedPool.isInTurns()) {
-			boolean nested = waiting;
-			waiting = true;
+			WAITING.incrementAndGet();
 
 			while (CountedPool.runNext()) {
 				Thread.onSpinWait();
 			}
 
-			waiting = nested;
+			WAITING.decrementAndGet();
 		}
 	}
 
 	private static void await(MinecraftServer server, BooleanSupplier queue) {
-		boolean nested = waiting;
-		waiting = true;
+		WAITING.incrementAndGet();
 
 		try {
 			awaitAll(server, queue);
 		} finally {
-			waiting = nested;
+			WAITING.decrementAndGet();
 		}
 	}
 

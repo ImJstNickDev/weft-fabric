@@ -3,6 +3,9 @@
 Each step is a command of this test kit in a process of its own. Steps run side by side as long as there is room for their servers. Only
 the comparison of speed runs alone: the old and the new build at the same time, on processors of their own, which they swap in between.
 
+--areas checks the engine for areas instead (docs/threads.md): the machines in all its forms and under pressure, the search for things
+that two areas touch, and the speed of several threads against one.
+
 Each machine is built once. --full also builds it at all the other positions and turned around, which a release needs and which takes long.
 """
 import concurrent.futures
@@ -15,6 +18,7 @@ import threading
 import time
 
 from . import machines, report
+from .arms import FORMS, form_flags
 from .settings import HOME, SETTINGS, setting_path
 
 SHOWN = 12  # lines of a step that failed
@@ -23,6 +27,13 @@ FOLDER = re.compile(r"\| (/\S+)$", re.MULTILINE)
 AVERAGE = re.compile(r"^F: average ([0-9.]+) ms, P50 [0-9.]+, P95 ([0-9.]+)", re.MULTILINE)
 COPIES = 120  # machines of one pair of servers
 HEAP = "4G"  # enough for such a small world, so there is room for half as many again
+IN_SHORT = ["", "flows", "places"]  # groups that show most about areas, for the runs that only differ in who does the work, or when
+ONE_AREA = {"the End", "short chains", "raid", "visitors"}  # one machine, or all in one place: no area runs beside another one, so a run proves nothing
+PRESSURE = {  # more runs with areas: name -> form and options
+    "touches": ("hand", ["--touches"]),
+    "stall": ("threads", ["--stall"]),
+    "late calls": ("threads", ["--late-calls", "5"]),
+}
 SITUATIONS = {"far apart": ["--bots", "18"], "one base": ["--bots", "25", "--groups", "1"]}
 
 
@@ -32,13 +43,14 @@ def register(commands):
     parser.add_argument("--places", type=pathlib.Path, default=HOME / "worlds/places.json", help="JSON list of places on it, busiest first")
     parser.add_argument("--before", type=pathlib.Path, help="zip of an older build: compares the speed as well")
     parser.add_argument("--only", default="", help="regular expression for the names of the steps")
+    parser.add_argument("--areas", action="store_true", help="check the engine for areas")
     parser.add_argument("--full", action="store_true", help="every machine at all its positions")
     parser.add_argument("--flag", action="append", default=[], help="extra JVM flag for the fork")
     parser.set_defaults(run=run)
 
 
-def machine_steps(full):
-    """Machines that share a world, in parts that fit into one server."""
+def machine_steps(full, arms=("--arms", "S,O"), groups=None):
+    """Machines that share a world, in parts that fit into one server. `groups` are the only ones to take."""
     parts = {}
     for machine in machines.load():
         group = parts.setdefault(machine.group, [[]])
@@ -46,14 +58,30 @@ def machine_steps(full):
             group.append([])
         group[-1].append(machine)
     for group, lists in parts.items():
+        if groups is not None and group not in groups:
+            continue
         for number, part in enumerate(lists, 1):
             only = f"({'|'.join(machine.id for machine in part)})$"
             name = (group or "machines") + (f" {number}" if len(lists) > 1 else "")
-            yield name, 2, ["machines", "--arms", "S,O", "--only", only, *([] if full else ["--single"])]
+            yield name, 2, ["machines", *arms, "--only", only, *([] if full else ["--single"])]
+
+
+def area_steps(full):
+    """Only the form with several threads does everything. All others leave out the restart and the groups that take long and show little about areas."""
+    for form in FORMS:
+        some = form != "threads" and not full
+        for name, servers, arguments in machine_steps(full, ["--arms", "S,O", "--form", form], IN_SHORT if some else None):
+            if name not in ONE_AREA:
+                yield f"{form}, {name}", servers, [*arguments, *(["--no-restart"] if some else [])]
+    for what, (form, options) in PRESSURE.items():
+        for name, servers, arguments in machine_steps(full, ["--arms", "S,O", "--form", form], IN_SHORT):
+            yield f"{what}, {name}", servers, [*arguments, *options, "--no-restart"]
 
 
 def steps(args):
     """Name, number of servers, arguments."""
+    if args.areas:
+        return list(area_steps(args.full))
     land = ["--world", str(args.world), "--places", str(args.places)]
     return [
         ("parity", 2, ["parity", "--arms", "S,O", "--ticks", "3000", "--seeds", "1"]),
@@ -103,13 +131,14 @@ def one_step(name, servers, arguments, folder, room):
     room.take(servers)
     started = time.monotonic()
     try:
-        code, text = call(arguments, folder / f"{name.replace(' ', '-')}.txt")
+        file = folder / f"{re.sub('[ ,]+', '-', name)}.txt"
+        code, text = call(arguments, file)
     finally:
         room.give(servers)
     off = switched_off(text) if name == "real land" and not code else []
     lines = text.strip().splitlines()
-    print(f"{'FAILED' if code or off else 'ok    '}  {name:14} {time.monotonic() - started:4.0f} s  {(lines or ['no output'])[-1][:150]}", flush=True)
-    for line in off or (lines[-SHOWN:-1] if code else []):
+    print(f"{'FAILED' if code or off else 'ok    '}  {name:21} {time.monotonic() - started:4.0f} s  {(lines or ['no output'])[-1][:150]}", flush=True)
+    for line in off or ([f"all of it is in {file}", *lines[-SHOWN:-1]] if code else []):
         print(f"          {line[:220]}")
     return not code and not off
 
@@ -120,19 +149,19 @@ def halves():
     return [",".join(str(core + shift) for core in part for shift in (0, half)) for part in (range(half // 2), range(half // 2, half))]
 
 
-def speed(args, folder):
-    """Old and new build side by side. Returns rows for the table."""
-    rows = []
+def speed(args, folder, builds):
+    """Two builds, {name: options of `measure`}, side by side. Returns rows for the table, and whether both runs were right."""
+    rows, right = [], True
     for number, (situation, bots) in enumerate(SITUATIONS.items()):
         cores = halves()[::-1 if number % 2 else 1]
         common = ["measure", "--arms", "F", "--ticks", "1000", "--warm-up", "600", *bots, "--world", str(args.world), "--places", str(args.places)]
-        builds = {"before": ["--overlay", str(args.before)], "now": [f"--flag={flag}" for flag in args.flag]}
         with concurrent.futures.ThreadPoolExecutor(2) as pool:
-            runs = [pool.submit(call, [*common, *more], folder / f"{situation.replace(' ', '-')}-{build}.txt", place)
+            runs = [pool.submit(call, [*common, *more], folder / f"{situation.replace(' ', '-')}-{build.replace(' ', '-')}.txt", place)
                     for (build, more), place in zip(builds.items(), cores)]
-        before, now = (AVERAGE.search(run.result()[1]) for run in runs)
-        rows.append([situation, *(f"{found[1]} ms (P95 {found[2]})" if found else "no result" for found in (before, now))])
-    return rows
+        right &= not any(run.result()[0] for run in runs)
+        found = [AVERAGE.search(run.result()[1]) for run in runs]
+        rows.append([situation, *(f"{times[1]} ms (P95 {times[2]})" if times else "no result" for times in found)])
+    return rows, right
 
 
 @report.command("check")
@@ -144,7 +173,12 @@ def run(args):
     room = Room(max(2, SETTINGS["parallel_servers"] * 3 // 2))
     with concurrent.futures.ThreadPoolExecutor(len(chosen) or 1) as pool:
         passed = list(pool.map(lambda step: one_step(step[0], step[1], [*step[2], *flags], folder, room), chosen))
-    rows = speed(args, folder) if args.before and re.search(args.only, "speed") else []
+    builds = {}
+    if args.areas:
+        builds = {"one thread": flags, "threads": [*(f"--flag={flag}" for flag in form_flags("threads")), *flags]}
+    elif args.before:
+        builds = {"before": ["--overlay", str(args.before)], "now": flags}
+    rows, right = speed(args, folder, builds) if builds and re.search(args.only, "speed") else ([], True)
     if rows:
-        report.table(["ticks", "before", "now"], rows)
-    return report.save("check", all(passed), steps=[step[0] for step in chosen], speed=rows, folder=str(folder))
+        report.table(["ticks", *builds], rows)
+    return report.save("check", all(passed) and (right or not args.areas), steps=[step[0] for step in chosen], speed=rows, folder=str(folder))

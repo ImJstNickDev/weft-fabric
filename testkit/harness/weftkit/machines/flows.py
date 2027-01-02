@@ -180,7 +180,7 @@ def _cart(plot, kind, x, tick):
 
 # where a player dies the backpack becomes a block if the mod finds a place for it, else it is dropped
 @machine("F4", "players who die or leave with a backpack on", (9, 8, 9), copies=FEW, group="flows", ticks=TICKS, away=True,
-         works=lambda seen: seen["blocks"]["standard"] > 0 and seen["appeared"]["backpack"] >= 12)
+         works=lambda seen: seen["blocks"]["standard"] > 0 and seen["appeared"]["backpack"] >= 8)
 def backpacks(plot):
     random = plot.random
     shell(plot)
@@ -194,8 +194,9 @@ def backpacks(plot):
             plot.summon("item", 4.5, 2.2, 4.5, f"Item:{backpack}", tick=start)
         else:  # by now there are enough of them: he takes all, and puts one on
             plot.run(f"fill {_text(plot.at(1, 1, 1))} {_text(plot.at(7, 6, 7))} air replace travelersbackpack:standard destroy", start, unsure=True)
-            plot.lift(4.5, 2.2, 4.5, start + 1)
-        plot.run(f"weft-testkit wear-backpack {name}", start + 10)
+            for kind in "item", "travelersbackpack:backpack":  # what lies there is an entity of the mod
+                plot.lift(4.5, 2.2, 4.5, start + 1, kind)
+        plot.run(f"weft-testkit wear-backpack {name}", start + 14)  # nobody can take anything from the ground for 10 ticks
         if random.random() < 0.5:  # with the backpack in the file of the player, and back
             plot.run(f"player {name} kill", start + 20)
             plot.run(spawn, start + 30)

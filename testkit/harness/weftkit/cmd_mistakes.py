@@ -13,7 +13,6 @@ from .settings import ROOT, SETTINGS
 
 MODULE = ROOT / "testkit/mistakes"
 JAR = MODULE / "build/libs/weft-testkit-mistakes.jar"
-COMPARABLE = "events", "visible"  # with threads the exact numbers differ without any mistake, so who only sees those sees nothing
 
 
 def register(commands):
@@ -36,7 +35,7 @@ def differences(copies, folders):
     """Machine and the first tick of each difference that could also be seen if the second arm had threads."""
     runs = [cmd_machines.read(pathlib.Path(folder))[0] for folder in folders]
     for _, plot in copies:
-        found = [cmd_machines.first_difference(*({kind: run[place.name][kind]} for run in runs)) for place in (plot, *plot.others) for kind in COMPARABLE]
+        found = [cmd_machines.first_difference(*({kind: run[place.name][kind]} for run in runs)) for place in (plot, *plot.others) for kind in cmd_machines.COMPARABLE]
         if any(found):
             yield plot.name, sorted({(tick, kind) for tick, (kind,) in filter(None, found)})
 
@@ -51,7 +50,7 @@ def try_out(mistake, args):
         copies = cmd_machines.layout([machine for machine in chosen if machine.group == group], args.seed, single=not args.all_copies)
         result, _ = cmd_machines.run_group(arms, copies, options)
         works = {plot.name: machine.works for machine, plot in copies}
-        broken += [name for name, counted in result.idle.items() if not works[name](counted)]
+        broken += [*result.areas, *(name for name, counted in result.idle.items() if not works[name](counted))]
         for name, found in differences(copies, result.folders):
             noticed[name] = f"{name}: {', '.join(f'{kind} from tick {tick}' for tick, kind in found)}"
         for name in result.idle:

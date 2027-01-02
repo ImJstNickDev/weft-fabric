@@ -1,0 +1,5 @@
+{
+  "point": "P2",
+  "text": "an entity that goes to another area gets a second turn there in the same tick",
+  "machines": "P1$|P2$|P9$|P10$|P12$"
+}

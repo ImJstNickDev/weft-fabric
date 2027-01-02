@@ -24,6 +24,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Nullable;
 import weftfabric.testkit.agent.Agent;
+import weftfabric.testkit.agent.Races;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.UUIDUtil;
@@ -56,6 +57,8 @@ public final class Probe implements DedicatedServerModInitializer {
 	private static final long PLAYER_LIMIT = TimeUnit.SECONDS.toNanos(60);
 	private static final int KILLED = 137;
 	private static final int QUESTION = ChunkLevel.byStatus(FullChunkStatus.FULL);
+	/** Ticks between two looks at the areas, because there are thousands of chunks. */
+	private static final int AREAS_EVERY = 5;
 	private static final Pattern ARRIVAL = Pattern.compile("(?:execute .* run )?player (\\S+) spawn .*");
 
 	/** Set as soon as no chunk may be generated any more. */
@@ -70,6 +73,9 @@ public final class Probe implements DedicatedServerModInitializer {
 	/** Only if there are boxes to follow. */
 	@Nullable
 	private Numbers numbers;
+	/** Only if the scenario asks for it. */
+	@Nullable
+	private AreaCount areas;
 	private long started;
 	private int tick;
 
@@ -147,6 +153,7 @@ public final class Probe implements DedicatedServerModInitializer {
 				prepare(server);
 				Quiet.await(server);
 				numbers = scenario.boxes.isEmpty() ? null : new Numbers();
+				areas = scenario.countAreas ? new AreaCount(scenario.boxes) : null;
 
 				if (!scenario.free) {
 					Generators.reset(server, scenario.seed);
@@ -213,6 +220,10 @@ public final class Probe implements DedicatedServerModInitializer {
 
 			if (complete && numbers != null) {
 				numbers.count(server, tick);
+			}
+
+			if (areas != null && (last || tick % AREAS_EVERY == 0)) {
+				areas.look(server, tick);
 			}
 
 			Trace.end();
@@ -349,7 +360,16 @@ public final class Probe implements DedicatedServerModInitializer {
 			numbers.finish();
 		}
 
+		if (areas != null) {
+			areas.finish();
+		}
+
+		if (scenario.touches) {
+			Files.write(Scenario.FOLDER.resolve("races.txt"), Races.report());
+		}
+
 		result.addProperty("status", status);
+		result.add("areas", Engine.count());
 		result.addProperty("ticks", tick);
 		result.addProperty("seconds", TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) / 1000.0);
 		result.add("failedCommands", failedCommands);

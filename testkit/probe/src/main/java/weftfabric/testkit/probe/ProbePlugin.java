@@ -12,10 +12,15 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-/** Applies no mixin without a scenario, and those in the trace package only for a scenario with a trace window or with boxes. */
+/**
+ * Applies no mixin without a scenario, and those in the trace package only for a scenario with a trace window or with boxes.
+ * Those in the package for areas change the engine itself. On stock Fabric it does not exist, and then they do nothing.
+ *
+ * <p>The config gives all of them a high priority, so they lie around what our runtime does in the same place.
+ */
 public final class ProbePlugin implements IMixinConfigPlugin {
-	/** These do not change what the game does. */
-	private static final Set<String> IN_A_FREE_RUN = Set.of("ChunkStepMixin", "MinecraftServerMixin", "TracingExecutorMixin");
+	/** These do not change what the game does, except where a command of the scenario asks for it. */
+	private static final Set<String> IN_A_FREE_RUN = Set.of("ChunkStepMixin", "MinecraftServerMixin", "ServerPlayerMixin", "TracingExecutorMixin");
 
 	@Override
 	public boolean shouldApplyMixin(String target, String mixin) {
@@ -25,7 +30,11 @@ public final class ProbePlugin implements IMixinConfigPlugin {
 			return false;
 		}
 
-		if (scenario.free) {
+		if (mixin.endsWith(".areas.ItemStackMixin")) {
+			return scenario.lateCalls > 0;
+		}
+
+		if (scenario.free && !mixin.contains(".areas.")) {
 			return IN_A_FREE_RUN.contains(mixin.substring(mixin.lastIndexOf('.') + 1));
 		}
 

@@ -34,11 +34,15 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Follows the boxes of the scenario one by one. With several threads the order of events in the whole world means nothing
  * any more, but inside one machine it has to stay as it is.
+ *
+ * <p>A box lies in one area, so only one thread at a time has something to write about it. If another one comes in between, the
+ * events get into an order that depends on time, and the comparison shows it.
  */
 final class Boxes {
 	private final LevelEvents events;
@@ -93,18 +97,23 @@ final class Boxes {
 		Box box = at(pos);
 
 		if (box != null) {
-			box.events.add(kind).add(pos.asLong()).add(first).add(second).add(third);
-			box.count("events", kind);
+			synchronized (box) {
+				box.events.add(kind).add(pos.asLong()).add(first).add(second).add(third);
+				box.count("events", kind);
+			}
 		}
 	}
 
+	/** Has a list of its own, because areas put new entities into the tables of the level only after the round. */
 	void appeared(Entity entity) {
 		Box box = at(entity.blockPosition());
 
 		if (box != null) {
-			String type = type(entity);
-			box.events.add("appears").add(type);
-			box.count("appeared", type);
+			synchronized (box) {
+				String type = type(entity);
+				box.arrivals.add(type);
+				box.count("appeared", type);
+			}
 		}
 	}
 
@@ -117,6 +126,8 @@ final class Boxes {
 				look(box, entity, complete);
 			}
 		}
+
+		if (!all.isEmpty()) events.level.entityTickList.forEach(this::noteOrder);
 
 		for (long chunk : byChunk.keySet()) {
 			for (BlockEntity block : blockEntities(chunk)) {
@@ -156,6 +167,12 @@ final class Boxes {
 		box.exact += new Hash().add(visible).add(entity.getId()).add(entity.getStringUUID()).add(Generators.state(entity.random)).value();
 	}
 
+	/** In which order the entities of a box have their turns. */
+	private void noteOrder(Entity entity) {
+		Box box = at(entity.blockPosition());
+		if (box != null) box.order.add(entity.getId());
+	}
+
 	private void look(Box box, BlockEntity block, boolean complete) {
 		Note note = new Note(box.place.name(), "block entity", block.getBlockPos().toShortString());
 
@@ -170,6 +187,34 @@ final class Boxes {
 		long value = note.value();
 		box.visible += value;
 		box.exact += value;
+	}
+
+	/** The items of one of the boxes, as far as no turn stands in the middle there. Only for a late call. */
+	List<ItemStack> stacks(int number) {
+		List<ItemStack> stacks = new ArrayList<>();
+		if (all.isEmpty()) return stacks;
+
+		Box box = all.get(Math.floorMod(number, all.size()));
+
+		for (Entity entity : events.level.getEntities((Entity) null, AABB.encapsulatingFullBlocks(box.from, box.to))) {
+			if (!Engine.isBetweenTurns(entity.chunkPosition().x, entity.chunkPosition().z)) continue;
+
+			if (entity instanceof Container container) {
+				Items.collect(container, stacks);
+			} else if (entity instanceof ItemEntity item) {
+				stacks.add(item.getItem());
+			}
+		}
+
+		for (ChunkPos chunk : ChunkPos.rangeClosed(new ChunkPos(box.from), new ChunkPos(box.to)).toList()) {
+			if (!Engine.isBetweenTurns(chunk.x, chunk.z)) continue;
+
+			for (BlockEntity block : blockEntities(chunk.toLong())) {
+				if (block instanceof Container container && box.contains(block.getBlockPos())) Items.collect(container, stacks);
+			}
+		}
+
+		return stacks;
 	}
 
 	private Iterable<BlockEntity> blockEntities(long pos) {
@@ -241,6 +286,8 @@ final class Boxes {
 		final Map<String, Map<String, Integer>> counts = new TreeMap<>();
 		final Map<UUID, Integer> numbers = new HashMap<>();
 		final Hash events = new Hash();
+		final Hash arrivals = new Hash();
+		final Hash order = new Hash();
 		long visible;
 		long exact;
 		final StringBuilder eventLine = new StringBuilder();
@@ -284,9 +331,9 @@ final class Boxes {
 		}
 
 		void endTick() {
-			append(eventLine, events.take());
+			append(eventLine, events.add(arrivals.take()).take());
 			append(visibleLine, visible);
-			append(exactLine, exact);
+			append(exactLine, exact + order.take());
 			visible = 0;
 			exact = 0;
 		}

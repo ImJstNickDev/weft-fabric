@@ -25,6 +25,15 @@ FEATURES = {
     "failing": {"mixins": ["FailingMixin"]},
     "invalid": {"mixins": ["InvalidMixin"]},
 }
+# These declare changes of the final code. Only the first one can work.
+SHARED = {
+    "shared": {"shared": ["ServerShared", "EventLoopShared", "LedgerShared", "TicketsShared"]},
+    "miscounted": {"shared": ["BadShared$Miscounted"]},
+    "foreign-read": {"shared": ["BadShared$ForeignRead"]},
+    "no-member": {"shared": ["BadShared$NoMember"]},
+    "no-class": {"shared": ["BadShared$NoClass"]},
+    "class-too-early": {"shared": ["BadShared$Early"]},
+}
 # The mods of the pack that this command needs: two with handlers that must be present, and what they depend on.
 SMALL_PACK = [r"^fabric-api-", r"^fabric-carpet-", r"^StringDupersReturn-"]
 REFUSED_WORLD, REFUSED_CODE = 78, 70
@@ -83,24 +92,26 @@ def write_mod(folder, mod_id, *, version, configs, other_packages, files=None, c
 def write_runtime_mod(folder, features, reviewed):
     """Its mixin config has the settings of the real one."""
     config = json.loads((ROOT / "runtime/src/main/resources/weft-fabric.mixins.json").read_text())
-    mixins = [mixin for name in features for mixin in FEATURES[name]["mixins"]]
-    listed = [{"name": name, "default": "on", "summary": "test", **FEATURES[name]} for name in features]
+    listed = [{"name": name, "default": "on", "summary": "test", **(FEATURES | SHARED)[name]} for name in features]
+    mixins = [mixin for feature in listed for mixin in feature.get("mixins", [])]
     write_mod(
-        folder, "weft-fabric", version="999", other_packages=("weftfabric/badmods/mixin/", "weftfabric/badmods/second/"),
+        folder, "weft-fabric", version="999", other_packages=("weftfabric/badmods/mixin/", "weftfabric/badmods/second/", "weftfabric/badmods/shared/"),
         configs={"weft-fabric.mixins.json": {**config, "plugin": "weftfabric.runtime.BreakingPlugin", "mixins": mixins}},
         files={"weft-fabric.features.json": json.dumps({"features": listed}), "weft-fabric.reviewed.txt": "\n".join(reviewed)})
 
 
-def write_foreign_mod(folder, changed):
+def write_foreign_mod(folder, changed, uses_shared):
     """With `changed`, one handler does something else. Both texts have the same length, as class files need it."""
+    configs = {
+        "badmods.mixins.json": {
+            "package": "weftfabric.badmods.mixin", "plugin": "weftfabric.badmods.CancellingPlugin",
+            "mixins": ["MotdMixin", "DifficultyMixin", "TwoHandlersMixin", "LeftOutMixin", "PriorityMixin"]},
+        "badmods.second.mixins.json": {"package": "weftfabric.badmods.second", "mixins": ["LeftOutConfigMixin"]}}
+    if uses_shared:
+        configs["badmods.shared.mixins.json"] = {"package": "weftfabric.badmods.shared", "plugin": "weftfabric.badmods.LoadingPlugin", "mixins": ["SharedUserMixin"]}
     write_mod(
         folder, "badmods", version="1", other_packages=("weftfabric/runtime/mixin/",),
-        change=(b"first version", b"other version") if changed else None,
-        configs={
-            "badmods.mixins.json": {
-                "package": "weftfabric.badmods.mixin", "plugin": "weftfabric.badmods.CancellingPlugin",
-                "mixins": ["MotdMixin", "DifficultyMixin", "TwoHandlersMixin", "LeftOutMixin", "PriorityMixin"]},
-            "badmods.second.mixins.json": {"package": "weftfabric.badmods.second", "mixins": ["LeftOutConfigMixin"]}},
+        change=(b"first version", b"other version") if changed else None, configs=configs,
         entrypoints={"preLaunch": ["weftfabric.badmods.EarlyLoader"]})
 
 
@@ -112,7 +123,7 @@ class Run:
         self.folder = rundir.create(f"gate-{label}", arm=self.arm, only_mods=None if all_mods else SMALL_PACK, world=world)
         write_runtime_mod(self.folder / "mods", features, reviewed)
         if not all_mods:
-            write_foreign_mod(self.folder / "mods", changed)
+            write_foreign_mod(self.folder / "mods", changed, uses_shared=not SHARED.keys().isdisjoint(features))
         self.flags = ()
         if record:
             self.write_recorder()
@@ -230,11 +241,33 @@ def rules_and_review(shared):
     expect(ran.index("priority") < ran.index("kept"), f"the rule did not change the order: {ran}")
 
 
+def declared_changes(shared):
+    """One feature changes the final code in every way, also what a mod adds with MixinExtras. All others declare something that is not so."""
+    run = Run("declared", "O", list(SHARED))
+    text = run.start()
+    expect_line(text, r"weft-fabric: 1 of 6 features are on, \d+ ms used$")
+    expect_line(text, r"^\t- shared: on \(default\)$")
+    declared = r" in weftfabric\.runtime\.mixin\.BadShared\$"
+    expect_line(text, r"^\t- miscounted: off, CHECK of net\.minecraft\.class_\d+\.field_\d+" + declared + r"Miscounted: writes: 1 instead of 2, in net\.minecraft\.class_\d+\.method_\d+$")
+    expect_line(text, r"^\t- foreign-read: off, CONTEXT of net\.minecraft\.server\.MinecraftServer\.field_\d+" + declared + r"ForeignRead: reads: 4 instead of 3, in .*wrapMethod\$\S+\$readTicks of weftfabric\.badmods\.shared\.SharedUserMixin$")
+    expect_line(text, r"^\t- no-member: off, LOCK of net\.minecraft\.server\.MinecraftServer\.thisMethodDoesNotExist\(\)V" + declared + r"NoMember: there is no such method$")
+    expect_line(text, r"^\t- no-class: off, weftfabric\.runtime\.mixin\.BadShared\$NoClass: there is no class no\.such\.Ledger in the game or in a mod$")
+    expect_line(text, r"^\t- class-too-early: off, a mixin plugin loaded net\.minecraft\.class_\d+ too early \(LOCK of net\.minecraft\.class_\d+\.method_\d+\(\)Ljava/lang/Object;" + declared + r"Early\)$")
+    ran = {line for line in handlers_that_ran(text) if line.startswith("shared: ")}
+    expect(ran == {
+        "shared: asked before a write", "shared: asked by a hidden class", "shared: ticks of ours, lock true, autosave true",
+        "shared: counted true, ConcurrentHashMap", "shared: visitor true"}, f"this is what the changed code did: {ran}")
+    details = run.file("weft-fabric/features.txt").read_text()
+    expect_line(details, r"^\tCONTEXT of net\.minecraft\.server\.MinecraftServer\.field_\d+ in weftfabric\.runtime\.mixin\.ServerShared$")
+    expect_line(details, r"^\t\twrites: net\.minecraft\.server\.MinecraftServer\.mixinextras\$bridge\$")
+
+
 def unknown_world_and_changed_handler(shared):
     """All features go off here, so every class must be the same as without us."""
+    off = ["incomplete", "bypassing", "cancelled", "changed-target", "failing", *(name for name in SHARED if name != "shared")]
+
     def create(label, arm):
-        return Run(label, arm, ["incomplete", "bypassing", "cancelled", "changed-target", "failing"], reviewed=[f"{line} only reads" for line in shared["lines"]],
-                   changed=True, world=shared["world"], record=True)
+        return Run(label, arm, off, reviewed=[f"{line} only reads" for line in shared["lines"]], changed=True, world=shared["world"], record=True)
 
     run = create("changed", "O")
     accepted = run.file("config/weft-fabric/accepted-worlds.txt")
@@ -249,18 +282,18 @@ def unknown_world_and_changed_handler(shared):
     accepted.write_text(expect_line(text, r"^world$").group() + "\n")
 
     text = run.start()
-    expect_line(text, r"weft-fabric: 0 of 5 features are on, \d+ ms used$")
+    expect_line(text, r"weft-fabric: 0 of 10 features are on, \d+ ms used$")
     expect("other version" in handlers_that_ran(text), "the changed handler did not run")
     key = shared["lines"][0].rsplit(" ", 1)[0]
     expect(expect_line(text, rf"^\t\t({re.escape(key)} [0-9a-f]{{16}}) <why").group(1) != shared["lines"][0], "the changed handler has the same hash")
 
-    off = create("off", "L")
-    off.file("config/weft-fabric/accepted-worlds.txt").unlink()
-    off.file("config/weft-fabric").rmdir()
-    text = off.start()
-    expect("weft-fabric: " not in text and not off.file("config/weft-fabric").exists() and not off.file("weft-fabric").exists(), "mode=off left traces")
+    stock = create("off", "L")
+    stock.file("config/weft-fabric/accepted-worlds.txt").unlink()
+    stock.file("config/weft-fabric").rmdir()
+    text = stock.start()
+    expect("weft-fabric: " not in text and not stock.file("config/weft-fabric").exists() and not stock.file("weft-fabric").exists(), "mode=off left traces")
     expect("kept" in handlers_that_ran(text), "mode=off changed the mixins of another mod")
-    return f"{expect_same_classes(run.classes(), off.classes())} classes are the same with all features off and with mode=off"
+    return f"{expect_same_classes(run.classes(), stock.classes())} classes are the same with all features off and with mode=off"
 
 
 def invalid_code(shared):
@@ -310,7 +343,7 @@ def run_gate(args):
         except (Failed, ServerProblem) as problem:
             return False, f"FAILED: {problem}"
 
-    stages = [[decisions, invalid_code], [rules_and_review, unknown_world_and_changed_handler]]
+    stages = [[decisions, invalid_code, declared_changes], [rules_and_review, unknown_world_and_changed_handler]]
     if not args.quick:
         stages.append([all_mods])
     for tests in stages:

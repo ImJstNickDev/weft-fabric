@@ -81,19 +81,26 @@ class Comparison:
         return self.difference
 
 
-def first_event(first, second, context=3):
-    """Describes the first different event of two traces, with the events before it.
+def first_event(first, second, places=(), context=3):
+    """Describes the first different event of two traces, with the events before it. With `places` only what happened there counts, one place after the other.
 
     The code behind an event is only shown: the fork may get to the same event through other methods.
     """
     before = []
     with (first / "weftkit/trace.txt").open() as a, (second / "weftkit/trace.txt").open() as b:
+        if places:
+            a, b = (_by_place(lines, set(places)) for lines in (a, b))
         for left, right in itertools.zip_longest(a, b, fillvalue=""):
             if left.split("\t")[:3] != right.split("\t")[:3]:
                 left, right = different_part(left, right)
                 return [*(f"  both: {readable(line, 150)}" for line in before), f"  {first.name}: {readable(left)}", f"  {second.name}: {readable(right)}"]
             before = [*before[-context + 1:], left]
     return ["  none: the traces are equal although the hashes are not"]
+
+
+def _by_place(lines, places):
+    found = [(int(tick), place, line) for line in lines for tick, place, _ in [line.split("\t", 2)] if place in places]
+    return [line for *_, line in sorted(found, key=lambda entry: entry[:2])]
 
 
 def different_part(left, right, before=100, after=300):
