@@ -26,6 +26,9 @@ final class ClassFiles {
 		byte[] read(String name) throws IOException;
 	}
 
+	/** The newest class files that ASM reads. */
+	private static final byte NEWEST = Opcodes.V26;
+
 	private final Source source;
 	private final Map<String, ClassReader> readers = new HashMap<>();
 	private final Map<String, ClassNode> nodes = new HashMap<>();
@@ -40,13 +43,26 @@ final class ClassFiles {
 		if (!readers.containsKey(name)) {
 			try {
 				byte[] bytes = source.read(name);
-				readers.put(name, bytes == null ? null : new ClassReader(bytes));
+				readers.put(name, bytes == null ? null : open(bytes));
 			} catch (IOException e) {
 				throw new UncheckedIOException(e);
 			}
 		}
 
 		return readers.get(name);
+	}
+
+	/** The classes of a Java that is newer than ASM are read as if they were of the newest one it knows. */
+	private static ClassReader open(byte[] bytes) {
+		byte[] readable = bytes;
+
+		if (((bytes[6] & 0xff) << 8 | bytes[7] & 0xff) > NEWEST) {
+			readable = bytes.clone();
+			readable[6] = 0;
+			readable[7] = NEWEST;
+		}
+
+		return new ClassReader(readable);
 	}
 
 	/** Returns null if there is no such class. */
