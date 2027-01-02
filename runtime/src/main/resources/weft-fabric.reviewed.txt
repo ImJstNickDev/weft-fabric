@@ -22,21 +22,64 @@ nbt-tags tcdcommons io.github.thecsdev.tcdcommons.mixin.events.MixinServerPlayer
 
 quiet-tracker do_a_barrel_roll nl.enjarai.doabarrelroll.mixin.roll.EntityTrackerEntryMixin#doABarrelRoll$syncRollS2C 136a467286a8ad3d only players roll, and for players nothing is left out
 
-standing carpet-tis-addition carpettisaddition.mixins.helpers.mixin.IWorldMixin#method_20743 89c669940e32894e other entities cannot let one fall that stands on a whole block
-standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_checkMovement ae370567d3e19333 is not applied together with Lithium
-standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_dontUseThatLargeBlockCollisions cbc4cc16946f8537 is not applied together with Lithium
-standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_theCollisionsListParameterIsIncompleteSoDontReturnEvenIfItIsEmpty e1dbc8b9c1967646 is not applied together with Lithium
-standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_useTheAxisOnlyBlockCollisionsForSpeed feaacd4e58ce3f83 is not applied together with Lithium
-standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.compat.lithium.EntityMixin#dontUseThatLargeBlockCollisions 119506819f293f6b chooses which blocks a fast entity looks at, and the block under one that stands is among them
-standing carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.compat.lithium.EntityMixin#useAxisOnlyBlockCollisions 1f44be55addc0c41 chooses which blocks a fast entity looks at, and the block under one that stands is among them
-standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#collectEntities 2931008d7ff9af47 other entities only matter for a step up, and nobody makes one without a movement to the side
-standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#collideMovementWithPostponedGetEntities 8715d67a32078631 gives the same answer: no movement if the block under the feet is whole
-standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#lithium$CollideMovement 282a5e72a5798685 gives the same answer: no movement if the block under the feet is whole
-standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#method_20736 d38715ae6d137a46 gives the same answer: no movement if the block under the feet is whole
-standing lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#postponeGetEntities 21f9c382d081766a only asks for other entities later, which has no effect
-standing vehicleupgrade fuzs.vehicleupgrade.mixin.AbstractBoatMixin#method_49476 f9af41cd69ee6c64 the height of a step does not matter without a movement to the side
-standing vehicleupgrade fuzs.vehicleupgrade.mixin.EntityMixin#collide$0 ec17319558aa572a only looks at a step up, and nobody makes one without a movement to the side
-standing vehicleupgrade fuzs.vehicleupgrade.mixin.EntityMixin#collide$1 e41949371ea07ec0 stops a vehicle when something is in the way of a passenger, but here it does not move
+rest axiom com.moulberry.axiom.mixin.no_physical_trigger.MixinCancelStepOn#stepOn 390fe5f500e654b2 only blocks with a stepOn of their own, and a mob on one of them is left to the game
+rest carpet carpet.mixins.EntityMixin#isFakePlayer 21724919d45e2ea7 only for what a fake player rides, and a mob with a rider is left to the game
+rest carpet carpet.mixins.LivingEntity_creativeFlyMixin#dragAir c119c2b4fce885ef only for players that fly
+rest carpet carpet.mixins.LivingEntity_creativeFlyMixin#flyingAltSpeed 9a25f8e7ceb21068 only for players that fly
+rest carpet-tis-addition carpettisaddition.mixins.carpet.tweaks.logger.projectile.EntityMixin#dontMoveVisualizeProjectile 3807475430045e8f only for projectiles, and they always move as before
+rest carpet-tis-addition carpettisaddition.mixins.helpers.mixin.IWorldMixin#method_20743 89c669940e32894e other entities cannot let one fall that stands on a whole block
+rest carpet-tis-addition carpettisaddition.mixins.logger.movement.EntityMixin#getMovementTracker$TISCM 5f85f7d290143d3c is only asked by the lines below
+rest carpet-tis-addition carpettisaddition.mixins.logger.movement.EntityMixin#onMovementEnd_movementLogger f4526c7058014366 only for /log movement, which does not show a mob while it stands
+rest carpet-tis-addition carpettisaddition.mixins.logger.movement.EntityMixin#onMovementModified_collision f31be9dec1e87110 only for /log movement, which does not show a mob while it stands
+rest carpet-tis-addition carpettisaddition.mixins.logger.movement.EntityMixin#onMovementModified_piston 221980280e346865 only for /log movement, and a piston moves a mob as before
+rest carpet-tis-addition carpettisaddition.mixins.logger.movement.EntityMixin#onMovementModified_sneaking b4c16922e006d37c only for /log movement, which does not show a mob while it stands
+rest carpet-tis-addition carpettisaddition.mixins.logger.movement.EntityMixin#onMovementStart_movementLogger 615a7bfaad2e269e only for /log movement, which does not show a mob while it stands
+rest carpet-tis-addition carpettisaddition.mixins.logger.turtleegg.TurtleEggBlockMixin#onEggBrokenTurtleEggLogger 6ffc5f3755d7e375 only in the stepOn of turtle eggs, and a mob on them is left to the game
+rest carpet-tis-addition carpettisaddition.mixins.logger.turtleegg.TurtleEggBlockMixin#recordEntityTurtleEggLogger 1399235f8d4da7db only in the stepOn of turtle eggs, and a mob on them is left to the game
+rest carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_checkMovement ae370567d3e19333 is not applied together with Lithium
+rest carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_dontUseThatLargeBlockCollisions cbc4cc16946f8537 is not applied together with Lithium
+rest carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_theCollisionsListParameterIsIncompleteSoDontReturnEvenIfItIsEmpty e1dbc8b9c1967646 is not applied together with Lithium
+rest carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.EntityMixin#optimizedFastEntityMovement_useTheAxisOnlyBlockCollisionsForSpeed feaacd4e58ce3f83 is not applied together with Lithium
+rest carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.compat.lithium.EntityMixin#dontUseThatLargeBlockCollisions 119506819f293f6b chooses which blocks a fast entity looks at, and the block under one that stands is among them
+rest carpet-tis-addition carpettisaddition.mixins.rule.optimizedFastEntityMovement.compat.lithium.EntityMixin#useAxisOnlyBlockCollisions 1f44be55addc0c41 chooses which blocks a fast entity looks at, and the block under one that stands is among them
+rest carpet-tis-addition carpettisaddition.mixins.rule.turtleEggTrampledDisabled.TurtleEggBlockMixin#dontBreakTheEgg 377d8d0bd9ea328d only in the stepOn of turtle eggs, and a mob on them is left to the game
+rest debugify dev.isxander.debugify.mixins.basic.mc136249.LivingEntityMixin#checkRiptide 84a0d08c2364982d only for travelling in water, and there a mob is left to the game
+rest debugify dev.isxander.debugify.mixins.basic.mc30391.LivingEntityMixin#shouldntSpawnParticles d1fbea5023059e67 only after a fall, and a mob that falls is left to the game
+rest do_a_barrel_roll nl.enjarai.doabarrelroll.mixin.LivingEntityMixin#doABarrelRoll$modifyKineticDamage 8d80c706d4e08735 only for gliding, and who glides is left to the game
+rest dopedhorses fr.gallonemilien.mixin.LivingEntityMixin#travel 317681696d61e86b gives a saddled horse that stands the same movement, and moves its legs, which only a client shows
+rest fabric-block-api-v1 net.fabricmc.fabric.mixin.block.LivingEntityMixin#allowTaggedBlocksForTrapdoorClimbing cb33be3dc78424bb says where a mob can climb, which changes nothing for one that stands and does not jump
+rest fabric-particles-v1 net.fabricmc.fabric.mixin.particle.LivingEntityMixin#modifyBlockStateParticleEffect 8757aed4e38f1b73 only after a fall, and a mob that falls is left to the game
+rest fabric-particles-v1 net.fabricmc.fabric.mixin.particle.ServerPlayerEntityMixin#modifyBlockStateParticleEffect e1e511eefd290c2a only for players, and they always travel as before
+rest farmersdelight vectorwing.farmersdelight.common.mixin.refabricated.LivingEntityMixin#onlyAllowTomatoClimbingWhilstRopelogged d2cc4a0a3b8812ae says where a mob can climb, which changes nothing for one that stands and does not jump
+rest lithium net.caffeinemc.mods.lithium.fabric.mixin.entity.collisions.fluid.EntityMixin#tryShortcutFluidPushing b746621db2790651 the same answer, it also looks for sections without a fluid
+rest lithium net.caffeinemc.mods.lithium.fabric.mixin.experimental.entity.block_caching.fluid_pushing.EntityMixin#cacheFluidSearchResult 649035d20d2648ae belongs to an experiment of Lithium that is off
+rest lithium net.caffeinemc.mods.lithium.fabric.mixin.experimental.entity.block_caching.fluid_pushing.EntityMixin#skipFluidSearchUsingCache 6c9c640ec8baebf3 belongs to an experiment of Lithium that is off
+rest lithium net.caffeinemc.mods.lithium.mixin.collections.fluid_submersion.EntityMixin#clearIfNotEmpty cdfedefc76767a6f the same, only faster
+rest lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#collectEntities 2931008d7ff9af47 other entities only matter for a step up, and nobody makes one without a movement to the side
+rest lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#collideMovementWithPostponedGetEntities 8715d67a32078631 gives the same answer: no movement if the block under the feet is whole
+rest lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#lithium$CollideMovement 282a5e72a5798685 gives the same answer: no movement if the block under the feet is whole
+rest lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#method_20736 d38715ae6d137a46 gives the same answer: no movement if the block under the feet is whole
+rest lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.movement.EntityMixin#postponeGetEntities 21f9c382d081766a only asks for other entities later, which has no effect
+rest lithium net.caffeinemc.mods.lithium.mixin.entity.collisions.unpushable_cramming.EntityMixin#onBlockCached e000343f1606943c notes which mobs are on a ladder, and a mob with a ladder at its feet is left to the game
+rest lithium net.caffeinemc.mods.lithium.mixin.experimental.entity.block_caching.block_support.EntityMixin#cacheSupportingBlockSearch 28567465641ea3ab belongs to an experiment of Lithium that is off
+rest lithium net.caffeinemc.mods.lithium.mixin.experimental.entity.block_caching.block_support.EntityMixin#cancelIfSkippable 7ece40299271452a belongs to an experiment of Lithium that is off
+rest lithium net.caffeinemc.mods.lithium.mixin.experimental.entity.block_caching.block_support.EntityMixin#uncacheSupportingBlockSearch 2c776674fddea064 belongs to an experiment of Lithium that is off
+rest lithium net.caffeinemc.mods.lithium.mixin.experimental.entity.block_caching.block_support.EntityMixin#uncacheSupportingBlockSearch1 bd6748c7b313ed2a belongs to an experiment of Lithium that is off
+rest lithium net.caffeinemc.mods.lithium.mixin.experimental.entity.block_caching.suffocation.EntityMixin#isInsideWall f85d5a6d3c73f7f4 belongs to an experiment of Lithium that is off
+rest lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_22350 fc19d0aca9126a67 the same chunk, only faster
+rest lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8497 82371564d561dd85 the same chunk, only faster
+rest lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8500 04b3b533cfa2a98b the same chunk, only faster
+rest lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#method_8320 d9cc2c962b996335 the same block, only faster
+rest lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#skipFluidHeightLimitTest 5c1cf40a7fa6abe5 leaves out a test of the height that the chunk makes as well
+rest lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31601 f1b5310e42309b86 the same answer, the heights are fields there
+rest lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31602 f5a35ce473300e28 the same answer, the heights are fields there
+rest lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31606 e7ebd576a733e5b8 the same answer, the heights are fields there
+rest ridetogether fr.gallonemilien.ridetogether.mixin.LivingEntityMixin#travel bb9ca665a2a3711d gives a saddled horse that stands the same movement, and moves its legs, which only a client shows
+rest saeculariacaudices com.communi.suggestu.saecularia.caudices.fabric.mixin.platform.world.entity.LivingEntityWorldlyBlockMixin#rewriteFrictionValueForWorldlyBlocks 84d8e29d17e7adf7 friction changes nothing for a mob that does not move to the side
+rest travelersbackpack com.tiviacz.travelersbackpack.mixin.PlayerMixin#getFlyingSpeed 7cee4b5999584f2c only for players, and they always travel as before
+rest vehicleupgrade fuzs.vehicleupgrade.mixin.AbstractBoatMixin#method_49476 f9af41cd69ee6c64 the height of a step does not matter without a movement to the side
+rest vehicleupgrade fuzs.vehicleupgrade.mixin.EntityMixin#collide$0 ec17319558aa572a only looks at a step up, and nobody makes one without a movement to the side
+rest vehicleupgrade fuzs.vehicleupgrade.mixin.EntityMixin#collide$1 e41949371ea07ec0 stops a vehicle when something is in the way of a passenger, but here it does not move
 
 spawn-attempts architectury dev.architectury.mixin.fabric.MixinNaturalSpawner#overrideNaturalSpawnCondition 074e0173f94687a9 is only called for a mob that has a place, and then the game makes the attempt
 spawn-attempts carpet carpet.mixins.NaturalSpawnerMixin#create b40ff4d661a0ffb3 is only called for a mob that has a place, and then the game makes the attempt
@@ -65,19 +108,7 @@ structure-starts fabric-registry-sync-v0 net.fabricmc.fabric.mixin.registry.sync
 structure-starts leavesbegone fuzs.leavesbegone.mixin.SerializableChunkDataMixin#read ab1f38137c981df0 only changes the chunk itself. What it holds is not used before the chunk is complete
 structure-starts scalablelux ca.spottedleaf.starlight.mixin.common.world.SerializableChunkDataMixin#loadLightHook f46d84db040fcc57 only changes the light of the chunk itself
 
-surroundings lithium net.caffeinemc.mods.lithium.fabric.mixin.entity.collisions.fluid.EntityMixin#tryShortcutFluidPushing b746621db2790651 the same answer, it also looks for sections without a fluid
-surroundings lithium net.caffeinemc.mods.lithium.fabric.mixin.experimental.entity.block_caching.fluid_pushing.EntityMixin#cacheFluidSearchResult 649035d20d2648ae belongs to an experiment of Lithium that is off
-surroundings lithium net.caffeinemc.mods.lithium.fabric.mixin.experimental.entity.block_caching.fluid_pushing.EntityMixin#skipFluidSearchUsingCache 6c9c640ec8baebf3 belongs to an experiment of Lithium that is off
-surroundings lithium net.caffeinemc.mods.lithium.mixin.experimental.entity.block_caching.suffocation.EntityMixin#isInsideWall f85d5a6d3c73f7f4 belongs to an experiment of Lithium that is off
 structure-templates underlay com.dooji.underlay.mixin.StructureTemplateMixin#readOverlays 39935dbbb274057a reads blocks that are only needed when the whole template is placed or saved
-surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_22350 fc19d0aca9126a67 the same chunk, only faster
-surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8497 82371564d561dd85 the same chunk, only faster
-surroundings lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8500 04b3b533cfa2a98b the same chunk, only faster
-surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#method_8320 d9cc2c962b996335 the same block, only faster
-surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#skipFluidHeightLimitTest 5c1cf40a7fa6abe5 leaves out a test of the height that the chunk makes as well
-surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31601 f1b5310e42309b86 the same answer, the heights are fields there
-surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31602 f5a35ce473300e28 the same answer, the heights are fields there
-surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31606 e7ebd576a733e5b8 the same answer, the heights are fields there
 
 far-mobs cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinServerWorld#tick ecda39bca1d2c09c gives a turn to components of the entity, and no mod of the pack has one that wants it
 far-mobs cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinServerWorld#tickRiding 8b653d09047e73c6 only for who sits on another entity, and then nothing is left out

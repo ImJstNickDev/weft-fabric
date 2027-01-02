@@ -65,28 +65,6 @@
       "skips": "weftfabric.runtime.entityindex.Skipped"
     },
     {
-      "name": "ground-block",
-      "default": "on",
-      "summary": "Reads only the blocks that can hold an entity when it looks for the one it stands on",
-      "mixins": [
-        "ground.EntityMixin",
-        "ground.LevelChunkSectionMixin"
-      ],
-      "skips": "weftfabric.runtime.ground.Skipped"
-    },
-    {
-      "name": "inside-blocks",
-      "default": "on",
-      "summary": "Leaves out the walk through the blocks an entity touches when none of them reacts to that",
-      "mixins": [
-        "inside.EntityMixin",
-        "inside.EntityMovementMixin",
-        "inside.LevelChunkSectionMixin",
-        "inside.StepBasedCollectorMixin"
-      ],
-      "skips": "weftfabric.runtime.inside.Skipped"
-    },
-    {
       "name": "item-criteria",
       "default": "on",
       "summary": "Asks only the inventory and recipe criteria that name the changed item or recipe, instead of thousands for every changed slot",
@@ -373,15 +351,6 @@
       "skips": "weftfabric.runtime.partsave.Skipped"
     },
     {
-      "name": "standing",
-      "default": "on",
-      "summary": "An entity that stands on a whole block does not look at the blocks around it",
-      "mixins": [
-        "standing.EntityMixin"
-      ],
-      "skips": "weftfabric.runtime.standing.Skipped"
-    },
-    {
       "name": "biome-lookup",
       "default": "on",
       "summary": "Does not choose between biomes where there is only one",
@@ -391,14 +360,19 @@
       "skips": "weftfabric.runtime.biomes.Skipped"
     },
     {
-      "name": "surroundings",
+      "name": "rest",
       "default": "on",
-      "summary": "Entities find out with one short look that there is no water, lava or wall around them",
+      "summary": "A mob remembers what the blocks around it do to it until it moves or one of them changes, and does not travel while it only stands",
       "mixins": [
-        "surroundings.EntityMixin",
-        "surroundings.LevelChunkSectionMixin"
+        "rest.EntityInvoker",
+        "rest.EntityMixin",
+        "rest.EntityMovementMixin",
+        "rest.LevelChunkMixin",
+        "rest.LevelChunkSectionMixin",
+        "rest.LivingEntityMixin",
+        "rest.StepBasedCollectorMixin"
       ],
-      "skips": "weftfabric.runtime.surroundings.Skipped"
+      "skips": "weftfabric.runtime.rest.Skipped"
     },
     {
       "name": "kept-counts",

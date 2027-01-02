@@ -3,14 +3,12 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-package weftfabric.runtime.ground;
+package weftfabric.runtime.rest;
 
 import java.util.Optional;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.jetbrains.annotations.Nullable;
-import weftfabric.launch.Features;
-import weftfabric.runtime.Verify;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -34,26 +32,18 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * such blocks at all.
  */
 public final class SupportingBlock {
-	private static final String FEATURE = "ground-block";
-	private static final boolean ON = Features.isOn(FEATURE);
-	private static final @Nullable Verify VERIFY = Features.isVerified(FEATURE) ? Verify.of(FEATURE) : null;
 	private static final double TOLERANCE = 1.0E-7;
-
-	/** A section that knows whether some of its blocks can be larger than one block. */
-	public interface Shaped {
-		boolean weft$mayHaveLargeShapes();
-	}
 
 	private SupportingBlock() { }
 
 	public static Optional<BlockPos> find(Level level, Entity entity, AABB box, Operation<Optional<BlockPos>> original) {
-		if (!ON || !(level instanceof ServerLevel) || level.isDebug()) return original.call(level, entity, box);
+		if (!Rest.ON || !(level instanceof ServerLevel) || level.isDebug()) return original.call(level, entity, box);
 
 		Optional<BlockPos> found = Optional.ofNullable(find(level, entity, box));
-		if (VERIFY == null) return found;
+		if (Rest.VERIFY == null) return found;
 
 		Optional<BlockPos> expected = original.call(level, entity, box);
-		VERIFY.compare(true, expected.equals(found), () -> entity + " stands on " + expected + ", not on " + found);
+		Rest.VERIFY.compare(true, expected.equals(found), () -> entity + " stands on " + expected + ", not on " + found);
 		return expected;
 	}
 
@@ -79,7 +69,7 @@ public final class SupportingBlock {
 					LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sectionY));
 					if (section.hasOnlyAir()) continue;
 
-					int margin = ((Shaped) section).weft$mayHaveLargeShapes() ? 0 : 1;
+					int margin = ((KnownSection) section).weft$mayHold(KnownSection.LARGE) ? 0 : 1;
 					int fromX = Math.max(minX + margin, SectionPos.sectionToBlockCoord(chunkX)), toX = Math.min(maxX - margin, SectionPos.sectionToBlockCoord(chunkX, 15));
 					int fromY = Math.max(minY + margin, SectionPos.sectionToBlockCoord(sectionY)), toY = Math.min(maxY - margin, SectionPos.sectionToBlockCoord(sectionY, 15));
 					int fromZ = Math.max(minZ + margin, SectionPos.sectionToBlockCoord(chunkZ)), toZ = Math.min(maxZ - margin, SectionPos.sectionToBlockCoord(chunkZ, 15));

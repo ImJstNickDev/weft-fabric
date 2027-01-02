@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-package weftfabric.runtime.mixin.inside;
+package weftfabric.runtime.mixin.rest;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import weftfabric.runtime.inside.InsideBlocks;
+import weftfabric.runtime.rest.InsideBlocks;
 
 import net.minecraft.world.phys.Vec3;
 

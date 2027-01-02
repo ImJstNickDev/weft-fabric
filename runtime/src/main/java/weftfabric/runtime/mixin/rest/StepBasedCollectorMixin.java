@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-package weftfabric.runtime.mixin.inside;
+package weftfabric.runtime.mixin.rest;
 
 import java.util.List;
 import java.util.Map;
@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import weftfabric.runtime.inside.InsideBlocks;
+import weftfabric.runtime.rest.Rest;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
@@ -56,10 +56,10 @@ abstract class StepBasedCollectorMixin {
 
 	@WrapMethod(method = "flushStep")
 	private void weft$flushIfFilled(Operation<Void> original) {
-		if (InsideBlocks.VERIFY != null) {
+		if (Rest.VERIFY != null) {
 			boolean filled = !effectsInStep.isEmpty() || Stream.of(beforeEffectsInStep, afterEffectsInStep).flatMap(lists -> lists.values().stream()).anyMatch(list -> !list.isEmpty());
-			InsideBlocks.VERIFY.compare(filled, weft$filled, () -> "effects of the blocks an entity is inside of");
-		} else if (InsideBlocks.ON && !weft$filled) {
+			Rest.VERIFY.compare(filled, weft$filled, () -> "effects of the blocks an entity is inside of");
+		} else if (Rest.ON && !weft$filled) {
 			return;
 		}
 

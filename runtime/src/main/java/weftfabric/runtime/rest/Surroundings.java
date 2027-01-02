@@ -3,11 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-package weftfabric.runtime.surroundings;
-
-import org.jetbrains.annotations.Nullable;
-import weftfabric.launch.Features;
-import weftfabric.runtime.Verify;
+package weftfabric.runtime.rest;
 
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -17,26 +13,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 
 /** Every entity asks in every tick whether there is water, lava or a wall around it. Mostly there is nothing but air. */
 public final class Surroundings {
-	private static final String FEATURE = "surroundings";
-	public static final boolean ON = Features.isOn(FEATURE);
-	public static final @Nullable Verify VERIFY = Features.isVerified(FEATURE) ? Verify.of(FEATURE) : null;
 	/** An entity that touches more blocks in one section is left to the game. */
 	private static final int MOST_BLOCKS = 64;
 
-	/** A section that knows whether some of its blocks may hold a fluid. */
-	public interface Wet {
-		boolean weft$mayHoldFluid();
-	}
-
 	private Surroundings() { }
-
-	public static boolean holdsFluid(BlockState state) {
-		return !state.getFluidState().isEmpty();
-	}
 
 	/** True if it is certain that no block around the entity holds a fluid. */
 	public static boolean isDry(Entity entity) {
@@ -46,10 +29,14 @@ public final class Surroundings {
 
 	/** True if it is certain that the head of the entity is not inside of a block. */
 	public static boolean hasAirAtEyes(Entity entity) {
-		Vec3 eyes = entity.getEyePosition();
-		float width = entity.getBbWidth() * 0.8F;
-		AABB box = AABB.ofSize(eyes, width, 1.0E-6, width);
+		AABB box = eyes(entity);
 		return hasOnly(entity, true, Mth.floor(box.minX), Mth.floor(box.maxX), Mth.floor(box.minY), Mth.floor(box.maxY), Mth.floor(box.minZ), Mth.floor(box.maxZ));
+	}
+
+	/** The game looks for a wall in this box. */
+	static AABB eyes(Entity entity) {
+		float width = entity.getBbWidth() * 0.8F;
+		return AABB.ofSize(entity.getEyePosition(), width, 1.0E-6, width);
 	}
 
 	/**
@@ -68,7 +55,7 @@ public final class Surroundings {
 
 				for (int sectionY = lowest; sectionY <= highest; sectionY++) {
 					LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sectionY));
-					if (section.hasOnlyAir() || !air && !((Wet) section).weft$mayHoldFluid()) continue;
+					if (section.hasOnlyAir() || !air && !((KnownSection) section).weft$mayHold(KnownSection.FLUID)) continue;
 
 					int fromX = Math.max(minX, SectionPos.sectionToBlockCoord(chunkX)), toX = Math.min(maxX, SectionPos.sectionToBlockCoord(chunkX, 15));
 					int fromY = Math.max(minY, SectionPos.sectionToBlockCoord(sectionY)), toY = Math.min(maxY, SectionPos.sectionToBlockCoord(sectionY, 15));
@@ -79,7 +66,7 @@ public final class Surroundings {
 						for (int z = fromZ; z <= toZ; z++) {
 							for (int x = fromX; x <= toX; x++) {
 								BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
-								if (air ? !state.isAir() : holdsFluid(state)) return false;
+								if (air ? !state.isAir() : !state.getFluidState().isEmpty()) return false;
 							}
 						}
 					}

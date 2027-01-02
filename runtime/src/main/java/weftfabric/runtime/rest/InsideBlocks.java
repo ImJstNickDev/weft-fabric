@@ -3,16 +3,12 @@
  * SPDX-License-Identifier: GPL-3.0-only
  */
 
-package weftfabric.runtime.inside;
+package weftfabric.runtime.rest;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.List;
 import java.util.function.Function;
-
-import org.jetbrains.annotations.Nullable;
-import weftfabric.launch.Features;
-import weftfabric.runtime.Verify;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -40,9 +36,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>The idea is from Weft's InsideBlocks. This is another way to do it: a section knows whether it has such blocks.
  */
 public final class InsideBlocks {
-	private static final String FEATURE = "inside-blocks";
-	public static final boolean ON = Features.isOn(FEATURE);
-	public static final @Nullable Verify VERIFY = Features.isVerified(FEATURE) ? Verify.of(FEATURE) : null;
 	private static final MethodType ENTITY_INSIDE = MethodType.methodType(void.class, BlockState.class, Level.class, BlockPos.class, Entity.class, InsideBlockEffectApplier.class, boolean.class);
 	private static final MethodType INSIDE_SHAPE = MethodType.methodType(VoxelShape.class, BlockState.class, BlockGetter.class, BlockPos.class, Entity.class);
 	private static final MethodType ON_INSIDE_BLOCK = MethodType.methodType(void.class, BlockState.class);
@@ -71,11 +64,6 @@ public final class InsideBlocks {
 		Vec3 weft$to();
 	}
 
-	/** A section that knows whether some of its blocks may react. */
-	public interface Reacting {
-		boolean weft$mayReact();
-	}
-
 	private InsideBlocks() { }
 
 	/**
@@ -86,7 +74,7 @@ public final class InsideBlocks {
 	 *
 	 * @param name the intermediary name
 	 */
-	private static boolean overrides(Class<?> type, Class<?> base, String name, MethodType signature) {
+	static boolean overrides(Class<?> type, Class<?> base, String name, MethodType signature) {
 		try {
 			MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(type, MethodHandles.lookup());
 			return lookup.revealDirect(lookup.findVirtual(type, name, signature)).getDeclaringClass() != base;
@@ -119,21 +107,30 @@ public final class InsideBlocks {
 	 * @param boxAt the bounding box of the entity at a position
 	 */
 	public static boolean isCalm(Entity entity, List<?> steps, Function<Vec3, AABB> boxAt) {
-		if (!(entity.level() instanceof ServerLevel level) || level.isDebug() || REACTING_ENTITY.get(entity.getClass())
-				|| level.getServer().debugSubscribers().hasAnySubscriberFor(DebugSubscriptions.ENTITY_BLOCK_INTERSECTIONS)) return false;
+		if (!(entity.level() instanceof ServerLevel level) || level.isDebug() || REACTING_ENTITY.get(entity.getClass()) || isWatched(level)) return false;
 
 		boolean burns = burns(entity);
 
 		for (int i = 0; i < steps.size(); i++) {
 			Step step = (Step) steps.get(i);
-			if (!isCalm(level, step, boxAt.apply(step.weft$to()), burns)) return false;
+			if (!isCalm(level, step.weft$from(), step.weft$to(), boxAt.apply(step.weft$to()), burns)) return false;
 		}
 
 		return true;
 	}
 
-	private static boolean isCalm(ServerLevel level, Step step, AABB box, boolean burns) {
-		double x = step.weft$from().x - step.weft$to().x, y = step.weft$from().y - step.weft$to().y, z = step.weft$from().z - step.weft$to().z;
+	/** The same for an entity that stays where it is and does not burn. */
+	static boolean isCalm(ServerLevel level, Entity entity) {
+		return !level.isDebug() && !REACTING_ENTITY.get(entity.getClass()) && isCalm(level, entity.position(), entity.position(), entity.getBoundingBox(), false);
+	}
+
+	/** Whether a client wants to see all blocks that entities are inside of. */
+	static boolean isWatched(Level level) {
+		return level.getServer().debugSubscribers().hasAnySubscriberFor(DebugSubscriptions.ENTITY_BLOCK_INTERSECTIONS);
+	}
+
+	private static boolean isCalm(ServerLevel level, Vec3 from, Vec3 to, AABB box, boolean burns) {
+		double x = from.x - to.x, y = from.y - to.y, z = from.z - to.z;
 		// The game makes the box 1.0E-5 smaller on each side, and is up to 1.0E-5 off along the way. Both are left with some room.
 		double margin = x * x + y * y + z * z < 1.0E-12 ? -5.0E-6 : 1.0E-4;
 		int minX = Mth.floor(box.minX + Math.min(x, 0) - margin), maxX = Mth.floor(box.maxX + Math.max(x, 0) + margin);
@@ -150,7 +147,7 @@ public final class InsideBlocks {
 				for (int sectionY = Math.max(minY >> 4, level.getMinSectionY()); sectionY <= Math.min(maxY >> 4, level.getMaxSectionY()); sectionY++) {
 					LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sectionY));
 
-					if (section.hasOnlyAir() || !((Reacting) section).weft$mayReact()) continue;
+					if (section.hasOnlyAir() || !((KnownSection) section).weft$mayHold(KnownSection.REACTING)) continue;
 
 					int fromX = Math.max(minX, SectionPos.sectionToBlockCoord(chunkX)), toX = Math.min(maxX, SectionPos.sectionToBlockCoord(chunkX, 15));
 					int fromY = Math.max(minY, SectionPos.sectionToBlockCoord(sectionY)), toY = Math.min(maxY, SectionPos.sectionToBlockCoord(sectionY, 15));
