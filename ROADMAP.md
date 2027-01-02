@@ -39,15 +39,15 @@ Identical results required for each item. The baseline decides the order.
 
 The server does only what has changed since the last tick. All of it gives identical results, except for the first line.
 
-- [ ] Mobs far away from every player sleep, as on Paper. Farms with a player above or next to them work as before
-- [ ] "Who is near me" is answered without a search when the answer is nobody
-- [ ] Spawn attempts that cannot succeed end before any block is read, with the same random numbers
-- [ ] Mob counts and the list of chunks near players are kept instead of built in every tick
-- [ ] Who sees whom is worked out once per tick, and only for what has moved
-- [ ] Block entities that sleep are not visited
-- [ ] Hooks of other mods that run for every mob ask the shortest question first
-- [ ] Functions of data packs run as Java
-- [ ] One command that tests a build: `testkit.py check`
+- [x] Mobs far away from every player sleep, as on Paper. Farms with a player above or next to them work as before
+- [x] "Who is near me" is answered without a search when the answer is nobody
+- [x] Spawn attempts that cannot succeed end before any block is read, with the same random numbers
+- [x] Mob counts and the list of chunks near players are kept instead of built in every tick
+- [x] Who sees whom is worked out once per tick, and only for what has moved
+- [x] Block entities that sleep are not visited
+- [x] Hooks of other mods that run for every mob ask the shortest question first
+- [x] Functions of data packs run as Java
+- [x] One command that tests a build: `testkit.py check`
 
 ## Phase 4: threads → `weft.4`, off until every count of items is right
 

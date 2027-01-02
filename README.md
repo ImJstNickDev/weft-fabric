@@ -4,8 +4,8 @@ A **server-side fork of [Fabric Loader](https://github.com/FabricMC/fabric-loade
 The goal is a Fabric server that loads the same mods as today, spends less time per tick, and can use more
 than one CPU core, without changing how redstone and farms behave and without new duplication bugs.
 
-> **[weft.2](docs/releases/weft.2.md) is the first version to install.** It removes wasted work and still runs the whole tick on
-> one thread, like stock Fabric. Threads come later. Make a backup of your world first.
+> **[weft.3](docs/releases/weft.3.md) is the version to install.** It does much less work than stock Fabric, still on one thread.
+> Mobs far away from every player sleep, as on Paper. Threads come later. Make a backup of your world first.
 
 Players do not need anything: clients keep the normal Fabric Loader.
 

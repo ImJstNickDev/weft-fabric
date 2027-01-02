@@ -1,7 +1,7 @@
 # weft-fabric 0.18.6+weft.2
 
 The first version to install. It holds everything that was planned for `weft.1` (the loader itself) and `weft.2` (less
-wasted work). The whole tick still runs on one thread, as in stock Fabric: threads come with `weft.3`.
+wasted work). The whole tick still runs on one thread, as in stock Fabric: threads come with `weft.4`.
 
 For Minecraft 1.21.10 servers with Fabric Loader 0.18.6. Players change nothing. How to install it, and how to go back:
 [install.md](https://github.com/ImJstNickDev/weft-fabric/blob/weft.2/docs/install.md). **Make a backup first.**

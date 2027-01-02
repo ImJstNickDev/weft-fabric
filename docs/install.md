@@ -20,9 +20,14 @@ For servers that run Minecraft 1.21.10 with Fabric Loader 0.18.6. Players change
 4. The first start stops at once, with exit code 78, and names the line that has to go into
    `config/weft-fabric/accepted-worlds.txt`. This is the reminder of the backup. Add the line and start again.
 
+## Update from an older version
+
+Stop the server, make a backup, and unpack the new zip in the same place. It replaces `server-weft.jar`. The folder of the
+old version in `libraries/net/fabricmc/fabric-loader` can be deleted. Settings and accepted worlds stay as they are.
+
 ## Is it running?
 
-The log has a line like `weft-fabric: 29 of 30 features are on`. The one that is always off at first is
+The log has a line like `weft-fabric: 43 of 44 features are on`. The one that is always off at first is
 `internet-redstone-trace`, which only writes a log. If another one is off, the lines below say which one and why, and
 `weft-fabric/features.txt` has the details. `/weft features` shows the list in the game or in the console. After you add,
 remove or update mods, look at that line once: a feature that does not fit a new version of a mod switches itself off.
