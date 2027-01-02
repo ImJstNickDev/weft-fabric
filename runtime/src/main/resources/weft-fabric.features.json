@@ -164,6 +164,65 @@
       "needsVersion": "21.10.2"
     },
     {
+      "name": "puzzleslib-quiet",
+      "default": "on",
+      "summary": "Tells the listeners of Puzzles Lib only about entities for which one of them would do something",
+      "mixins": [
+        "puzzlesquiet.FabricEventFactoryMixin",
+        "puzzlesquiet.LivingEntityMixin",
+        "puzzlesquiet.ServerLevelMixin"
+      ],
+      "needsMod": "puzzleslib",
+      "needsVersion": "21.10.8"
+    },
+    {
+      "name": "scena-loading",
+      "default": "on",
+      "summary": "Chisels & Bits looks for a chunk that is being loaded only while there is one",
+      "mixins": [
+        "scenaloading.ChunkHolderMixin",
+        "scenaloading.ServerChunkCacheMixin"
+      ],
+      "needsMod": "scena",
+      "needsVersion": "21.10.56"
+    },
+    {
+      "name": "tis-tick-phases",
+      "default": "on",
+      "summary": "Carpet TIS Addition writes down whose turn it is only while a logger or a rule needs it",
+      "mixins": [
+        "tickphase.BoundTickingBlockEntityMixin",
+        "tickphase.LevelMixin",
+        "tickphase.LoggersAccessor",
+        "tickphase.MicroTimingLoggerMixin",
+        "tickphase.RulesAccessor",
+        "tickphase.ServerLevelMixin"
+      ],
+      "needsMod": "carpet-tis-addition",
+      "needsVersion": "1.80.0"
+    },
+    {
+      "name": "carpet-mob-caps",
+      "default": "on",
+      "summary": "Carpet calculates its factor for mob caps only after somebody has changed it",
+      "mixins": [
+        "mobcaps.MobCategoryMixin"
+      ],
+      "needsMod": "carpet",
+      "needsVersion": "1.4.188+v251016"
+    },
+    {
+      "name": "flee-block",
+      "default": "on",
+      "summary": "Monsters look for a fossil of Better Archeology only in chunks that have one",
+      "mixins": [
+        "fleeblock.FleeBlockGoalMixin",
+        "fleeblock.PendingBlockEntitiesAccessor"
+      ],
+      "needsMod": "betterarcheology",
+      "needsVersion": "1.21.10-1.3.4"
+    },
+    {
       "name": "asked-chunks",
       "default": "on",
       "summary": "A chunk that had to be loaded for questions twice within ten seconds stays until nobody asks any more",

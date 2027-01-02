@@ -59,6 +59,11 @@ tasks.withType(JavaCompile).configureEach {
 	options.release = 21
 }
 
+compileJava {
+	// the compiler does not know our own selector, HandlerSelector; whether it finds something is seen by the gate
+	options.compilerArgs += '-AMSG_TARGET_SELECTOR_VALIDATION=note'
+}
+
 test {
 	useJUnitPlatform()
 	workingDir = temporaryDir // Minecraft's log settings create files here

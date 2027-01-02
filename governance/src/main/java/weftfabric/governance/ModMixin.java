@@ -29,6 +29,7 @@ import org.spongepowered.asm.mixin.injection.selectors.ITargetSelector;
 import org.spongepowered.asm.mixin.injection.selectors.ITargetSelectorByName;
 import org.spongepowered.asm.mixin.injection.selectors.TargetSelector;
 import org.spongepowered.asm.util.Annotations;
+import weftfabric.launch.HandlerSelector;
 
 /**
  * What one mixin class does to its targets. Class names are written with dots, members have the names of the running game.
@@ -91,6 +92,8 @@ record ModMixin(String mod, String config, String name, String kind, List<String
 	/** Without {@code parsed} only Mixin or a library knows what it means, so it may be any method. */
 	record Selector(String text, ITargetSelector parsed) {
 		static Selector of(String name, Map<String, String> refmap) {
+			if (name.startsWith(HandlerSelector.START)) return new Selector(name, HandlerSelector.parse(name.substring(HandlerSelector.START.length(), name.length() - 1), null));
+
 			String resolved = AnnotationText.resolve(name, refmap);
 			return new Selector(resolved, name.startsWith("@") ? null : TargetSelector.parse(resolved, null));
 		}

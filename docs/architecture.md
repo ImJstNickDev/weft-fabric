@@ -126,6 +126,9 @@ tests that compare with stock Fabric run without it.
 - `required` is `false` and `require` is 0 everywhere, the config sets both: whatever is wrong with a mixin must lead to
   "feature off", never to a crash. The gate finds out what is missing.
 - No `@Overwrite` and no `@Redirect`. Use `@Inject`, `@WrapOperation`, `@WrapMethod`, `@ModifyExpressionValue`.
+- To change a handler that another mod put into a class of the game, name it with `@weft:handler(kind mod name)`, for
+  example `@weft:handler(handler carpet getModifiedCapacity)`, and give the mixin a higher priority than that of the mod.
+  Mixin renames handlers at every start, and its own patterns do not find them. The gate understands this selector.
 - A handler is short: look at the `static final` switch, call a normal class. Logic lives outside `mixin` packages so
   it can be tested without Minecraft where possible.
 - No new data formats in the world and no changed packets.

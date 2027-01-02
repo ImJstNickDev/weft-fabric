@@ -31,7 +31,10 @@
     "internetredstone.TraceMixin"
   ],
   "injectors": {
-    "defaultRequire": 0
+    "defaultRequire": 0,
+    "dynamicSelectors": [
+      "weftfabric.launch.HandlerSelector"
+    ]
   },
   "mixins": [
     "progress.AdvancementProgressMixin",
@@ -133,6 +136,20 @@
     "structuremobs.ChunkAccessMixin",
     "structuremobs.ChunkGeneratorMixin",
     "structuremobs.StructureManagerAccessor",
+    "puzzlesquiet.FabricEventFactoryMixin",
+    "puzzlesquiet.LivingEntityMixin",
+    "puzzlesquiet.ServerLevelMixin",
+    "scenaloading.ChunkHolderMixin",
+    "scenaloading.ServerChunkCacheMixin",
+    "tickphase.BoundTickingBlockEntityMixin",
+    "tickphase.LevelMixin",
+    "tickphase.LoggersAccessor",
+    "tickphase.MicroTimingLoggerMixin",
+    "tickphase.RulesAccessor",
+    "tickphase.ServerLevelMixin",
+    "mobcaps.MobCategoryMixin",
+    "fleeblock.FleeBlockGoalMixin",
+    "fleeblock.PendingBlockEntitiesAccessor",
     "blockentities.BoundTickerMixin",
     "blockentities.LevelMixin",
     "blockentities.SculkSpreaderMixin",
