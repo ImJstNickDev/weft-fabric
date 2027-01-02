@@ -429,6 +429,19 @@
       "skips": "weftfabric.runtime.structuremobs.Skipped"
     },
     {
+      "name": "compiled-functions",
+      "default": "on",
+      "summary": "Answers the questions at the start of a line of a data pack directly, and runs simple commands without the queue. Does more together with early-filter and entity-index",
+      "mixins": [
+        "compiled.BuildContextsMixin",
+        "compiled.CallFunctionMixin",
+        "compiled.EntitySelectorOptionsMixin",
+        "compiled.ExecutionContextAccessor",
+        "compiled.SelectorResultAccessor"
+      ],
+      "skips": "weftfabric.runtime.compiled.Skipped"
+    },
+    {
       "name": "spawn-attempts",
       "default": "on",
       "summary": "Attempts to spawn a mob that lead to nothing end without the work, with the same random numbers",
