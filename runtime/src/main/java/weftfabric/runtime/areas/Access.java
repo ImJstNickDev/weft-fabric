@@ -24,8 +24,8 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  * the server thread has time, and while areas run that is never.
  *
  * <p>A chunk that is there needs nobody: which chunks there are, and which of them are complete, changes only at rest. If the
- * server thread would have to wait for a chunk, the turn makes a late call, and if the chunk belongs to another area, that is a
- * fault. Either way the answer is the one that the server thread would get.
+ * server thread would have to wait for a chunk, the turn makes a late call, and if the chunk belongs to another area, all others
+ * stand from then on until the turn is over. Either way the answer is the one that the server thread would get.
  */
 public final class Access {
 	/** What the chunks of a level are asked. Only the first two may be used in the middle of a round. */
@@ -80,7 +80,7 @@ public final class Access {
 
 		ChunkAccess chunk = isWanted ? holder.getChunkIfPresent(status) : null;
 		boolean isOwn = !here.isOutside(level, x, z);
-		boolean mayRead = isOwn || isFinal(status) || !here.isForeign(level, x, z);
+		boolean mayRead = isOwn || isFinal(status) || here.staysAlone() || !here.isForeign(level, x, z);
 		if (chunk == null || !mayRead) return leave(here, mayRead ? Crossing.MISSING_CHUNK : Crossing.FOREIGN_CHUNK, level, x, z, () -> chunks.weft$ask(x, z, status, create));
 
 		if (isOwn) {
@@ -127,7 +127,7 @@ public final class Access {
 		ChunkHolder holder = chunks.weft$holder(ChunkPos.asLong(x, z));
 		if (holder == null || !(holder.getChunkIfPresent(ChunkStatus.FULL) instanceof LevelChunk chunk)) return null;
 
-		return wantsFinals || !here.isForeign(level, x, z) ? chunk : leave(here, Crossing.FOREIGN_CHUNK, level, x, z, () -> chunk);
+		return wantsFinals || here.staysAlone() || !here.isForeign(level, x, z) ? chunk : leave(here, Crossing.FOREIGN_CHUNK, level, x, z, () -> chunk);
 	}
 
 	/** {@code ServerChunkCache.getChunkFuture}, which waits too. No turn is known to use it. */

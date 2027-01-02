@@ -11,6 +11,9 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import weftfabric.testkit.probe.Engine;
 
 @Pseudo
@@ -19,5 +22,10 @@ abstract class RoundMixin {
 	@WrapMethod(method = "call")
 	private Object weft$takeTurnAlong(Supplier<Object> work, Operation<Object> original) {
 		return Engine.lateCall(work, original::call);
+	}
+
+	@Inject(method = "endHere", at = @At("HEAD"))
+	private void weft$countEnding(CallbackInfo info) {
+		Engine.countEnding();
 	}
 }

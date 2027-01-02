@@ -22,7 +22,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
  *
  * <ol>
  * <li>The turn holds no lock. Somebody who waits for it never comes to the end of his turn, and then all wait for ever.
- * <li>No item transaction of Fabric is open, unless it waits for a chunk. The server thread would know nothing of the
+ * <li>No item transaction of Fabric is open, unless the turn only wants a chunk. The server thread would know nothing of the
  * transaction: what the call moves would stay moved when the turn takes everything back.
  * <li>The call changes nothing around another turn that stands in the middle as well.
  * </ol>
@@ -44,7 +44,7 @@ final class LateCall {
 			String lock = heldLock();
 			if (lock != null) Guard.report(Crossing.Kind.FAULT_A, () -> here.describeTurn() + " has to wait for the server thread and holds the lock " + lock, null);
 
-			if (HAS_TRANSACTIONS && crossing != null && crossing != Crossing.MISSING_CHUNK && Transaction.isOpen()) {
+			if (HAS_TRANSACTIONS && crossing != null && !crossing.wantsChunk() && Transaction.isOpen()) {
 				Guard.report(Crossing.Kind.FAULT_B, () -> here.describeTurn() + ' ' + crossing.text + " while an item transaction is open", null);
 			}
 		} catch (Throwable e) {

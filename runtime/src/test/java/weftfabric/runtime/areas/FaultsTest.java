@@ -31,7 +31,6 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -207,7 +206,7 @@ class FaultsTest {
 
 	@ParameterizedTest
 	@EnumSource
-	void aCallThatNobodyExpectedIsMadeBeforeTheAreasStop(AreaForm form) throws IOException {
+	void afterACallThatNobodyExpectedTheTurnStaysAlone(AreaForm form) throws IOException {
 		Thread game = Thread.currentThread();
 		List<Object> seen = new ArrayList<>();
 
@@ -220,10 +219,12 @@ class FaultsTest {
 				assertTrue(here.isAtRest());
 				return "answer";
 			}));
+			assertTrue(here.staysAlone());
 		});
 
 		assertEquals(List.of("answer"), seen);
-		assertStopped(1, 0, "Fault A", "a command runs");
+		assertStopped(0, 0);
+		assertEquals(2, fork.rounds);
 	}
 
 	@ParameterizedTest
@@ -289,7 +290,7 @@ class FaultsTest {
 	}
 
 	/** Two turns are in the middle at the same time, and the call of the first one adds an entity around the second one. */
-	private void disturb(boolean firstLoads, boolean secondLoads) {
+	private void disturb(Crossing first, Crossing second) {
 		CyclicBarrier bothAreInTheMiddle = new CyclicBarrier(2);
 
 		run(AreaForm.THREADS, member -> {
@@ -305,25 +306,22 @@ class FaultsTest {
 				return null;
 			};
 
-			if (member == 0 ? firstLoads : secondLoads) {
-				Exits.waitForChunk(call);
-			} else {
-				Exits.leave(Crossing.KILL, call);
-			}
+			Exits.leave(member == 0 ? first : second, call);
 		});
 	}
 
 	@ParameterizedTest
-	@CsvSource({"false, false", "false, true", "true, false"})
-	void aCallMustNotTouchAnotherTurnThatWaits(boolean firstLoads, boolean secondLoads) throws IOException {
-		disturb(firstLoads, secondLoads);
+	@CsvSource({"KILL, KILL", "KILL, MISSING_CHUNK", "MISSING_CHUNK, KILL", "FOREIGN_CHUNK, KILL"})
+	void aCallMustNotTouchAnotherTurnThatWaits(Crossing first, Crossing second) throws IOException {
+		disturb(first, second);
 		assertStopped(0, 1, "Fault B", "adds an entity", "where another turn waits in the middle");
 	}
 
 	/** In vanilla too the tasks of the chunk queue run while a turn waits for a chunk. */
-	@Test
-	void ifBothWaitForAChunkThatIsAsInVanilla() throws IOException {
-		disturb(true, true);
+	@ParameterizedTest
+	@CsvSource({"MISSING_CHUNK, MISSING_CHUNK", "FOREIGN_CHUNK, MISSING_CHUNK", "MISSING_CHUNK, FOREIGN_CHUNK"})
+	void ifBothWaitForAChunkThatIsAsInVanilla(Crossing first, Crossing second) throws IOException {
+		disturb(first, second);
 		assertStopped(0, 0);
 	}
 
@@ -415,10 +413,13 @@ class FaultsTest {
 		run(form, member -> {
 			if (member != 6) return;
 
-			Exits.leave(Crossing.COMMAND, () -> null);
-			Nets.touch(Crossing.BLOCK, null, homeOf(7));
-			Exits.leave(Crossing.COMMAND, () -> null);
-			Nets.touch(Crossing.BLOCK, null, homeOf(7));
+			for (int times = 0; times < 2; times++) {
+				synchronized (this) {
+					Exits.leave(Crossing.KILL, () -> null);
+				}
+
+				Nets.touch(Crossing.BLOCK, null, homeOf(7));
+			}
 		});
 
 		assertStopped(2, 2);

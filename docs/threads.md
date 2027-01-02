@@ -69,6 +69,10 @@ both are one fork: an area lets mobs spawn in all its chunks and then ticks its 
 3. **A late call is the exception**, for a short written list. The turn stands, all others stand before their next turn,
    the server thread makes exactly this call in the name of the turn, the turn goes on. Whoever stands holds no lock and
    no open item transaction, and nobody may touch his land meanwhile.
+   **What no question knows**, and what is not on that list, happens in the same way, but then the others stand until this turn
+   is over, and a new round starts. So from there on it is an alone turn. A skeleton whose target was just teleported looks for a
+   way to him and asks for a chunk of another area; a mod may run a command or teleport somebody. The log names each kind of
+   entity once, and `/weft areas` counts these calls.
 4. **The tables of the level are frozen while areas run.** Adding and removing entities, block events, scheduled ticks,
    tickets and the like are notes. What its turns can ask for again, the area sees at once. The server thread applies the
    notes in the order of the places, so the result does not depend on who was faster. See [tables](#tables-of-a-level).
@@ -82,7 +86,8 @@ both are one fork: an area lets mobs spawn in all its chunks and then ticks its 
    An entity of an unknown class: its whole area runs as alone turns. After an update of a mod its hooks are unknown again.
 9. **Inside an area nothing depends on time.** Who runs a part may, and how far the other areas are at a stop. What reaches from
    one area into another waits for a moment that does not depend on time either, see below. So with the same seeds a loop ends in
-   the same world with one thread and with four, unless land comes or goes in the middle of it.
+   the same world with one thread and with four, unless land comes or goes in the middle of it, or a turn reads a chunk of
+   another area that changes in this very tick.
 
 ### Who runs what, and when
 
@@ -179,11 +184,11 @@ spawn or a random tick can reach, in the final code of the game and of the mods:
 
 | Place | What other threads get | What an area thread gets |
 |---|---|---|
-| `ServerChunkCache.getChunk` | they wait for the server thread | a chunk that is there, at once; the ticket that the question leaves behind is a note. A missing chunk is a late call, one of another area a fault A, except for who only wants to know its structures or its biomes: no turn changes them |
-| `ServerChunkCache.getChunkNow` | null | the chunk if it is complete, otherwise null like the server thread. A chunk of another area is a fault A here too |
+| `ServerChunkCache.getChunk` | they wait for the server thread | a chunk that is there, at once; the ticket that the question leaves behind is a note. A missing chunk is a late call, and for one of another area all others stand until the turn is over (rule 3), except for who only wants to know its structures or its biomes: no turn changes them |
+| `ServerChunkCache.getChunkNow` | null | the chunk if it is complete, otherwise null like the server thread. For a chunk of another area all others stand here too |
 | `ServerChunkCache.getChunkFuture` | a promise that the server thread has to keep | a late call. No turn is known to use it |
 | `Level.getBlockEntity`, Lithium's `lithium$getLoadedExistingBlockEntity` | null, and a broken chest would lose what is in it | the answer of the server thread |
-| `execute`, `executeIfPossible`, `submit`, `executeBlocking`, `managedBlock` of the server | the task stays in the queue | a late call that does it at once, and a fault A, because nobody has read the task. The two tasks for points of interest in `ServerLevel` were read: the turn does them itself |
+| `execute`, `executeIfPossible`, `submit`, `executeBlocking`, `managedBlock` of the server | the task stays in the queue | a late call that does it at once. Nobody has read the task, so all others stand until the turn is over (rule 3). The two tasks for points of interest in `ServerLevel` were read: the turn does them itself |
 | `ServerCommonPacketListenerImpl.send` | each packet goes out alone | the packets go out together at the end of the tick |
 
 `isSameThread()` itself keeps telling the truth, because mods rely on it. `getBlockEntity` is changed in the
@@ -277,7 +282,7 @@ in it. Then a field is read fewer times than when somebody counted, and `weft-fa
 
 | Fault | Example | What happens |
 |---|---|---|
-| A, unexpected but harmless | a function is called in the middle of a turn, a chunk of another area is read | the others stand, the turn is completed, the rest of the loop runs on the server thread, and from then on there is one thread |
+| A, unexpected but harmless | a turn has to wait for the server thread and holds a lock, so others could wait for it for ever | the others stand, the turn is completed, the rest of the loop runs on the server thread, and from then on there is one thread |
 | B, damage is possible | a block of another area was written, one entity was in two areas, a table lost an entry | the same, then everything is saved, and the server stops and starts again with one thread |
 
 The reason is written to `config/weft-fabric/areas-stopped.txt`, with the stack of the place. The areas stay off, also after a
@@ -367,8 +372,9 @@ The form `count` changes nothing. The level keeps its land, and each turn of the
 in the other forms. Then the turn runs as always. Exits and nets only count what gets there. The result is in
 `weft-fabric/areas.txt`, see [observability](observability.md#area-count).
 
-What no question had announced is the most important part of it. An exit there is a late call or a fault A for the engine, and
-a net is a fault B, so each one needs an answer before the engine may run: another question, a note, or a lock.
+What no question had announced is the most important part of it. An exit there makes the others stand, and
+a net is a fault B, so each net needs an answer before the engine may run: another question, a note, or a lock. Exits need one
+if there are many of them.
 
 Three things are different from the engine:
 

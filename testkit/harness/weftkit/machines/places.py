@@ -675,3 +675,37 @@ def infection(plot):
         for tick in range(10 + 37 * number, 1000, 400):
             # the one before is dead by now, or stands here as a zombie that nobody attacks
             plot.summon("villager", x + 0.5, 1.0, 3.5, KEPT, tick=tick)
+
+
+HUNTERS = (
+    ("skeleton", 'equipment:{mainhand:{id:"minecraft:bow"}}'),
+    ("zombie", "IsBaby:0b"),
+    ("pillager", 'equipment:{mainhand:{id:"minecraft:crossbow"}}'),
+    ("creeper", ""),
+    ("piglin", 'IsBaby:0b,IsImmuneToZombification:1b,CannotHunt:1b,equipment:{mainhand:{id:"minecraft:golden_sword"}}'),
+    ("zombified_piglin", "IsBaby:0b"),
+)
+
+
+# whoever aims at a player keeps him as his target for a moment after he was carried away, and looks for a way to him over there
+@machine("P15", "mobs that aim at a player who is carried to another place again and again", (15, 6, 9), copies=TWICE[:1], group=GROUP, areas=2,
+         works=lambda seen: seen["appeared"]["arrow"] > 10 and seen["there appeared"]["arrow"] > 10)
+def carried(plot):
+    random = plot.random
+    sides = plot, plot.apart(plot.size, plot.turns + 1)
+    name = plot.player(7.5, 1.0, 4.5)
+    for effect in ("resistance", "regeneration"):
+        plot.run(f"effect give {name} {effect} infinite 3", 2)
+    plot.run(f"attribute {name} minecraft:knockback_resistance base set 1", 2)  # he stands still, so nobody sees whether his turn was before
+    for side in sides:
+        side.fill(0, 0, 0, 14, 5, 8, "stone")
+        side.fill(1, 1, 1, 13, 4, 7, "air")
+        for number, (kind, more) in enumerate(HUNTERS):
+            still = 'PersistenceRequired:1b,attributes:[{id:"minecraft:movement_speed",base:0.0d},{id:"minecraft:knockback_resistance",base:1.0d}]'
+            side.summon(kind, (1.5, 13.5)[number % 2], 1.0, 1.5 + number // 2 * 3, ",".join(filter(None, (still, more))), tick=5)
+    for number, tick in enumerate(range(60, 1100, 60)):
+        tick += random.randint(-15, 15)
+        before, after = sides[number % 2], sides[(number + 1) % 2]
+        x, y, z = after.point(7.5, 1.0, 4.5)
+        plot.run(f"tp {name} {x} {y} {z}", tick)
+        before.run(f"damage @e[type=zombified_piglin,{before.within(1, 1, 1, 13, 4, 7)},limit=1] 1 player_attack by {name}", tick + random.randint(-2, 2), unsure=True)

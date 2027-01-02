@@ -50,7 +50,7 @@ def why_stopped(folder):
 def summary(counts):
     """One line about what the engine did, from result.json."""
     return (f"{counts['forks']} forks with {counts['rounds']} rounds: {counts['turns']} turns beside others, {counts['aloneTurns']} alone, "
-            f"{counts['lateCalls']} late calls")
+            f"{counts['lateCalls']} late calls, {counts['endings']} of them by turns that stayed alone afterwards")
 
 
 @dataclasses.dataclass(frozen=True)

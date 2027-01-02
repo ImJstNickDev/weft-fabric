@@ -12,8 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntPredicate;
@@ -63,6 +66,7 @@ class RoundTest {
 
 		private void takeTurn() {
 			world.inTurn.incrementAndGet();
+			world.steps.incrementAndGet();
 			int number = next++;
 			// take, wait a little, put: the way items get doubled if somebody else comes between
 			int taken = purse;
@@ -74,6 +78,15 @@ class RoundTest {
 				Area other = world.areas.get((order + number + i) % world.areas.size());
 				int answer = world.isOpen ? world.round.call(() -> world.inTheNameOf(this, other, number)) : world.inTheNameOf(this, other, number);
 				assertEquals(number, answer);
+				world.steps.incrementAndGet();
+			}
+
+			if (number == world.lookTurn && order % 2 == 0) {
+				world.round.call(() -> {
+					world.round.endHere();
+					return null;
+				});
+				world.lookAround();
 			}
 
 			if (number == world.stillTurn && order % 2 == 0) {
@@ -83,6 +96,7 @@ class RoundTest {
 
 			if (order == world.badArea && number == world.badTurn) throw new IllegalStateException("area " + order);
 
+			world.steps.incrementAndGet();
 			world.inTurn.decrementAndGet();
 		}
 
@@ -95,6 +109,8 @@ class RoundTest {
 	private static final class World implements Round.Rest {
 		private final List<Area> areas = new ArrayList<>();
 		private final AtomicInteger inTurn = new AtomicInteger();
+		/** Everybody counts here whenever he goes on. */
+		private final AtomicInteger steps = new AtomicInteger();
 		private final IntUnaryOperator calls;
 		private IntPredicate alone = number -> false;
 		private int hadAlone, stops;
@@ -104,7 +120,8 @@ class RoundTest {
 		private volatile boolean mayGoOn = true;
 		private int answered;
 		private int badArea = -1, badTurn;
-		private int stillTurn = -1;
+		private int stillTurn = -1, lookTurn = -1;
+		private int looks;
 		private boolean goesOnAfterStill;
 
 		private World(int number, int turns, IntUnaryOperator calls) {
@@ -120,6 +137,18 @@ class RoundTest {
 			one.purse += 5;
 			answered++;
 			return number;
+		}
+
+		/** Reads what belongs to others. */
+		private void lookAround() {
+			int before = steps.get();
+
+			for (int i = 0; i < 20; i++) {
+				if (i % 5 == 0) Thread.yield();
+				assertEquals(before, steps.get(), "somebody else goes on");
+			}
+
+			looks++;
 		}
 
 		@Override
@@ -295,6 +324,56 @@ class RoundTest {
 	}
 
 	@Test
+	void whoLooksAroundIsAloneUntilHisTurnIsOver() {
+		for (int seed = 0; seed < 1000; seed++) {
+			World world = new World(2 + seed % 5, 60, sometimes(seed, 5));
+			world.lookTurn = seed % 20;
+			world.run(1 + seed % 4);
+			assertTrue(world.round.isOver());
+			world.check(false);
+			assertEquals(0, world.inTurn.get(), "a turn was left in the middle");
+			assertTrue(world.looks > 0);
+		}
+	}
+
+	@Test
+	void twoWhoLookAroundAtOnceDoItOneAfterTheOther() throws Exception {
+		for (int times = 0; times < 300; times++) {
+			World world = new World(0, 0, number -> 0);
+			world.isOpen = true;
+			CyclicBarrier both = new CyclicBarrier(2);
+			AtomicInteger looking = new AtomicInteger(), done = new AtomicInteger();
+			Round.Part[] areas = new Round.Part[2];
+			Arrays.setAll(areas, i -> new Once(() -> {
+				meet(both); // so each of them is in the middle of its turn when the other one asks
+				world.round.call(() -> {
+					world.round.endHere();
+					return null;
+				});
+				assertEquals(1, looking.incrementAndGet(), "the other one goes on");
+				Thread.yield();
+				looking.decrementAndGet();
+				done.incrementAndGet();
+			}));
+
+			world.round = new Round(areas, 2, world);
+			Thread[] helpers = {new AreaThread(() -> world.round.work(0)), new AreaThread(() -> world.round.work(1))};
+			for (Thread helper : helpers) helper.start();
+			world.round.serve();
+			for (Thread helper : helpers) join(helper);
+			assertEquals(2, done.get());
+		}
+	}
+
+	private static void meet(CyclicBarrier others) {
+		try {
+			others.await();
+		} catch (InterruptedException | BrokenBarrierException e) {
+			throw new AssertionError(e);
+		}
+	}
+
+	@Test
 	void standsStillWhenSomebodySaysSo() {
 		for (int seed = 0; seed < 400; seed++) {
 			World world = new World(4, 60, sometimes(seed, 20));
@@ -390,6 +469,17 @@ class RoundTest {
 		assertEquals(List.of(40, 6, 0), world.areas.stream().map(area -> area.next).toList());
 		assertEquals(0, world.inTurn.get());
 		world.check(false);
+	}
+
+	@Test
+	void aloneItEndsAfterTheTurnThatLooksAround() {
+		World world = new World(3, 40, number -> 0);
+		world.isOpen = true;
+		world.lookTurn = 7;
+		world.round = new Round(world.areas.toArray(Area[]::new), 0, world);
+		world.round.runHere();
+		assertTrue(world.round.isOver());
+		assertEquals(List.of(8, 0, 0), world.areas.stream().map(area -> area.next).toList());
 	}
 
 	@Test

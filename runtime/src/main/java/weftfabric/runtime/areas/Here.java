@@ -6,11 +6,14 @@
 package weftfabric.runtime.areas;
 
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 import weftfabric.runtime.spawnattempts.SpawnWalk;
 
 import net.minecraft.core.BlockPos;
@@ -35,6 +38,9 @@ import net.minecraft.world.level.redstone.CollectingNeighborUpdater;
  * has to be alone, a late call, or everything if there are no area threads.
  */
 public final class Here extends Turn {
+	private static final Logger LOGGER = LogUtils.getLogger();
+	/** What the log has said about turns that were not alone from the start. */
+	private static final Set<String> TOLD = ConcurrentHashMap.newKeySet();
 	/** The thread that runs the game. */
 	private static @Nullable Thread server;
 	/** The area for which the server thread works. Only that thread uses it. */
@@ -80,6 +86,8 @@ public final class Here extends Turn {
 	private boolean isWaiting;
 	/** It waits for a chunk. */
 	private boolean awaitsChunk;
+	/** All others stand until the turn is over, so it may read everything. */
+	private boolean staysAlone;
 
 	Here(LevelGround ground, Area area) {
 		this.ground = ground;
@@ -155,6 +163,7 @@ public final class Here extends Turn {
 		turn = who;
 		seed = newSeed;
 		hasLuck = false;
+		staysAlone = false;
 		mods.startTurn();
 	}
 
@@ -246,10 +255,13 @@ public final class Here extends Turn {
 		tally.addCall(crossing);
 		LateCall.check(this, crossing);
 		isWaiting = true;
-		awaitsChunk = crossing == Crossing.MISSING_CHUNK;
+		awaitsChunk = crossing != null && crossing.wantsChunk();
 
 		try {
-			return ground.round().call(() -> adopt(call));
+			return ground.round().call(() -> {
+				if (staysAlone) ground.round().endHere();
+				return adopt(call);
+			});
 		} finally {
 			isWaiting = false;
 		}
@@ -299,8 +311,27 @@ public final class Here extends Turn {
 
 	@Override
 	<T> T leave(Crossing crossing, @Nullable Level where, int blockX, int blockZ, Supplier<T> call) {
-		if (crossing.kind != Crossing.Kind.LATE_CALL) Guard.report(crossing, this, where, blockX, blockZ);
+		switch (crossing.kind) {
+		case LATE_CALL -> { }
+		case ENDS_ROUND -> stayAlone(crossing, where, blockX, blockZ);
+		case FAULT_A, FAULT_B -> Guard.report(crossing, this, where, blockX, blockZ);
+		}
+
 		return callAtRest(crossing, call);
+	}
+
+	/** No question has known it, but nothing is wrong with it. So the owner hears of it only once for each kind of entity. */
+	private void stayAlone(Crossing crossing, @Nullable Level where, int blockX, int blockZ) {
+		staysAlone = true;
+		if (!TOLD.add(crossing + " " + (turn instanceof Entity entity ? entity.getType() : "chunk"))) return;
+
+		LOGGER.info("[weft-fabric] {}: {}{}. All other areas stand until it is over, so nothing can go wrong. This is told once for each kind of entity.",
+				describeTurn(), crossing.text, Guard.describe(where, blockX, blockZ));
+	}
+
+	/** Whether all others stand until this turn is over. */
+	boolean staysAlone() {
+		return staysAlone;
 	}
 
 	@Override

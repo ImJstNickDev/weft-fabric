@@ -33,22 +33,26 @@ public enum Crossing {
 	/** {@code StructureBlock.trigger}: a block of an operator that can change everything up to 48 blocks around it. */
 	STRUCTURE_BLOCK(Kind.LATE_CALL, "a structure block works"),
 
+	/**
+	 * {@code ServerChunkCache.getChunk} for a loaded chunk of another area. A mob may remember somebody who was teleported, and
+	 * {@code GroundPathNavigation.createPath} looks for the ground below him.
+	 */
+	FOREIGN_CHUNK(Kind.ENDS_ROUND, "reads a chunk of another area"),
+
 	/** {@code Entity.teleport} and {@code ServerPlayer.teleport}, which also lead into other levels. */
-	TELEPORT(Kind.FAULT_A, "an entity is teleported"),
+	TELEPORT(Kind.ENDS_ROUND, "an entity is teleported"),
 	/** {@code RunFunction.apply} and {@code ServerFunctionManager.execute}. */
-	FUNCTION(Kind.FAULT_A, "a function runs"),
+	FUNCTION(Kind.ENDS_ROUND, "a function runs"),
 	/** The three methods of {@code Commands} that run one. */
-	COMMAND(Kind.FAULT_A, "a command runs"),
+	COMMAND(Kind.ENDS_ROUND, "a command runs"),
 	/** The setters of {@code GameRules}. */
-	GAME_RULE(Kind.FAULT_A, "a game rule is changed"),
+	GAME_RULE(Kind.ENDS_ROUND, "a game rule is changed"),
 	/** {@code ServerLevel.updateSleepingPlayerList}. */
-	SLEEPERS(Kind.FAULT_A, "the list of sleeping players is changed"),
+	SLEEPERS(Kind.ENDS_ROUND, "the list of sleeping players is changed"),
 	/** {@code ServerChunkCache.move}: which chunks a player loads. */
-	PLAYER_MOVES(Kind.FAULT_A, "the chunks around a player are changed"),
+	PLAYER_MOVES(Kind.ENDS_ROUND, "the chunks around a player are changed"),
 	/** {@code MinecraftServer.execute} and its sisters, with a task that nobody has read. */
-	TASK(Kind.FAULT_A, "hands a task to the server"),
-	/** {@code ServerChunkCache.getChunk} for a loaded chunk of another area. */
-	FOREIGN_CHUNK(Kind.FAULT_A, "reads a chunk of another area"),
+	TASK(Kind.ENDS_ROUND, "hands a task to the server"),
 
 	/** {@code LevelChunk.setBlockState}. */
 	BLOCK(Kind.FAULT_B, "changes a block"),
@@ -71,7 +75,9 @@ public enum Crossing {
 	enum Kind {
 		/** The others stand still, the server thread makes the call, and all go on. */
 		LATE_CALL("Calls that the server thread has to make, and after which the areas go on"),
-		/** The same, but from then on everything runs on one thread. */
+		/** The same, but the others stand until the turn has come to its end, as if it had been alone from the start. Then a new round starts. */
+		ENDS_ROUND("Calls after which the turn goes on alone, and the round is over"),
+		/** The turn cannot wait safely. From then on everything runs on one thread. */
 		FAULT_A("Calls after which the engine would go on with one thread (fault A)"),
 		/** A value may have been read by one thread and written by another one: save, stop, start with one thread. */
 		FAULT_B("Changes in another area, which would stop the server (fault B)");
@@ -89,5 +95,10 @@ public enum Crossing {
 	Crossing(Kind kind, String text) {
 		this.kind = kind;
 		this.text = text;
+	}
+
+	/** Whether the server thread only gets a chunk for the turn, and does what has to be done for that. */
+	boolean wantsChunk() {
+		return this == MISSING_CHUNK || this == FOREIGN_CHUNK;
 	}
 }

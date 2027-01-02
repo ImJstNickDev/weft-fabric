@@ -70,7 +70,7 @@ class AreaReportTest {
 	@Test
 	void unannouncedDeparturesAreListedApart() {
 		Counts counts = oneTick();
-		assertEquals(6, report(counts).lines().filter(line -> line.endsWith(": none")).count());
+		assertEquals(8, report(counts).lines().filter(line -> line.endsWith(": none")).count());
 
 		Counts.DepartureCount silent = counts.departure(Crossing.BLOCK, null, "cow");
 		silent.times = 3;

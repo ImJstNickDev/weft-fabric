@@ -14,8 +14,8 @@ EXIT_CODE = 75
 FIRST_TICK = 600  # until then the player and the mobs have to be there
 PLACES = [8, 1008]  # two areas
 
-HARMLESS = ["KNOWN_CALL", "MISSING_CHUNK"]
-SURPRISES = ["FOREIGN_CHUNK", "TELEPORT", "COMMAND", "FUNCTION", "GAME_RULE", "SLEEPERS", "PLAYER_MOVES", "TASK", "LOCK"]
+HARMLESS = ["KNOWN_CALL", "MISSING_CHUNK", "FOREIGN_CHUNK", "TELEPORT", "COMMAND", "FUNCTION", "GAME_RULE", "SLEEPERS", "PLAYER_MOVES", "TASK"]
+SURPRISES = ["LOCK"]
 DAMAGES = ["BLOCK", "BLOCK_ENTITY", "NEW_ENTITY", "MOVED_ENTITY", "SCHEDULED_TICK", "SENT_BLOCK", "HURT", "TRANSACTION", "WAITING_TURN", "SECOND_TURN", "FORGOTTEN_TURN",
            "NOTE", "SAME_UUID", "REMOVED_ENTITY"]  # the last one takes away the mob that the others need
 # These need a server each, and the file says this about them.

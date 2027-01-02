@@ -106,7 +106,7 @@ class ExitsTest {
 				assertEquals("answer", Exits.handOver(server, () -> server.submit(() -> mine.isAtRest() ? "answer" : "too early")).join());
 			});
 
-			assertTrue(Guard.isStopped(), form.toString());
+			assertFalse(Guard.isStopped(), form.toString());
 			assertEquals(0, server.getPendingTasksCount());
 		}
 	}

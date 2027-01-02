@@ -429,26 +429,31 @@ class AccessTest {
 		for (int i = 0; i < 2; i++) assertNull(contexts[i].recentChunks.get(i * FAR, 0, ChunkStatus.FULL));
 	}
 
+	/** A mob may remember a player who was teleported, and looks for the ground below him. */
 	@Test
 	void anotherAreaIsReadOnlyWhenItStands() {
 		for (AreaForm form : List.of(AreaForm.HAND, AreaForm.THREADS)) {
 			for (boolean now : new boolean[] {false, true}) {
-				Guard.start(folder.resolve(form + " " + now));
-				AtomicInteger running = new AtomicInteger();
+				AtomicInteger running = new AtomicInteger(), turns = new AtomicInteger();
+				int calls = game.askedServer.get();
 
 				areas.run(form, 20, member -> {
 					running.incrementAndGet();
+					turns.incrementAndGet();
 
-					if (member.number() == 4) {
-						ChunkAccess chunk = now ? game.getChunkNow(FAR, 0) : game.getChunk(FAR, 0, ChunkStatus.FULL, true);
-						assertEquals(1, running.get(), "all others stand");
-						assertSame(game.visible.get(ChunkPos.asLong(FAR, 0)).chunk, chunk);
+					for (int z = 0; member.number() == 4 && z < SIZE; z++) {
+						ChunkAccess chunk = now ? game.getChunkNow(FAR, z) : game.getChunk(FAR, z, ChunkStatus.FULL, true);
+						assertEquals(1, running.get(), "all others stand until the turn is over");
+						assertSame(game.visible.get(ChunkPos.asLong(FAR, z)).chunk, chunk);
 					}
 
+					assertEquals(member.number() == 4, Here.get().staysAlone());
 					running.decrementAndGet();
 				});
 
-				assertTrue(Guard.isStopped());
+				assertEquals(20, turns.get());
+				assertEquals(now ? 0 : 1, game.askedServer.get() - calls, "it stops the others only once");
+				assertFalse(Guard.isStopped());
 			}
 		}
 	}
@@ -489,7 +494,7 @@ class AccessTest {
 			if (member.number() == 0) assertSame(other.visible.get(0L).chunk, other.getChunk(0, 0, ChunkStatus.FULL, true));
 		});
 
-		assertTrue(Guard.isStopped());
+		assertEquals(1, other.askedServer.get(), "all others stand");
 	}
 
 	@Test
@@ -526,7 +531,7 @@ class AccessTest {
 			if (member.number() == 0) assertSame(chests[1], getBlockEntity(places[1]), "also in another area");
 		});
 
-		assertTrue(Guard.isStopped());
+		assertFalse(Guard.isStopped());
 	}
 
 	private @Nullable BlockEntity getBlockEntity(BlockPos pos) {

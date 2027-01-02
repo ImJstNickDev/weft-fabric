@@ -33,7 +33,7 @@ public final class Engine {
 	private static final Set<Integer> WAITING = ConcurrentHashMap.newKeySet();
 	private static final AtomicLong LATE_CALLS = new AtomicLong(), TURNS = new AtomicLong();
 
-	private static long forks, rounds, aloneTurns;
+	private static long forks, rounds, aloneTurns, endings;
 	private static Thread server;
 	/** The ground of the level whose areas run, null at rest. Only the server thread writes this and the next one, while all others stand. */
 	@Nullable
@@ -87,6 +87,11 @@ public final class Engine {
 
 	public static void countTurn() {
 		TURNS.incrementAndGet();
+	}
+
+	/** On the server thread: a turn has read a chunk of another area or done what nobody expected, and the round ends with it. */
+	public static void countEnding() {
+		endings++;
 	}
 
 	static boolean isRoundOpen() {
@@ -152,6 +157,7 @@ public final class Engine {
 		counts.addProperty("turns", TURNS.get());
 		counts.addProperty("aloneTurns", aloneTurns);
 		counts.addProperty("lateCalls", LATE_CALLS.get());
+		counts.addProperty("endings", endings);
 		return counts;
 	}
 

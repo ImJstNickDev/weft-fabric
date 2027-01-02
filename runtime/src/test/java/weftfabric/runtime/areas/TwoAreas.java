@@ -50,6 +50,8 @@ final class TwoAreas {
 
 			@Override
 			public void turn(Member member) {
+				Here here = Here.get();
+				if (here != null) here.startTurn(member, 0);
 				turn.accept(member);
 			}
 		}, members).run();

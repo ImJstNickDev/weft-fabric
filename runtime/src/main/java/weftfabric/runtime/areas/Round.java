@@ -27,6 +27,9 @@ import org.jetbrains.annotations.Nullable;
  * writes that it is in a turn and then looks whether all have to stand. The server thread waits until nobody is in a turn
  * after all have been told to stand. So at least one of the two sees the other.
  *
+ * <p>A turn that looks at other areas, or that nobody has expected to make such a call, says so in the call. Then it goes on while
+ * the others stand, and the round is over when it has come to its end.
+ *
  * <p>This class knows nothing about the game.
  */
 final class Round {
@@ -86,6 +89,8 @@ final class Round {
 	/** Nobody may begin another turn. Only the server thread writes it, and only while all stand. */
 	private volatile boolean over;
 	private volatile boolean failed;
+	/** A turn in the middle has to stay alone. Only the server thread uses it. */
+	private boolean endsHere;
 	/** What the server thread itself could not do. */
 	private @Nullable Throwable problem;
 
@@ -220,6 +225,11 @@ final class Round {
 		return Thread.currentThread() == server ? callHere(work) : ask(AreaThread.current().worker, work);
 	}
 
+	/** In a late call: nobody begins another turn. Those in the middle are brought to their ends one after the other. */
+	void endHere() {
+		endsHere = true;
+	}
+
 	/**
 	 * Lets everybody stand before his next turn, and the server thread look whether the areas may go on. Anybody in a turn may
 	 * say so at any moment. It does not wait, and the turn goes on to its end.
@@ -239,7 +249,7 @@ final class Round {
 		try {
 			return work.get();
 		} finally {
-			if (!rest.end()) over = true;
+			if (!rest.end() || endsHere) over = true;
 		}
 	}
 
@@ -324,7 +334,7 @@ final class Round {
 			rest.begin();
 			for (Worker worker : waiting) worker.request.run();
 			boolean mayGoOn = alone.isEmpty() || rest.doAloneTurns(alone);
-			return rest.end() && mayGoOn;
+			return rest.end() && mayGoOn && !endsHere;
 		} catch (Throwable e) {
 			// The calls themselves keep their exceptions, so this one is ours. Nobody may be left waiting for an answer.
 			if (problem == null) problem = e;
