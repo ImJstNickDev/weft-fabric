@@ -21,6 +21,7 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
+import weftfabric.runtime.areas.TakesLock;
 import weftfabric.testkit.agent.Races;
 import weftfabric.testkit.agent.Touch;
 
@@ -218,6 +219,13 @@ class TouchTest {
 		assertFine(() -> things.countWithLock(), () -> things.countWithLock());
 		assertFine(() -> things.shared.add("a"), () -> things.shared.add("b"));
 		assertFine(() -> assertThrows(IllegalStateException.class, things::fail), () -> things.countAlone());
+	}
+
+	@Test
+	void lockThatTheEngineTakes() {
+		Runnable count = () -> TakesLock.around(things, () -> things.count++);
+		assertFine(count, () -> things.countAlone());
+		assertRace("Things.count", count, () -> things.count++);
 	}
 
 	@Test

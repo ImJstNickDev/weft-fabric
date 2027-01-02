@@ -270,6 +270,7 @@ net.minecraft.network.chat.contents.TranslatableContents	decomposedWith	lock	The
 net.minecraft.network.protocol.game.ClientboundSetPassengersPacket	passengers	own turn	Filled while the packet is made.	2027-01-01	727576f2808dc9e6
 net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket	attributes	own turn	Filled while the packet is made.	2027-01-01	1c8023676efe6d4d
 net.minecraft.network.protocol.game.VecDeltaCodec	base	own entity	The last position of one entity that was sent.	2027-01-01	c93f1d699387584e
+net.minecraft.network.syncher.SynchedEntityData$DataItem	value	harmless	A mob remembers whom it has hit last, and asks in each turn whether he is alive, also when he was carried to another area and somebody hurts him there. The health is an object that nobody changes, so it gets the old one or the new one.	2027-01-02	-
 net.minecraft.recipebook.ServerPlaceRecipe	placeRecipe()	alone turn	Lays the items of a recipe into the open menu of a player.	2027-01-01	4bc0944c8f37c70d
 net.minecraft.resources.ResourceKey	VALUES	already safe	A concurrent map of Guava.	2027-01-01	532c9589c7c730d7
 net.minecraft.server.PlayerAdvancements	*	own entity	The progress of a player changes in the turns of his own area; a turn elsewhere gets here only through the exit in SimpleCriterionTrigger.trigger.	2027-01-01	1768dbe9c0888ada
@@ -639,6 +640,7 @@ vectorwing.farmersdelight.common.utility.MathUtils	RAND	already safe	java.util.R
 vectorwing.farmersdelight.refabricated.inventory.FabricWrappedInventory	fabricWrappers	own turn	Filled while the wrapper is made, for one question about the items of a block.	2027-01-01	3420aabe3c83acd0
 weftfabric.runtime.Verify	*	already safe	LongAdder counters for the verify mode.	2027-01-01	a8500f862c495876
 weftfabric.runtime.areas.Access	asking()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	5227f1e1c22690e6
+weftfabric.runtime.areas.Access	chunkWithFinals()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	db46fc286af2750c
 weftfabric.runtime.areas.Access	isArea()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	1ea5765439d311ba
 weftfabric.runtime.areas.AllEntities$Own	byUuid	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	669968e51f01af56
 weftfabric.runtime.areas.AreaSpawns	newCharges	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	9779db770b87a3c2
@@ -655,6 +657,7 @@ weftfabric.runtime.areas.EntityNumbers	end	per area	Belongs to one area. Others 
 weftfabric.runtime.areas.EntityNumbers	hasSpare	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	716ca7ff36798ea5
 weftfabric.runtime.areas.EntityNumbers	last	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	d04b9c71e759b105
 weftfabric.runtime.areas.EntityNumbers	spare	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	e481b8b46f9e1d8d
+weftfabric.runtime.areas.Here	TOLD	already safe	A set made for several threads.	2027-01-02	ab28afe11fe93270
 weftfabric.runtime.areas.Here	get()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	045f7476dbf1742c
 weftfabric.runtime.areas.Here	hasLuck	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	e12bcda9900747d7
 weftfabric.runtime.areas.Here	hasNewLuck	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	620779e053793a56
@@ -663,6 +666,7 @@ weftfabric.runtime.areas.Here	neighborUpdater	per area	Belongs to one area. Othe
 weftfabric.runtime.areas.Here	randValue	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	6dca86e9e713681b
 weftfabric.runtime.areas.Here	silentWires	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	b3145a79ace3dff4
 weftfabric.runtime.areas.Here	spawnWalk	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	2ffb00edda948679
+weftfabric.runtime.areas.Here	staysAlone	per area	Belongs to one area. Only its own turn reads and changes it.	2027-01-02	bc0f31877d35e5ee
 weftfabric.runtime.areas.Here	subTick	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	985b80d014790ef0
 weftfabric.runtime.areas.Here	targets	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	838430b193d6e0ff
 weftfabric.runtime.areas.LevelGround	isFrozen	only at rest	Changed by the server thread between two rounds.	2027-01-02	58d8a88b505f51ac
@@ -691,7 +695,7 @@ weftfabric.runtime.areas.PathTypeTable	entries	already safe	A table for the leve
 weftfabric.runtime.areas.RecentChunks	chunks	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	6c99f84ca41e9e4d
 weftfabric.runtime.areas.RecentChunks	next	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	d66d7b15b44eb8c5
 weftfabric.runtime.areas.RecentChunks	questions	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	7c17dc6870eba3a3
-weftfabric.runtime.areas.Round	over	already safe	Written and read under the lock of the round, or volatile.	2027-01-02	37f40883f567bdfe
+weftfabric.runtime.areas.Round	over	already safe	Written and read under the lock of the round, or volatile.	2027-01-02	8b6318de58e22ff6
 weftfabric.runtime.areas.Round	standStill()	already safe	Written and read under the lock of the round, or volatile.	2027-01-02	6f18ced17f6a801c
 weftfabric.runtime.areas.Round	stop	already safe	Written and read under the lock of the round, or volatile.	2027-01-02	b2d151f55cce642c
 weftfabric.runtime.areas.SectionIds	table	frozen	The table of the level. It only changes at rest, and in a round an area looks into its own changes first.	2027-01-02	52541a44f8160356

@@ -46,8 +46,10 @@ final class TouchedClasses implements ClassFileTransformer, Opcodes {
 	static final String OURS = "weft$touch$";
 	private static final String READ = OURS + "read$", WRITE = OURS + "write$", MARK = OURS + "mark$";
 	static final String TOUCH = "weftfabric/testkit/agent/Touch";
-	/** What no turn changes, and the engine itself: it has its own proof. Everything here would only cost time. Our own jar renames the whole name of ASM. */
-	private static final List<String> NOT_WATCHED = List.of("weftfabric/runtime/areas/", "net/fabricmc/loader/", "org/spongepowered/", "com/llamalad7/mixinextras/",
+	/** The fields of the engine have their own proof, but a lock that it takes around code of the game counts. */
+	private static final String ENGINE = "weftfabric/runtime/areas/";
+	/** What no turn changes. Everything here would only cost time. Our own jar renames the whole name of ASM. */
+	private static final List<String> NOT_WATCHED = List.of(ENGINE, "net/fabricmc/loader/", "org/spongepowered/", "com/llamalad7/mixinextras/",
 			"org/objectweb/", "org/gradle/", "org/junit/", "org/apache/", "org/slf4j/", "io/netty/", "kotlin/", "kotlinx/", "com/google/gson/", "com/ibm/icu/", "org/jline/", "com/mojang/datafixers/");
 	private static final String COLLECTIONS = "it/unimi/dsi/fastutil/";
 
@@ -55,7 +57,7 @@ final class TouchedClasses implements ClassFileTransformer, Opcodes {
 
 	@Override
 	public byte[] transform(ClassLoader loader, String name, Class<?> type, ProtectionDomain domain, byte[] bytes) {
-		if (type != null || loader == null || !isWatched(name)) return null;
+		if (type != null || loader == null || name == null || !isWatched(name) && !name.startsWith(ENGINE)) return null;
 
 		Touch.startClass(); // the server thread may load a class in the middle of a turn
 
@@ -63,7 +65,9 @@ final class TouchedClasses implements ClassFileTransformer, Opcodes {
 			ClassNode node = new ClassNode();
 			new ClassReader(bytes).accept(node, 0);
 
-			if (name.startsWith(COLLECTIONS)) {
+			if (name.startsWith(ENGINE)) {
+				for (MethodNode method : node.methods) watchLocks(node.name, method);
+			} else if (name.startsWith(COLLECTIONS)) {
 				if (!TouchedCollections.change(node)) return null;
 			} else {
 				index.add(node);
