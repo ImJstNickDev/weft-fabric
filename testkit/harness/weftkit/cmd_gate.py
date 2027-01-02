@@ -288,7 +288,8 @@ def unknown_world_and_changed_handler(shared):
     expect(expect_line(text, rf"^\t\t({re.escape(key)} [0-9a-f]{{16}}) <why").group(1) != shared["lines"][0], "the changed handler has the same hash")
 
     stock = create("off", "L")
-    stock.file("config/weft-fabric/accepted-worlds.txt").unlink()
+    for file in stock.file("config/weft-fabric").iterdir():
+        file.unlink()
     stock.file("config/weft-fabric").rmdir()
     text = stock.start()
     expect("weft-fabric: " not in text and not stock.file("config/weft-fabric").exists() and not stock.file("weft-fabric").exists(), "mode=off left traces")
