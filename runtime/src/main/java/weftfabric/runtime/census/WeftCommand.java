@@ -12,6 +12,7 @@ import java.util.TreeMap;
 
 import com.mojang.brigadier.CommandDispatcher;
 import weftfabric.launch.Features;
+import weftfabric.runtime.farmobs.FarMobs;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -25,6 +26,7 @@ public final class WeftCommand {
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("weft").requires(source -> source.hasPermission(2))
+				.executes(context -> print(context.getSource(), List.of(FarMobs.report(context.getSource().getServer().overworld()))))
 				.then(Commands.literal("census").executes(context -> print(context.getSource(), Census.ON ? Census.lastReport() : List.of("The census is off."))))
 				.then(Commands.literal("features").executes(context -> print(context.getSource(), features()))));
 	}

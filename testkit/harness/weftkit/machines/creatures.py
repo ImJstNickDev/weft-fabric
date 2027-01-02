@@ -420,3 +420,51 @@ def infection(plot):
         plot.fill(x, 1, 1, x, 2, 3, "air")
         plot.summon("zombie", x + 0.5, 1.0, 1.5, SAFE + ",IsBaby:0b,CanPickUpLoot:0b", tick=5)
         plot.summon("villager", x + 0.5, 1.0, 3.5, SAFE + ",NoAI:1b", tick=5)
+
+
+@machine("C23", "monster farm far below its player", (10, 7, 16), copies=FEW, group="far mobs", random=True, level=BOTTOM, works=lambda seen: seen["blocks"]["gold_block"] == 1)
+def farm_below(plot):
+    # height does not count for mobs that are far from all players, so this has to be the same in every tick
+    x, y, z = plot.at(3, 0, 7)
+    there = plot.beside("minecraft:overworld", (x - 1, y + 59, z - 1), (3, 4, 3))
+    there.fill(0, 0, 0, 2, 0, 2, "stone")
+    plot.player(3.5, 60.0, 7.5, mode="creative")
+    dark_room(plot, (0, 0, 10, 16), opened=60)
+    # water washes the monsters to the other side
+    plot.fill(1, 1, 1, 1, 1, 14, "water", 600)
+    look(plot, (6, 0, 4, 16), (0, 6, 0), 900)
+
+
+@machine("C24", "mobs 40 blocks beside the player", (60, 7, 5), copies=FEW, group="far mobs", changes=True, works=lambda seen: seen["blocks"]["gold_block"] == 5)
+def mobs_beside(plot):
+    plot.fill(0, 0, 0, 59, 6, 4, "stone")
+    plot.fill(1, 3, 2, 1, 4, 2, "air")
+    plot.player(1.5, 3.0, 2.5, facing="east", mode="creative")
+    marks = iter(range(5))
+
+    def check(entity, x, y, x2, tick, more=""):
+        """A block of gold on the roof if this mob is there in this tick."""
+        mark = " ".join(map(str, plot.at(next(marks), 6, 0)))
+        plot.run(f"execute if entity @e[type={entity},{plot.within(x, y, 2, x2, y + 1, 2)}{more}] run setblock {mark} gold_block", tick, unsure=True)
+
+    # everybody has stood still for a while when it begins at tick 600: a trapdoor opens under a zombie
+    plot.fill(42, 1, 2, 42, 5, 2, "air")
+    plot.block(42, 3, 2, "oak_trapdoor[half=top]")
+    plot.summon("zombie", 42.5, 4.0, 2.5, SAFE + ",IsBaby:0b", tick=5)
+    plot.block(42, 3, 2, "oak_trapdoor[half=top,open=true]", 600)
+    check("zombie", 42, 1, 42, 640)
+    # water carries a husk to the end of its corridor
+    plot.fill(44, 3, 2, 50, 5, 2, "air")
+    plot.summon("husk", 45.5, 3.0, 2.5, SAFE + ",IsBaby:0b", tick=5)
+    plot.block(44, 3, 2, "water", 600)
+    check("husk", 49, 3, 50, 900)
+    # a cow is hurt: 10 turns later its wound is over, so it has woken up at once
+    plot.fill(52, 3, 2, 52, 5, 2, "air")
+    plot.summon("cow", 52.5, 3.0, 2.5, SAFE, tick=5)
+    plot.run(f"damage @e[type=cow,{plot.within(52, 3, 2, 52, 4, 2)},limit=1] 1 generic", 600)
+    check("cow", 52, 3, 52, 615, ",nbt={HurtTime:0s}")
+    # a calf grows up after exactly 900 ticks
+    plot.fill(54, 3, 2, 54, 5, 2, "air")
+    plot.summon("cow", 54.5, 3.0, 2.5, SAFE + ",Age:-900", tick=5)
+    check("cow", 54, 3, 54, 904, ",nbt={Age:-1}")
+    check("cow", 54, 3, 54, 905, ",nbt={Age:0}")

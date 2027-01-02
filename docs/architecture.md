@@ -118,6 +118,9 @@ With `verify` the shortcut and the original code both run and are compared. The 
 differences are logged with enough context to reproduce them, all are counted, and the count is printed when the server
 stops. A test fails if the count is not zero.
 
+`far-mobs` is the only feature that changes the game on purpose. There is nothing to compare, so with `verify` it is simply on. The
+tests that compare with stock Fabric run without it.
+
 ## Rules for mixins of the runtime mod
 
 - `required` is `false` and `require` is 0 everywhere, the config sets both: whatever is wrong with a mixin must lead to

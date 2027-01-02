@@ -13,7 +13,7 @@ from .plot import Plot
 MINUTES = 20
 FULL_EVERY = 20
 PITCH = 16  # chunks between two machines, so that each is an area of its own for the threads
-ROOMY = {"spawning"}  # only every second place, because a player makes monsters appear up to 8 chunks away from him
+ROOMY = {"spawning", "far mobs"}  # only every second place, because a player makes monsters appear up to 8 chunks away from him
 LAND = 3  # chunks around those that tick: two are complete, one more is asked for the light
 FAR = 12  # the same around players, and around a portal that is searched from far away
 LEVEL = 96  # a border between two chunk sections
@@ -149,6 +149,7 @@ def world(copies):
 def run_arms(arms, worlds, plans, group):
     """Runs one scenario per arm, each with its world, and returns the run folders."""
     properties = voidworld.PROPERTIES | machines.PROPERTIES.get(group, {})
+    arms = [arm.using(flags=machines.FLAGS.get(group, ())) if arm.overlay else arm for arm in arms]
     folders = [probe.create(f"machines-{arm.name}", arm, plan, world=land, properties=properties) for arm, land, plan in zip(arms, worlds, plans)]
     for folder in folders:
         (folder / "config/scalablelux.properties").write_text("parallelism=1\n")  # then it works in the pools of the game, one task after the other
@@ -242,7 +243,7 @@ class Result:
         for machine, plot in self.copies:
             for place in (plot, *plot.others):
                 difference = first_difference(*(lines[place.name] for lines, _ in results))
-                if difference and plot.name not in self.different:
+                if difference and not machine.changes and plot.name not in self.different:
                     self.different[plot.name] = difference[0] + offset, difference[1]
             seen = [machines.seen(counted[plot.name], [counted[other.name] for other in plot.others], held[plot.name]) for (_, counted), held in zip(results, holders)]
             if working and not all(map(machine.works, seen)):

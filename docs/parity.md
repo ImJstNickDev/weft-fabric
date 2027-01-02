@@ -18,7 +18,8 @@ people play. They must keep working exactly as today. Only new ways to duplicate
 
 Weft is a fork of Paper, and most of these are on by default there. Each would change farms or contraptions.
 
-1. Entity Activation Range: mobs further than 32 blocks away barely tick.
+1. Entity Activation Range: mobs further than 32 blocks away barely tick. One part of it we do take, because the owner decided it: `far-mobs`
+   lets wild mobs of the Overworld sleep. It never touches villagers, golems, raiders, slimes, guardians or bees, and it can be switched off.
 2. The limit of 100 TNT per tick.
 3. The 8 tick hopper cooldown after a failed transfer, the single `setChanged`, muted comparator updates.
 4. Piston fixes: placing air at once in `moveBlocks`, facing checks for queued events, protection of permanent blocks.
@@ -144,6 +145,8 @@ the same inventory at the same time: hopper minecarts tick with the entities, an
 | C20 | Two bees with pollen above wheat | goals without a control flag run side by side; each makes five plants grow | tick of each growth |
 | C21 | Zombies that kill villagers, in normal difficulty | every second one comes back as a zombie, decided by one random bit | zombie villagers |
 | C22 | 75 shulkers far away from every player | they fill the cap of the whole world | dark room near a player in the same dimension |
+| C23 | Monster farm 60 blocks below its player, with `far-mobs` on | the same in every tick: height does not count | position in every tick |
+| C24 | Mobs 40 blocks beside their player, with `far-mobs` on | a zombie falls when its trapdoor opens, water carries a husk away, a cow that is hurt wakes at once, a calf grows up in the same tick | blocks that show it |
 
 ### Chunks and threads
 

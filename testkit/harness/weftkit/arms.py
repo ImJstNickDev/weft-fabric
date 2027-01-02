@@ -22,5 +22,6 @@ class Arm:
 ARMS = {
     "S": Arm("S", overlay=False),
     "L": Arm("L", overlay=True, flags=("-Dweftfabric.mode=off",)),
-    "O": Arm("O", overlay=True),
+    "O": Arm("O", overlay=True, flags=("-Dweftfabric.far-mobs=off",)),  # this one changes the game on purpose, so nothing could be compared
+    "F": Arm("F", overlay=True),  # as the owner runs it, to measure
 }

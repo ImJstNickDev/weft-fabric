@@ -29,6 +29,7 @@ More about a machine:
 - `loses`: some of its numbered items (`plot.item`) may be destroyed.
 - `away`: they can be out of sight for a while, because players leave with them. The same goes for chunks that come and go (`loaded`).
   Otherwise each must be there exactly once, from the moment it comes into the world until the end.
+- `changes`: the fork changes it on purpose, so only `works` counts, on both arms.
 - `random`: what it does depends on random numbers, so with threads only its yield can be compared.
 """
 import collections
@@ -46,6 +47,10 @@ BOTTOM = -60  # the lowest blocks of a chunk stay free
 PROPERTIES = {  # of server.properties, for some groups
     "short chains": {"max-chained-neighbor-updates": "2000"},
     "spawning": {"difficulty": "normal"},
+    "far mobs": {"difficulty": "normal"},
+}
+FLAGS = {  # of the arms with the fork, for some groups
+    "far mobs": ["-Dweftfabric.far-mobs=on"],
 }
 ALL = []
 
@@ -67,12 +72,13 @@ class Machine:
     loses: bool
     away: bool
     random: bool
+    changes: bool = False
 
 
 def machine(id, name, size, *, works, ticks=1200, copies=EVERYWHERE, group="", at=None, dimension="minecraft:overworld", level=None, loaded=True, loses=False,
-            away=False, random=False):
+            away=False, random=False, changes=False):
     def add(build):
-        ALL.append(Machine(id, name, size, build, works, ticks, copies[:1] if at else copies, group, at, dimension, level, loaded, loses, away, random))
+        ALL.append(Machine(id, name, size, build, works, ticks, copies[:1] if at else copies, group, at, dimension, level, loaded, loses, away, random, changes))
         return build
     return add
 

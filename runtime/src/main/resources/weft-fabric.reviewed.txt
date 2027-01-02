@@ -54,3 +54,38 @@ surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access
 surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31601 f1b5310e42309b86 the same answer, the heights are fields there
 surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31602 f5a35ce473300e28 the same answer, the heights are fields there
 surroundings lithium net.caffeinemc.mods.lithium.mixin.world.inline_height.LevelMixin#method_31606 e7ebd576a733e5b8 the same answer, the heights are fields there
+
+far-mobs cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinServerWorld#tick ecda39bca1d2c09c gives a turn to components of the entity, and no mod of the pack has one that wants it
+far-mobs cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinServerWorld#tickRiding 8b653d09047e73c6 only for who sits on another entity, and then nothing is left out
+far-mobs carpet carpet.mixins.Level_tickMixin#endEntity 567f5a086ea1f2c8 measures the time for /profile
+far-mobs carpet carpet.mixins.Level_tickMixin#startEntity 5989c3728541caab measures the time for /profile
+far-mobs carpet-tis-addition carpettisaddition.mixins.logger.microtiming.tickstages.entity.WorldMixin#afterTickEntity ee4b396d83295775 only for the log of the order in which things happen
+far-mobs carpet-tis-addition carpettisaddition.mixins.logger.microtiming.tickstages.entity.WorldMixin#beforeTickEntity 7210e86ea6b07ac9 only for the log of the order in which things happen
+far-mobs puzzleslib fuzs.puzzleslib.fabric.mixin.ServerLevelFabricMixin#tickNonPassenger c5b690f3cc073242 the listeners in the pack look for fire resistance, which keeps a mob awake, and for cursed equipment, whose curse a mob that sleeps does not reveal
+far-mobs puzzleslib fuzs.puzzleslib.fabric.mixin.ServerLevelFabricMixin#tickNonPassenger d8c13afd76315537 the only listener in the pack is for entities that are ridden, and those do not sleep
+far-mobs weft-testkit-probe weftfabric.testkit.probe.mixin.ServerLevelMixin#weft$giveOwnLuck 32f074c362c4afbf our own test mod gives the turn its own random numbers, and none are used here
+far-mobs weft-testkit-probe weftfabric.testkit.probe.mixin.ServerLevelMixin#weft$giveOwnLuckToPassenger d1b0d749c276172f our own test mod gives the turn its own random numbers, and none are used here
+far-mobs weft-testkit-probe weftfabric.testkit.probe.mixin.ServerLevelMixin#weft$name 7db8a2dd38d111e2 is the name of those numbers
+
+idle-entities cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinServerWorld#tick ecda39bca1d2c09c gives a turn to components of the entity, and no mod of the pack has one that wants it
+idle-entities cardinal-components-entity org.ladysnake.cca.mixin.entity.common.MixinServerWorld#tickRiding 8b653d09047e73c6 only for who sits on another entity, and then nothing is left out
+idle-entities carpet carpet.mixins.Level_tickMixin#endEntity 567f5a086ea1f2c8 measures the time for /profile
+idle-entities carpet carpet.mixins.Level_tickMixin#startEntity 5989c3728541caab measures the time for /profile
+idle-entities carpet-tis-addition carpettisaddition.mixins.logger.microtiming.tickstages.entity.WorldMixin#afterTickEntity ee4b396d83295775 only for the log of the order in which things happen
+idle-entities carpet-tis-addition carpettisaddition.mixins.logger.microtiming.tickstages.entity.WorldMixin#beforeTickEntity 7210e86ea6b07ac9 only for the log of the order in which things happen
+idle-entities puzzleslib fuzs.puzzleslib.fabric.mixin.ServerLevelFabricMixin#tickNonPassenger c5b690f3cc073242 the listeners in the pack only look at living entities
+idle-entities puzzleslib fuzs.puzzleslib.fabric.mixin.ServerLevelFabricMixin#tickNonPassenger d8c13afd76315537 the only listener in the pack is for entities that are ridden
+idle-entities weft-testkit-probe weftfabric.testkit.probe.mixin.ServerLevelMixin#weft$giveOwnLuck 32f074c362c4afbf our own test mod gives the turn its own random numbers, and none are used here
+idle-entities weft-testkit-probe weftfabric.testkit.probe.mixin.ServerLevelMixin#weft$giveOwnLuckToPassenger d1b0d749c276172f our own test mod gives the turn its own random numbers, and none are used here
+idle-entities weft-testkit-probe weftfabric.testkit.probe.mixin.ServerLevelMixin#weft$name 7db8a2dd38d111e2 is the name of those numbers
+near-players puzzleslib fuzs.puzzleslib.fabric.mixin.LivingEntityFabricMixin#getVisibilityPercent 09250a0d85287033 asks listeners how visible somebody is. Those in the pack (All The Heads, Convenient Effects) only read and halve it or set at most a half, so a player out of range stays out of range
+near-players puzzleslib fuzs.puzzleslib.fabric.mixin.EnderManFabricMixin#isBeingStaredBy b3cfb82a987278b2 can only turn a yes into a no, and nobody in the pack listens
+near-players travelersbackpack com.tiviacz.travelersbackpack.mixin.abilities.EndermanEntityMixin#isPlayerStaring ba33a0a8741f4fc0 only reads which backpack the player wears
+block-entity-marks carpet carpet.mixins.BoundTickingBlockEntity_profilerMixin#endTileEntitySection b45799ba3d7c68bc only measures time, and a sculk block that waits takes none
+block-entity-marks carpet carpet.mixins.BoundTickingBlockEntity_profilerMixin#startTileEntitySection 12e301f498c99ce2 only measures time, and a sculk block that waits takes none
+block-entity-marks carpet-tis-addition carpettisaddition.mixins.logger.microtiming.tickstages.tileentity.DirectBlockEntityTickInvokerMixin#startTileEntitySection 12aa4002696f3416 names the block entity whose turn it is, for events that happen in the turn, and in a turn that is left out there are none
+block-entity-marks lithium net.caffeinemc.mods.lithium.mixin.minimal_nonvanilla.world.block_entity_ticking.support_cache.DirectBlockEntityTickInvokerMixin#cachedIsSupported b5b5b85ae690367e gives the same answer faster
+block-entity-marks lithium net.caffeinemc.mods.lithium.mixin.minimal_nonvanilla.world.block_entity_ticking.support_cache.DirectBlockEntityTickInvokerMixin#getCachedState 396da9582bab3c62 gives the same answer faster
+block-entity-marks lithium net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.world_border.DirectBlockEntityTickInvokerMixin#cachedCanTickBlockEntity 81b3fc607c9d6a82 remembers whether the block is inside the border, and looks at the next turn if it does not know
+block-entity-marks lithium net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.world_border.DirectBlockEntityTickInvokerMixin#isInsideWorldBorder f07a7b798ac21cae is only asked in a turn, and its answer is thrown away when the border moves, turn or not
+block-entity-marks lithium net.caffeinemc.mods.lithium.mixin.world.block_entity_ticking.world_border.DirectBlockEntityTickInvokerMixin#startWorldBorderCaching cdb7a3db8c333e49 begins to listen to the border in the first turn that needs it, and asks the border itself before it does

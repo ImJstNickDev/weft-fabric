@@ -112,6 +112,15 @@
     "mobcounts.MobCountsMixin",
     "structuremobs.ChunkAccessMixin",
     "structuremobs.ChunkGeneratorMixin",
-    "structuremobs.StructureManagerAccessor"
+    "structuremobs.StructureManagerAccessor",
+    "farmobs.MobMixin",
+    "farmobs.ServerLevelMixin",
+    "idle.ServerLevelMixin",
+    "readahead.EntityMixin",
+    "readahead.EntityTickListAccessor",
+    "readahead.GoalSelectorMixin",
+    "readahead.MobMixin",
+    "readahead.ServerLevelMixin",
+    "readahead.SynchedEntityDataMixin"
   ]
 }

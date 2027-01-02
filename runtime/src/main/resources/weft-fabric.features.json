@@ -280,6 +280,38 @@
       "skips": "weftfabric.runtime.structuremobs.Skipped"
     },
     {
+      "name": "far-mobs",
+      "default": "on",
+      "summary": "Mobs of the Overworld that are more than 32 blocks from every player, measured sideways, only get older and take a full turn once per second. Changes the game on purpose",
+      "mixins": [
+        "farmobs.MobMixin",
+        "farmobs.ServerLevelMixin"
+      ],
+      "skips": "weftfabric.runtime.farmobs.Skipped"
+    },
+    {
+      "name": "idle-entities",
+      "default": "on",
+      "summary": "Markers and interactions, whose turn does nothing, only count their ticks",
+      "mixins": [
+        "idle.ServerLevelMixin"
+      ],
+      "skips": "weftfabric.runtime.idle.Skipped"
+    },
+    {
+      "name": "read-ahead",
+      "default": "on",
+      "summary": "Reads the data of the next eight entities together before their turns, so the processor waits less for the memory",
+      "mixins": [
+        "readahead.EntityMixin",
+        "readahead.EntityTickListAccessor",
+        "readahead.GoalSelectorMixin",
+        "readahead.MobMixin",
+        "readahead.ServerLevelMixin",
+        "readahead.SynchedEntityDataMixin"
+      ]
+    },
+    {
       "name": "blackbox",
       "default": "on",
       "summary": "Writes weft-fabric/stuck-<time>.txt when a tick takes longer than 5 seconds",

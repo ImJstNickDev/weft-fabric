@@ -6,7 +6,8 @@
 |---|---|
 | S | stock Fabric Loader |
 | L | this fork with everything off |
-| O | optimisations on, one thread |
+| O | optimisations on, one thread, without `far-mobs`, which changes the game on purpose |
+| F | the same with `far-mobs`, as on a real server; for measurements |
 | D | one thread per dimension |
 | R1, Rs, Rn | areas one after the other in a fixed order, in a random order, in parallel |
 
