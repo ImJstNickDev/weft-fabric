@@ -326,7 +326,7 @@ Every feature of weft-fabric stays on. What a turn or a chunk does with it:
 | A late call | `structure-starts`, when a start from the disk is made for the first time: that waits for the disk and changes points of interest far away. What is known already is read under a short lock |
 | Only written when all stand, areas read | `near-players`, `far-mobs` (places of the players), `scena-loading`, `ticking-chunks`, `puzzleslib-quiet`, `puzzleslib-events` |
 | Only touched when all stand | `quiet-tracker`, `locator-bar`, `player-distance`, `asked-chunks`, `sorter-network` (apart from a number in each section), `internet-redstone`, and everything for commands and functions: `compiled-functions`, `early-filter`, `nbt-tags`, `part-save` |
-| Belongs to one entity, block entity, section or player, so to one area | `far-mobs` (sleep), `idle-entities`, `rest`, `block-entity-marks` (one note per block entity, the list stands still), `advancement-done`, `player-criteria`, `item-criteria` |
+| Belongs to one entity, block entity, section or player, so to one area | `far-mobs` (sleep), `idle-entities`, `rest`, `crowds`, `block-entity-marks` (one note per block entity, the list stands still), `advancement-done`, `player-criteria`, `item-criteria` |
 | Keeps nothing, or is made for any thread | `biome-lookup`, `carpet-mob-caps`, `flee-block`, `vehicle-upgrade`, `tis-tick-phases`, `structure-templates`, `missing-classes` |
 | One for each area thread | `census` (the clock). The `blackbox` asks each area thread for its turn |
 | Left out while the loop is shared | `read-ahead`. It brings little, and each area would need a reader of its own |

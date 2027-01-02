@@ -26,8 +26,8 @@ public final class ChunkTable<C> {
 	/** Chunks of the list whose place is gone. */
 	private final List<C> lost = new ArrayList<>();
 	private boolean isStale;
-	/** A chunk is not ready yet. Nobody tells us when it is, so the next update looks again. */
-	private boolean isIncomplete;
+	/** Chunks that are not ready yet. Nobody tells us when they are, so each update looks again. */
+	private final List<Place<C>> waiting = new ArrayList<>();
 
 	private static final class Place<C> {
 		final long pos;
@@ -49,7 +49,12 @@ public final class ChunkTable<C> {
 	/** Also makes the place if there is none. */
 	public void set(long pos, int reasons) {
 		Place<C> place = places.get(pos);
-		if (place == null) places.put(pos, place = new Place<>(pos));
+
+		if (place == null) {
+			places.put(pos, place = new Place<>(pos));
+			isStale = true; // the others may have moved in the map
+		}
+
 		change(place, reasons);
 	}
 
@@ -66,8 +71,8 @@ public final class ChunkTable<C> {
 
 	public void remove(long pos) {
 		Place<C> place = places.remove(pos);
-		if (place == null || place.listed == null) return;
-		lost.add(place.listed);
+		if (place == null) return;
+		if (place.listed != null) lost.add(place.listed);
 		isStale = true;
 	}
 
@@ -79,7 +84,7 @@ public final class ChunkTable<C> {
 		isStale = true;
 	}
 
-	/** True if the list was right at the last update, but is not any more. */
+	/** True if the list was right at the last update, but may not be any more. */
 	public boolean isStale() {
 		return isStale;
 	}
@@ -95,10 +100,10 @@ public final class ChunkTable<C> {
 	 * @param find returns the chunk at a position if it is ready
 	 */
 	public List<C> update(LongFunction<@Nullable C> find, Consumer<C> joined, Consumer<C> left) {
-		if (!isStale && !isIncomplete) return chunks;
+		if (!isStale && !isAnyReady(find)) return chunks;
 
 		isStale = false;
-		isIncomplete = false;
+		waiting.clear();
 		chunks.clear();
 		lost.forEach(left);
 		lost.clear();
@@ -109,7 +114,7 @@ public final class ChunkTable<C> {
 			if (place.reasons > 0) {
 				if (place.chunk == null) place.chunk = find.apply(place.pos);
 				now = place.chunk;
-				if (now == null) isIncomplete = true;
+				if (now == null) waiting.add(place);
 			}
 
 			if (now != place.listed) {
@@ -122,5 +127,13 @@ public final class ChunkTable<C> {
 		}
 
 		return chunks;
+	}
+
+	private boolean isAnyReady(LongFunction<@Nullable C> find) {
+		for (Place<C> place : waiting) {
+			if (find.apply(place.pos) != null) return true;
+		}
+
+		return false;
 	}
 }

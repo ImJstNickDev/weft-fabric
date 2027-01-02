@@ -270,6 +270,18 @@
       ]
     },
     {
+      "name": "crowds",
+      "default": "on",
+      "summary": "A mob finds those whom it pushes in a list of all boxes in its section, without visiting everybody there",
+      "mixins": [
+        "crowds.EntityMixin",
+        "crowds.EntitySectionMixin"
+      ],
+      "skips": "weftfabric.runtime.crowds.Skipped",
+      "needsMod": "lithium",
+      "needsVersion": "0.20.1+mc1.21.10"
+    },
+    {
       "name": "near-mobs",
       "default": "on",
       "summary": "Counts the living entities of each class that somebody looks for, so a search where there are none ends at once",
@@ -311,6 +323,15 @@
         "tickingchunks.ChunkHolderMixin"
       ],
       "skips": "weftfabric.runtime.tickingchunks.Skipped"
+    },
+    {
+      "name": "expired-tickets",
+      "default": "on",
+      "summary": "Says nothing when a ticket runs out while another one keeps the chunk at its level",
+      "mixins": [
+        "expiredtickets.TicketStorageMixin"
+      ],
+      "skips": "weftfabric.runtime.expiredtickets.Skipped"
     },
     {
       "name": "chunk-list",

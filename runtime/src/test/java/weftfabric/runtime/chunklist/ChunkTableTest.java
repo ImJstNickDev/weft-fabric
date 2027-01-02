@@ -78,6 +78,36 @@ class ChunkTableTest {
 		}
 	}
 
+	/** Places that are not in the list can change the order of the others. */
+	@Test
+	void keepsTheOrderWhenOthersComeAndGo() {
+		Random random = new Random(7);
+		ChunkTable<String> table = new ChunkTable<>();
+		Long2ByteOpenHashMap places = new Long2ByteOpenHashMap();
+
+		for (int tick = 0; tick < 3000; tick++) {
+			long pos = random.nextInt(40) | (long) random.nextInt(4) << 32;
+
+			if (places.containsKey(pos)) {
+				places.remove(pos);
+				table.remove(pos);
+			} else {
+				byte reasons = (byte) random.nextInt(2);
+				places.put(pos, reasons);
+				table.set(pos, reasons);
+			}
+
+			List<String> expected = new ArrayList<>();
+
+			for (LongIterator keys = places.keySet().iterator(); keys.hasNext();) {
+				long key = keys.nextLong();
+				if (places.get(key) > 0) expected.add("chunk " + key);
+			}
+
+			assertEquals(expected, table.update(key -> "chunk " + key, chunk -> { }, chunk -> { }));
+		}
+	}
+
 	@Test
 	void knowsWhatIsNotReadyAnyMore() {
 		ChunkTable<String> table = new ChunkTable<>();
