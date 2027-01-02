@@ -513,7 +513,7 @@ net.minecraft.world.level.chunk.storage.SectionStorage	md*$lithium$lambda$lithiu
 net.minecraft.world.level.chunk.storage.SectionStorage	*	lock	The points of interest of a level; one lock per level together with the PoiManager.	2027-01-01	238cd1e6061be07e
 net.minecraft.world.level.dimension.end.EndDragonFight	*	only at rest	The fight against the dragon is in the End, and the End is never split into areas. That has to stay so: every end crystal that breaks anywhere in the End counts the crystals of the main island here.	2027-01-01	4f002039ca120423
 net.minecraft.world.level.entity.EntityLookup	*	frozen	New and removed entities are in the changes of the area until rest; nobody writes the table while areas run.	2027-01-01	9cee88c57c954483
-net.minecraft.world.level.entity.EntitySection	*	own chunk	The entities of one section of a chunk.	2027-01-01	fc7ca882c27489f9
+net.minecraft.world.level.entity.EntitySection	*	own chunk	The entities of one section of a chunk.	2027-01-02	565db64f1a4caa53
 net.minecraft.world.level.entity.EntitySectionStorage	*	frozen	A new section is in the changes of the area until rest, and a section that became empty stays until then. Lithium's box around a hopper cart makes sections too, through getOrCreateSection.	2027-01-01	9a520ebf06d2a6bb
 net.minecraft.world.level.entity.EntityTickList	*	frozen	New and removed entities are in the changes of the area until rest; nobody writes the list while areas run.	2027-01-01	6eb23225aabb4a9a
 net.minecraft.world.level.entity.PersistentEntitySectionManager	knownUuids	concurrent	One entry when an entity comes and one when it goes; the same UUID from two areas in one round is fault B.	2027-01-01	86211e676649472c
@@ -707,13 +707,18 @@ weftfabric.runtime.blockentities.BlockEntityMarks	marks	harmless	Every block ent
 weftfabric.runtime.census.Census	AREA_CLOCKS	own thread	Every area thread has a clock of its own, in a list for several threads.	2027-01-02	1304dee02bbea4d1
 weftfabric.runtime.census.Census	clock()	own thread	Every area thread has a clock of its own, in a list for several threads.	2027-01-02	17622d94a6401b39
 weftfabric.runtime.census.TickClock	*	context	The clock that counts the time of every place. Every area thread has one of its own.	2027-01-02	b7cfe1fcfb90902c
-weftfabric.runtime.chunklist.ChunkTable	isStale	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	ff96a1d7376c504b
-weftfabric.runtime.chunklist.ChunkTable	lost	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	fb5c88b0cc6df427
-weftfabric.runtime.chunklist.ChunkTable	places	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	57dd2f2b83f920f8
-weftfabric.runtime.chunklist.ChunkTable$Place	reasons	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	f65f3310ed0cf25c
+weftfabric.runtime.chunklist.ChunkTable	isStale	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	dfa88db4b599af4b
+weftfabric.runtime.chunklist.ChunkTable	lost	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	3153640d055898e7
+weftfabric.runtime.chunklist.ChunkTable	places	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	b89bbf3f23ca40a5
+weftfabric.runtime.chunklist.ChunkTable$Place	reasons	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	5e4e1bd9bb5c546f
 weftfabric.runtime.chunklist.InhabitedClock	done	only at rest	While areas share the turns each chunk remembers itself that it had one, and the clock stands still.	2027-01-02	ef903a365630f8b0
 weftfabric.runtime.compiled.SelectorPredicate	found	only at rest	Functions run at rest.	2027-01-02	37ee08b2f36067b1
 weftfabric.runtime.criteria.ProgressWatch	*	alone turn	The advancements of one player.	2027-01-01	48dabef2517917e6
+weftfabric.runtime.crowds.Crowd	boxes	own chunk	The boxes of the entities in one section of a chunk, side by side. Whoever comes, goes, moves or looks for somebody there has his turn in the area of this chunk.	2027-01-02	7cd298288a0da659
+weftfabric.runtime.crowds.Crowd	members	own chunk	The boxes of the entities in one section of a chunk, side by side. Whoever comes, goes, moves or looks for somebody there has his turn in the area of this chunk.	2027-01-02	3aa2504f9db4179f
+weftfabric.runtime.crowds.Crowd	present	own chunk	The boxes of the entities in one section of a chunk, side by side. Whoever comes, goes, moves or looks for somebody there has his turn in the area of this chunk.	2027-01-02	99dfec069c406dd8
+weftfabric.runtime.crowds.Crowd	size	own chunk	The boxes of the entities in one section of a chunk, side by side. Whoever comes, goes, moves or looks for somebody there has his turn in the area of this chunk.	2027-01-02	dcefea4db8dca854
+weftfabric.runtime.crowds.Crowds	crowd	own chunk	Made by the first search in the section and given up when few are left, both in turns of the area of this chunk.	2027-01-02	712b5133c208c811
 weftfabric.runtime.entityindex.EntityIndex	added()	frozen	Empties the index when an entity is added on another thread. Entities are only added at rest.	2027-01-01	b16ee0d6ea106e53
 weftfabric.runtime.entityindex.EntityIndex	find()	access	Answers only at rest. In a round an area goes through the entities as the game does, because the index does not know yet what has changed.	2027-01-02	26f37473d2326d47
 weftfabric.runtime.entityindex.EntityIndex	*	frozen	Follows the table of all entities, which changes only at rest. In a turn EntityIndex.tagChanged writes a note.	2027-01-02	6a56ec54401283c0
