@@ -95,7 +95,20 @@ def first_event(first, second, places=(), context=3):
                 left, right = different_part(left, right)
                 return [*(f"  both: {readable(line, 150)}" for line in before), f"  {first.name}: {readable(left)}", f"  {second.name}: {readable(right)}"]
             before = [*before[-context + 1:], left]
-    return ["  none: the traces are equal although the hashes are not"]
+    return _first_state(first, second) or ["  none: the traces are equal although the hashes are not"]
+
+
+def _first_state(first, second):
+    """What is not the same after the tick although the same things happened in each place. Lines about a state name no code."""
+    states = []
+    for folder in (first, second):
+        with (folder / "weftkit/trace.txt").open() as lines:
+            states.append({line for line in lines if line.endswith("\t\n")})
+    only = [sorted(states[0] - states[1]), sorted(states[1] - states[0])]
+    if not any(only):
+        return []
+    left, right = different_part(*(lines[0] if lines else "" for lines in only))
+    return [f"  none, but the state of {max(map(len, only))} things is different:", f"  {first.name}: {readable(left)}", f"  {second.name}: {readable(right)}"]
 
 
 def _by_place(lines, places):
@@ -108,7 +121,7 @@ def different_part(left, right, before=100, after=300):
     a, b = left.split("\t"), right.split("\t")
     if len(a) == len(b) == 4 and a[1] == b[1] and max(len(a[2]), len(b[2])) > before + after:
         start = next((index for index, (x, y) in enumerate(zip(a[2], b[2])) if x != y), min(len(a[2]), len(b[2])))
-        name = a[2].partition(":")[0]
+        name = a[2].partition(": ")[0]
         for line in (a, b):
             if start > before + len(name):
                 line[2] = f"{name}: ... {line[2][start - before:start + after]}"
