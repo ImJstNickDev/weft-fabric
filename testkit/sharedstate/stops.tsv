@@ -1,0 +1,107 @@
+# Where the walk through the code of a turn ends, because from there on no other area runs, or the code cannot run on this server.
+# class	method	kind	reason	called from	callers
+net.minecraft.server.level.ServerPlayer	tick	alone turn	a turn with a player in it is an alone turn		c1246f3bbf5b1432
+net.minecraft.world.entity.player.Player	tick	alone turn	a turn with a player in it is an alone turn		1f9ec5d8ce614ee2
+net.minecraft.server.level.ServerChunkCache	getChunkFutureMainThread	exit	a chunk that is not there		?
+net.minecraft.server.level.ServerChunkCache	runDistanceManagerUpdates	exit	a chunk that is not there		52a8fd4c6a964f93
+net.minecraft.server.level.GenerationChunkHolder	scheduleChunkGenerationTask	exit	a chunk that is not there		7e4acdd8345e66c2
+net.minecraft.server.level.ServerPlayer	die	exit	the death of a player always runs alone		5fc9ef709e7f8f21
+net.minecraft.server.level.ServerPlayer	awardKillScore	exit	always runs alone		ca7d948dcfec1304
+net.minecraft.advancements.AdvancementRewards	grant	exit	a reward with a function		70be970181ddbb37
+net.minecraft.server.level.ServerLevel	findLightningTargetAround	exit	lightning that was not foreseen		f9df71abc0de0b5c
+net.minecraft.world.entity.Entity	teleport	fault	stops the areas		9bb4aae91c3d4a81
+net.minecraft.server.level.ServerPlayer	teleport	fault	stops the areas		95938c6b55d2a7d1
+net.minecraft.world.item.enchantment.effects.RunFunction	apply	fault	stops the areas		2208d2bfa4f80afe
+net.minecraft.server.ServerFunctionManager	execute	fault	stops the areas		?
+net.minecraft.commands.Commands	*	fault	stops the areas		d9be1739b070a177
+net.minecraft.server.level.ServerChunkCache	move	fault	stops the areas		bc8c88ecfe5a3436
+net.minecraft.server.level.ServerLevel	updateSleepingPlayerList	fault	stops the areas		2070c7cb1e9b77bb
+net.minecraft.util.thread.BlockableEventLoop	execute	exit	a reviewed task runs at once and is seen where it is made, every other one is a late call		a0f8dfe980c1d835
+net.minecraft.util.thread.BlockableEventLoop	submit	exit	a reviewed task runs at once and is seen where it is made, every other one is a late call		?
+net.minecraft.util.thread.BlockableEventLoop	executeBlocking	exit	a reviewed task runs at once and is seen where it is made, every other one is a late call		8454328cc40e5b39
+net.minecraft.util.thread.BlockableEventLoop	executeIfPossible	exit	a reviewed task runs at once and is seen where it is made, every other one is a late call		?
+net.minecraft.util.thread.BlockableEventLoop	managedBlock	exit	a chunk that is not there		dae1b6861538563a
+net.minecraft.CrashReport*	*	exception	only after an exception, which ends the round		c69ae4e20b891970
+carpet.patches.EntityPlayerMPFake	*	alone turn	a turn with a player in it is an alone turn, also for the fake players of Carpet		99d86f2773f60f2f
+net.fabricmc.fabric.impl.base.event.ArrayBackedEvent	update	at start	an event puts its listeners together when a mod adds one		f92ba89802ac98e8
+net.minecraft.network.Connection	handleDisconnection	only at rest	a lost connection is handled between two ticks		9c6d3f337e39b914
+carpet.script.*	*	quiet	only with a Carpet script, and then the fork is undivided		96dd7115e46204c4
+net.minecraft.util.thread.AbstractConsecutiveExecutor	*	worker	tasks of the worker threads of the game, which have their own rules		67391eb2eeca40ad
+net.minecraft.server.players.OldUsersConverter	*	never	only for worlds older than Minecraft 1.7.6		9316fc4de5f26996
+me.lucko.fabric.api.permissions.v0.Permissions	*	alone turn	only players are asked for permissions		728dd8d90da52f6d
+net.minecraft.server.packs.*	*	at start	data packs are read when the server starts or reloads		f45d361671b55b16
+net.minecraft.server.level.ServerLevel	findNearestMapStructure	exit	looks for a structure far away: reads and makes chunks and fills a table of the level; the plan has no exit here yet		-
+*.client.*	*	never	code for the client		c0e6ea7eb97f8696
+net.minecraft.server.level.ChunkTaskDispatcher	*	worker	the queue of the chunk tasks belongs to the worker threads of the game		915768137fd2b540
+net.minecraft.network.codec.StreamEncoder+	encode	worker	a packet is normally written by a thread of the network, so a codec has nothing of its own		b2d0ad40ee7dc12e
+net.minecraft.network.PacketSendListener	lambda$*	worker	runs on a thread of the network after a packet was sent		33f2f95c291a68ad
+net.minecraft.network.Connection	doSendPacket	worker	runs on a thread of the network		20578ad4fd3d8e8e
+net.minecraft.nbt.NbtOps	*	worker	makes new tags out of others, also on the threads that read and write chunks		27c83df4ac532bdb
+net.minecraft.world.entity.player.Player	die	exit	the death of a player always runs alone		50433f40023112ad
+net.minecraft.world.entity.player.Player	remove	alone turn	players are only removed by their connection or by their own teleport		f0c95a64b38d69e8
+com.moulberry.axiom.render.*	*	never	code for the client		c20e86c8a390688c
+carpettisaddition.logging.*	*	quiet	only if somebody listens to a logger of Carpet, and then the fork is undivided		9f85e0bfb970baac
+net.minecraft.world.level.Level	blockEvent	never	a level of the server has its own version, which only notes the event		3930ca21ec6f2323
+net.minecraft.world.level.GameRules$*	set*	fault	stops the areas		11195ac4012f91a4
+net.minecraft.world.level.GameRules$*	onChanged	fault	stops the areas		?
+*	setItem	never	a turn only sets the slots of an animal or a villager, never those of a block or a menu	net.minecraft.world.entity.SlotAccess$3.set	b1290c09d0420c5b
+carpettisaddition.commands.lifetime.*	*	quiet	only while somebody tracks the lifetime of entities, and then the fork is undivided		2bb1d22f8c210466
+carpettisaddition.commands.raid.*	*	quiet	only while somebody tracks raids, and then the fork is undivided		defd41ab5141a538
+carpet.logging.*	*	quiet	only if somebody listens to a logger of Carpet, and then the fork is undivided		aeb47ec67342508c
+me.fzzyhmstrs.fzzy_config.validation.collection.*	*	at start	reads the settings out of the file when they are asked for the first time	me.fzzyhmstrs.fzzy_config.validation.ValidatedLazyField.getStoredValue	3f0a597110c613ae
+eu.pb4.placeholders.*	*	never	the configuration of servermessages only replaces two texts for players who are sent away, and no turn makes one of these	net.minecraft.network.chat.MutableComponent.*	3dd7151ed1cda8a5
+eu.pb4.placeholders.*	*	never	the configuration of servermessages only replaces two texts for players who are sent away, and no turn makes one of these	de.arvitus.servermessages.*	1b9101852189af83
+net.minecraft.network.FriendlyByteBuf	*	worker	a buffer belongs to the one who made it; packets are written and read by threads of the network, so what it calls has nothing of its own		672a896b055fdbbe
+net.minecraft.world.entity.vehicle.MinecartHopper	insert	quiet	only with the Carpet rule hopperMinecartItemTransfer, and then the fork is undivided		2ccc72fbdb57b25f
+net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase	tick	never	only asked for a cactus and a lily pad, and these do nothing but break	*.performBonemeal	9f8dc9e0a8fdd2f3
+de.maxhenkel.radio.radio.RadioManager	updateRadioStream	only at rest	a head with a radio in it is set by a player or read with its chunk		638000a11bb37b46
+net.minecraft.world.item.JukeboxSongPlayer	audioplayer$customPlay	never	a turn can only take a record out of a jukebox		0b88f2075dbd6f19
+net.minecraft.util.thread.BlockableEventLoop	schedule	note	the task is written down and runs later, when no area runs		9b04155728044637
+mezz.jei.*	*	never	this mod shows recipes on the client		bf77242859c183de
+net.minecraft.TracingExecutor	execute	worker	the task runs on a worker thread of the game		94ad43d59367b8d9
+net.minecraft.server.ServerScoreboard	createData	at start	the scoreboard is read when the server starts		c75ed9d492551f8f
+net.minecraft.core.RegistrySetBuilder*	*	never	only the makers of data packs use it		7f5babf12fd8a766
+net.minecraft.util.PlaceholderLookupProvider*	*	never	only used while data packs are read		bac35dbc6d577a5d
+net.minecraft.core.MappedRegistry$1	*	never	what a registry gives out while it is still being filled		91a055e558b2538e
+net.minecraft.world.level.chunk.storage.IOWorker	lambda$*	worker	reading and writing files happens on the thread for files		18f14badec71da33
+net.minecraft.world.level.border.WorldBorder$Settings	toWorldBorder	at start	the border is read when the level is made		d2924b6c9e09a830
+net.minecraft.world.level.lighting.LayerLightSectionStorage+	*	never	ScalableLux works out the light; nobody asks the light engine of the game		1110d5a70978de27
+net.minecraft.world.level.levelgen.feature.FossilFeature	place	never	what grows from a sapling or from bone meal is never a fossil		0fa5638420f6c9ad
+net.minecraft.world.level.levelgen.feature.FeatureCountTracker	*	never	a tool for the makers of the game		7e9865a3dc672a4f
+net.minecraft.world.level.block.entity.EnchantingTableBlockEntity	bookAnimationTick	never	only a client turns the book		27dcf42c16ab292b
+net.minecraft.world.level.block.StructureBlock	trigger	exit	an operator's block that changes up to 48 blocks around it makes a late call		3613dcbab826cd48
+net.minecraft.world.inventory.AbstractContainerMenu+	*	alone turn	only players have a menu open, and players have alone turns		6a1303ab6941d7d6
+net.minecraft.world.inventory.TransientCraftingContainer	*	alone turn	part of an open menu		4fe370b15d5e83af
+net.minecraft.world.inventory.ResultContainer	*	alone turn	part of an open menu		3b223bc1a4498268
+net.minecraft.world.inventory.MerchantContainer	*	alone turn	part of an open menu		1d5cb4fa64b09a8b
+net.minecraft.world.inventory.PlayerEnderChestContainer	*	alone turn	part of an open menu		805697ab5191eef9
+net.minecraft.world.inventory.Slot+	*	alone turn	part of an open menu		f05793c4b5384342
+net.minecraft.world.inventory.DataSlot$*	*	alone turn	part of an open menu		1cc43c700fa03424
+fuzs.fastitemframes.handler.ItemFrameHandler	lambda$onEntityLoad$*	note	a task for the server, made when an item frame is added to a level		1af83f6ee11587fb
+net.minecraft.server.level.WorldGenRegion	*	never	the view of a chunk that is being made; a turn always has the level itself		57f7fdcd1da0de4b
+io.github.thecsdev.betterstats.*	*	alone turn	statistics of players		a321b7fc3b9747a1
+me.fzzyhmstrs.fzzy_config.screen.*	*	never	the screens of a client		ae702c8ca6ff4f9c
+me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedCondition*	*	never	no mod of the pack has a setting that depends on another one		90cc2358d8fa1cee
+net.blay09.mods.balm.fabric.event.FabricBalmEvents	fireEvent*	never	turns report falls, damage, healing, deaths and growing plants this way, and no mod of the pack listens to them		42cab4062409bb9c
+carpet.utils.WoolTool	carpetPlacedAction	alone turn	only when a player places a carpet		ac10cf0bd0f14633
+net.eidee.minecraft.experiencebottler.screen.*	*	alone turn	part of an open menu		31f835f4023734c5
+team.creative.creativecore.common.gui.*	*	alone turn	part of an open menu		95ba462a77c37e03
+team.creative.creativecore.common.util.*	*	never	shapes made of many boxes; no mod of the pack makes one		2f2acdba79d1f2b5
+net.minecraft.TracingExecutor	lambda$*	worker	runs on a thread of the pool		a4959272edc0f05d
+xaero.*	*	never	the map of a client		df5af0cdea525102
+fuzs.puzzleslib.impl.config.ConfigDataHolderImpl	getOrCreateDefaultConfig	at start	only for a mod whose settings could not be read when the server started		8335af4dce2b3328
+net.minecraft.world.item.component.ItemAttributeModifiers$Display*	*	never	text that only a client shows		7d80047efb181be8
+*	test	never	the filter on the parts of an item only compares the kind of a part with a list (CopyComponentsFunction makes the only one)	net.minecraft.core.component.DataComponentMap$3.*	9ecb45349403a21f
+*	*lambda$*	never	the filter on the parts of an item only compares the kind of a part with a list (CopyComponentsFunction makes the only one)	net.minecraft.core.component.DataComponentMap$3.*	232ef68ed43365d8
+net.minecraft.server.players.ProfileResolver+	fetchByNameOrId	worker	the profile of a player is looked up on the pool of the game for slow things; the turn only asks later whether the answer is there	net.minecraft.world.item.component.ResolvableProfile$Dynamic.*	eb450f3278d4a029
+com.peek.*	*	alone turn	when a player dies, and that always happens alone	com.peek.PeekMod.*	698111c22a03efd4
+me.roundaround.custompaintings.server.registry.ServerPaintingRegistry	<init>	at start	the list of all paintings is made when the server loads its first level		80e052f59268fe3c
+weftfabric.runtime.areas.Here	callAtRest	exit	the server thread makes the call while all others stand		-
+*	*	exit	the server thread makes the call while all others stand	weftfabric.runtime.areas.Exits.leave	-
+*	*	exit	the server thread makes the call while all others stand	weftfabric.runtime.areas.Exits.waitForChunk	-
+*	*	note	done at rest, in the order of the areas	weftfabric.runtime.areas.Notes.make	-
+weftfabric.runtime.areas.CountedTurn	*	never	only in the form that counts and forks nothing		-
+weftfabric.runtime.areas.Guard	report	fault	stops the areas		-
+weftfabric.runtime.structures.StructureStarts	begin	exit	an area makes a late call for it		-
+net.minecraft.world.entity.raid.Raids	createOrExtendRaid	alone turn	only a player with an omen starts a raid, and his turn is alone		-
+net.minecraft.world.entity.PortalProcessor	getPortalDestination	alone turn	who stands in a portal has an alone turn		76056986e1fd1740

@@ -1,0 +1,767 @@
+# What a turn can change, and why two areas can still run at the same time. The command "testkit.py shared-state" checks this list; docs/testing.md explains it.
+# Names are those of Mojang. A star as field stands for all fields of the class that have no row of their own. Brackets mean a method that the scan cannot see through.
+# class	field	treatment	why this is safe	read on	number of the code
+ca.spottedleaf.starlight.common.light.StarLightInterface$LightQueue	*	note	What the light has to work out again; the methods are synchronized, but the ticket that goes with a chunk is not, so a turn writes down its tasks and hands them over at rest.	2027-01-01	17541f7d5873a7a9
+ca.spottedleaf.starlight.common.light.StarLightInterface$LightQueue$ChunkTasks	*	note	What the light has to work out again; the methods are synchronized, but the ticket that goes with a chunk is not, so a turn writes down its tasks and hands them over at rest.	2027-01-01	a6ef8acfadf41789
+carpet.helpers.HopperCounter	*	quiet	Only counted with the rule hopperCounters.	2027-01-01	6e1821c4406ba352
+carpet.helpers.OptimizedExplosion	*	quiet	Only used with the rules optimizedTNT and optimizedTNTHighPriority.	2027-01-01	dbd0c9b06a48ec16
+carpet.helpers.RedstoneWireTurbo	*	quiet	Only used with the rule fastRedstoneDust.	2027-01-01	a822bf69b11d2226
+carpet.helpers.RedstoneWireTurbo$UpdateNode	*	quiet	Only used with the rule fastRedstoneDust.	2027-01-01	5e7b9fb41e41c3ee
+carpet.logging.logHelpers.PacketCounter	totalOut	harmless	A count of sent packets that only /log packets shows; it can miss one.	2027-01-01	da65d965da876341
+carpet.utils.CarpetProfiler	*	quiet	Only written while somebody runs /profile.	2027-01-01	d71d973746bc3bd5
+carpet.utils.SpawnReporter	*	quiet	Only written while /spawn tracking is on.	2027-01-01	e437a9a1437cf737
+carpettisaddition.commands.lifetime.utils.LifetimeMixinUtil	xpOrbSpawningReason	own thread	A ThreadLocal, and only set while /lifetime tracking is on.	2027-01-01	b145e87ce29f7dc9
+carpettisaddition.helpers.carpet.tweaks.logger.projectile.TrajectoryLoggerUtil	currentEntity	own thread	A ThreadLocal; the projectile that was made last, only read by /log projectiles.	2027-01-01	6aa5b9c132df5173
+carpettisaddition.helpers.carpet.tweaks.logger.projectile.VisualizeTrajectoryHelper	VISUALIZE_SNOWBALLS	quiet	Only for snowballs that /log projectiles made to show a path.	2027-01-01	a1b3993b91c9568d
+carpettisaddition.helpers.carpet.tweaks.rule.creativeNoClip.CreativeNoClipHelper	exceptSpectatorPredicateIgnoreNoClipPlayers	own thread	A ThreadLocal, and only set with the rule creativeNoClip.	2027-01-01	afc1a6cdf1c10b3a
+carpettisaddition.helpers.rule.hopperNoItemCost.HopperNoItemCostHelper	woolColor	own thread	A ThreadLocal, and only set with the rule hopperNoItemCost.	2027-01-01	b95c0ee0030f199b
+carpettisaddition.helpers.rule.largeBarrel.LargeBarrelHelper	*	own thread	ThreadLocals, set and taken back around one question.	2027-01-01	616eec005baab0bf
+carpettisaddition.helpers.rule.optimizedHardHitBoxEntityCollision.OptimizedHardHitBoxEntityCollisionHelper	checkHardHitBoxEntityOnly	own thread	A ThreadLocal, set and taken back around one search.	2027-01-01	dbb6126a92209574
+carpettisaddition.helpers.rule.preciseEntityPlacement.PreciseEntityPlacer	spawnEggTargetPos	own thread	A ThreadLocal, only set when a player uses a spawn egg.	2027-01-01	1e1f587727d9ca74
+carpettisaddition.helpers.rule.spawnBabyProbably.SpawnBabyProbablyHelper	RANDOM	already safe	A java.util.Random, which is made for several threads, and only asked with the rule spawnBabyProbably.	2027-01-01	156f7e4da9a8c71e
+carpettisaddition.helpers.rule.spawnJockeyProbably.SpawnJockeyProbablyRandomizer	RANDOM	already safe	A java.util.Random, which is made for several threads, and only asked with the rule spawnJockeyProbably.	2027-01-01	d62f8a3b056d4d03
+carpettisaddition.helpers.rule.spawnLeaderZombieProbably.SpawnLeaderZombieProbablyHelper	RANDOM	already safe	A java.util.Random, which is made for several threads, and only asked with the rule spawnLeaderZombieProbably.	2027-01-01	4199f1cdf2401442
+carpettisaddition.helpers.rule.updateSuppressionSimulator.UpdateSuppressionSimulator	mixinextras$bridge$run$*()	quiet	Only with the Carpet rule updateSuppressionSimulator.	2027-01-01	423edca5c5c9d52c
+carpettisaddition.logging.loggers.microtiming.MicroTimingLogger	tickPhase	harmless	The phase of the tick for a logger. While somebody listens to it the fork is undivided, and otherwise nobody reads it.	2027-01-02	-
+carpettisaddition.utils.EntityUtils	getPlayerGameMode()	never	Asks the client only about a player of a client.	2027-01-01	2d07d7625f9b6e91
+carpettisaddition.utils.EntityUtils	lambda$getPlayerGameMode$0()	never	Code for a player of a client.	2027-01-01	ccc2425a9e110297
+carpettisaddition.utils.GameUtils	isOnServerThread()	quiet	Only asked by a logger of Carpet and with the rule tntRandomRange.	2027-01-01	8314ead49bb0e5ca
+carpettisaddition.utils.ReflectionUtils	getField()	own turn	Reads the log helper of the explosion that is just being made.	2027-01-01	77713c868276de04
+carpettisaddition.utils.ReflectionUtils	lambda$constructor$1()	quiet	Only with the Carpet rule largeBarrel.	2027-01-01	5d7331ad91adb236
+carpettisaddition.utils.ReflectionUtils	lambda$invoker$0()	quiet	Only with the Carpet rule largeBarrel.	2027-01-01	e992792a2304fc5d
+com.aizistral.nochatreports.common.config.NCRConfig	*	at start	The settings, read from a file when the mod starts (NCRCore.setup); a question only reads them again if they are missing.	2027-01-01	6c3233f0cd0274b8
+com.communi.suggestu.scena.fabric.platform.configuration.FabricConfigurationSource	activeSource	constant after start	The settings of a mod, read when it starts; a turn only looks at them.	2027-01-01	40eac2b6cca73d55
+com.communi.suggestu.scena.fabric.platform.configuration.FabricConfigurationSource	localSource	constant after start	The settings of a mod. Only writing the settings adds something, which no turn does.	2027-01-01	1cc6a21da596eb15
+com.communi.suggestu.scena.fabric.platform.configuration.FabricConfigurationValue	value	harmless	A setting, looked up at the first question; the same value every time.	2027-01-01	a96260a2861d6128
+com.dooji.underlay.UnderlayManager	OVERLAYS	already safe	ConcurrentHashMaps, and only a player puts a block under another one.	2027-01-01	9120777aff3fc3c8
+com.dooji.underlay.UnderlayPersistenceHandler	PENDING_SAVES	already safe	A ConcurrentHashMap.	2027-01-01	646eb20bef38b9fa
+com.github.getchoo.smoothboot.SmoothBoot	*	at start	The pools of threads are made with these settings when the game asks for them for the first time, long before the first turn.	2027-01-01	e8bc9563774d8d39
+com.github.getchoo.smoothboot.config.SmoothBootConfig$ThreadCount	*	at start	Settings, put right once after they were read from the file.	2027-01-01	19f4c9a553329815
+com.github.getchoo.smoothboot.config.SmoothBootConfig$ThreadPriority	*	at start	Settings, put right once after they were read from the file.	2027-01-01	00bdba87ae412c08
+com.github.quiltservertools.ledger.actions.AbstractActionType	*	own turn	One line for the log, filled right after it was made.	2027-01-01	45682d84a138cf53
+com.github.quiltservertools.ledger.config.ActionsSpec	*	constant after start	The names of the settings, made when the class is loaded.	2027-01-01	75b4f1a58c3b556e
+com.github.quiltservertools.ledger.config.ColorSpec	INSTANCE	constant after start	A part of the settings, which are put together when the mod starts; a turn only looks at them.	2027-01-01	8deabbc0f0ec3770
+com.github.quiltservertools.ledger.config.DatabaseSpec	INSTANCE	constant after start	A part of the settings, which are put together when the mod starts; a turn only looks at them.	2027-01-01	8deabbc0f0ec3770
+com.github.quiltservertools.ledger.config.LedgerConfigKt	config	constant after start	The settings, read when the mod starts; a turn only looks at them.	2027-01-01	e600ec98dbe64060
+com.github.quiltservertools.ledger.config.NetworkingSpec	INSTANCE	constant after start	A part of the settings, which are put together when the mod starts; a turn only looks at them.	2027-01-01	8deabbc0f0ec3770
+com.github.quiltservertools.ledger.config.SearchSpec	INSTANCE	constant after start	A part of the settings, which are put together when the mod starts; a turn only looks at them.	2027-01-01	8deabbc0f0ec3770
+com.github.quiltservertools.ledger.database.ActionQueueService	queue	already safe	A LinkedBlockingQueue that another thread empties already today. The order of lines from different areas can differ.	2027-01-01	8a851409f05729c1
+com.hypherionmc.craterlib.core.event.CraterEventBus	lambda$registerListenerMethods$1()	harmless	Calls the methods of mods that listen to an event; on a server no mod of the pack listens.	2027-01-01	248288f5008f0efb
+com.khazoda.plushables.block.util.VoxelShapeHelper	rotateShape()	own turn	The shapes that the method itself made; the lambda ends with the method.	2027-01-01	88b5c3efe833d5c4
+com.mojang.math.Transformation	*	own entity	How one display entity is turned; it was read for this entity. The shared one that changes nothing is worked out before the first turn.	2027-01-01	e1c2642ffd33b1fa
+com.moulberry.axiom.AxiomServer	calculatePermissions()	concurrent	Asks the permissions mod what a player may do. The answer comes from LuckPerms, whose tables are made for several threads.	2027-01-01	8841cd42bdc73c56
+com.moulberry.axiom.AxiomServer	checkedForFabricPermissionAPI	harmless	Written before the method it stands for, so for a moment a second thread could think that there is none; a player who uses Axiom then has no extra rights for one question.	2027-01-01	1a4cd3e9f3ec6a93
+com.moulberry.axiom.AxiomServer	permissionCheckMethod	harmless	The method of another mod that answers questions about permissions, looked up at the first question; the same every time.	2027-01-01	63e9d6b2be8e33c6
+com.moulberry.axiom.AxiomServer	playerPermissions	concurrent	What each player who uses Axiom may do, worked out at the first question. Every game event that a player causes asks, also in the turn of his arrow.	2027-01-01	337955c69f43dde8
+com.moulberry.axiom.capabilities.Capability	allowedByServer()	never	Asks the client; the code that calls it first looks whether it is on a client.	2027-01-01	496578819ec749b9
+com.moulberry.axiom.capabilities.Capability	isEnabled()	never	Asks the client; the code that calls it first looks whether it is on a client.	2027-01-01	935b8c18422f1c68
+com.moulberry.axiom.restrictions.AxiomPermissionSet	calculated	harmless	Stored before it is filled, so at the first question a second area can be told that a player may not use Axiom. A turn only asks whether a player who flies through blocks sets off a pressure plate and the like, and all later answers are right.	2027-01-01	e15c132ed86c6ab4
+com.mrerenk.mapdistancefix.config.ModConfig	instance	alone turn	The settings, read from a file at the first question. They are only asked when a mark is put on a map, and that happens in the turn of a player who carries the map, which is alone, or at rest.	2027-01-01	59a20116032d722e
+com.natamus.collective_common_fabric.check.RegisterMod	shouldDoCheck	alone turn	Only asked and changed when a player comes into a level.	2027-01-01	79336081cebbb004
+com.natamus.collective_common_fabric.data.BlockEntityData	cachedBlockEntities	quiet	Every new and every removed block entity asks here, but no mod of the pack has put a type of block entity on the list, so nothing is ever written. A test at the start has to check that the list is still empty.	2027-01-01	badb3eef804b3a69
+com.natamus.collective_common_fabric.data.GlobalVariables	random	already safe	A random source of Java, which every thread may ask. It only chooses the names of villagers.	2027-01-01	5c179040bf6f3e0c
+com.natamus.collective_common_fabric.events.CollectiveEvents	entitiesToRide	never	For mods that replace one kind of animal by another one. No mod of the pack asks for that.	2027-01-01	8856c7bb1bfc5d1b
+com.natamus.collective_common_fabric.events.CollectiveEvents	entitiesToSpawn	never	For mods that replace one kind of animal by another one. No mod of the pack asks for that.	2027-01-01	7177037fbeee1a00
+com.natamus.collective_common_fabric.features.PlayerHeadCacheFeature	cachedPlayerHeadsMap	never	Only for players, and only if another mod switches it on. No mod of the pack does.	2027-01-01	cb18886baa96c4d6
+com.natamus.followersteleporttoo_common_fabric.events.TeleportEvent	teleportedfollowers	concurrent	Pets that came along with their owner and cannot be hurt for some seconds. Each pet only asks for itself, and the owner teleports when no other area runs.	2027-01-01	a34cfde0b8be1cc6
+com.supermartijn642.chunkloaders.capability.ChunkLoadingCapability	*	note	Which chunks each player's loaders keep; placing and removing a loader in a turn is written down and done at rest.	2027-01-01	3bb3fa0782c628d3
+com.supermartijn642.core.block.BaseBlock	getLootTable()	at start	Asks the functions that the mod gave to its block for the name of the loot table. Every block is asked before the first turn.	2027-01-01	240f76d705eaebe4
+com.supermartijn642.core.block.BaseBlock	*	at start	The name and loot table of a block, worked out at the first question, long before the first turn.	2027-01-01	e8542d5e0d7edb6e
+com.supermartijn642.core.item.BaseBlockItem	resolvedRegistryDependencies	at start	The name and the default data of an item, worked out at the first question; all items are asked before the first turn.	2027-01-01	c90d39d37ef79e65
+com.supermartijn642.core.item.BaseItem	resolvedRegistryDependencies	at start	The name and the default data of an item, worked out at the first question; all items are asked before the first turn.	2027-01-01	712184bb53396011
+com.terraformersmc.biolith.impl.biome.DimensionBiomePlacement	EVALUATING_BIOME_POS	own thread	A ThreadLocal.	2027-01-01	2b26c7bbab164403
+com.terraformersmc.biolith.impl.biome.DimensionBiomePlacement	EVALUATING_WORLD	own thread	A ThreadLocal.	2027-01-01	289357a7843289e1
+com.terraformersmc.biolith.impl.biome.DimensionBiomePlacement	biomesInjected	constant after start	Written while the list of biomes is made.	2027-01-01	993eaaaeb93b9994
+com.terraformersmc.biolith.impl.biome.SimpleArrayIterator	index	own turn	An iterator.	2027-01-01	192f7b209fcbda47
+com.terraformersmc.biolith.impl.compat.TerraBlenderCompatFabric	getBiome()	never	Only with the mod TerraBlender, which is not in the pack.	2027-01-01	31b278ae20a17438
+com.terraformersmc.biolith.impl.config.BiolithState	biomeReplacements	constant after start	Read from its file when the level is made.	2027-01-01	8d070422aa26e50e
+com.tiviacz.travelersbackpack.attachment.TravelersBackpackAttachment	*	own entity	The backpack that one player or mob wears.	2027-01-01	380020b9ebe7af9f
+com.tiviacz.travelersbackpack.common.recipes.BackpackUpgradeRecipe	placementInfo	harmless	Worked out at the first question; the same every time.	2027-01-01	59a25c9a0ef43869
+com.tiviacz.travelersbackpack.compat.comforts.ComfortsCompat	getComfortsSleepingBagColor()	never	Only with the mod Comforts, which is not in the pack.	2027-01-01	eb4c4505d484e0b1
+com.tiviacz.travelersbackpack.compat.toughasnails.ToughAsNailsPotionEffect	affectDrinker()	never	Only with the mod Tough As Nails, which is not in the pack.	2027-01-01	06f31b2b9f4c1bd6
+com.tiviacz.travelersbackpack.compat.toughasnails.ToughAsNailsWaterCanteenEffect	affectDrinker()	never	Only with the mod Tough As Nails, which is not in the pack.	2027-01-01	95cd0bdc96d18065
+com.tiviacz.travelersbackpack.compat.toughasnails.ToughAsNailsWaterEffect	affectDrinker()	never	Only with the mod Tough As Nails, which is not in the pack.	2027-01-01	d7fb9261346f20d9
+com.tiviacz.travelersbackpack.component.ComponentUtils	getWearingBackpack()	never	Asks Trinkets or Accessories only if one of these mods is there, and the pack has neither.	2027-01-01	b3de0f2ed3fb4d7d
+com.tiviacz.travelersbackpack.component.ComponentUtils	isWearingBackpack()	never	Asks Trinkets or Accessories only if one of these mods is there, and the pack has neither.	2027-01-01	5ee7673603f3c058
+com.tiviacz.travelersbackpack.handlers.ScreenRenderHandler	renderAboveContents()	never	Code for the client.	2027-01-01	266b5a956bf6b2ee
+com.tiviacz.travelersbackpack.init.ModBlockEntityTypes$BackpackStorage$1	val$baseIt	own turn	An iterator.	2027-01-01	de4363b6c1b37603
+com.tiviacz.travelersbackpack.inventory.BackpackWrapper	requestScreenUpdate()	never	Only asks for the screen if a player of a client has the backpack open.	2027-01-01	9093ae2ea7625471
+com.tiviacz.travelersbackpack.inventory.BackpackWrapper	*	own block entity	The content of one backpack.	2027-01-01	f6c5d2ca61ec4d3a
+com.tiviacz.travelersbackpack.inventory.FluidTank	*	own block entity	The tank of one placed backpack. The wrapper DUMMY, which all backpacks without content share, is never asked for its storage (ModBlockEntityTypes checks this).	2027-01-01	0c5773e7a51a8767
+com.tiviacz.travelersbackpack.inventory.UpgradeManager	*	own block entity	The upgrades of one placed backpack; only its own area reaches it. What players wear changes in alone turns.	2027-01-01	513964c084a38ec0
+com.tiviacz.travelersbackpack.inventory.upgrades.FilterSettingsBase	*	own block entity	The filter of an upgrade in one placed backpack; the screen of the backpack is only used in alone turns.	2027-01-01	ae72874e115deb03
+com.tiviacz.travelersbackpack.inventory.upgrades.smelting.AbstractSmeltingUpgrade	*	own block entity	The furnace upgrade of one placed backpack.	2027-01-01	d66874ff9f8d5b67
+cz.lukesmith.automaticsorter.config.ModConfig	INSTANCE	at start	The settings, read from a file at the first question; only the sorter asks, and block entities work at rest.	2027-01-01	372611f94e439670
+cz.lukesmith.automaticsorter.inventory.inventoryAdapters.AssortedInventoryAdapter	extractItem()	never	Only for the chests of a mod that is not in the pack; the sorter also works at rest.	2027-01-01	7a3793e97f6fbb7a
+cz.lukesmith.automaticsorter.inventory.inventoryAdapters.AssortedInventoryAdapter	insertItem()	never	Only for the chests of a mod that is not in the pack; the sorter also works at rest.	2027-01-01	a4f4424cdab36c26
+cz.lukesmith.automaticsorter.inventory.inventoryUtils.AssortedInventoryUtil	getAssortedStorageItemStackStorageHandler()	never	Only for the chests of a mod that is not in the pack; the sorter also works at rest.	2027-01-01	c6c8eebb4b70cb53
+cz.lukesmith.automaticsorter.inventory.inventoryUtils.AssortedInventoryUtil	getInventoryAdapter()	never	Only for the chests of a mod that is not in the pack; the sorter also works at rest.	2027-01-01	1464662d7e43201e
+cz.lukesmith.automaticsorter.inventory.inventoryUtils.ExpandedInventoryUtil	getExpandedStorageInventory()	never	Only for the chests of a mod that is not in the pack; the sorter also works at rest.	2027-01-01	64bad0e6d2a6cf30
+cz.lukesmith.automaticsorter.inventory.inventoryUtils.ExpandedInventoryUtil	getInventoryAdapter()	never	Only for the chests of a mod that is not in the pack; the sorter also works at rest.	2027-01-01	1571074763fbfef0
+de.arvitus.servermessages.Config	cache	concurrent	Texts that the owner replaced, in a table for several threads.	2027-01-02	2f972ffe896dabe9
+de.arvitus.servermessages.Config	data	at start	The settings, read from a file at the first question for a text.	2027-01-01	313ca096112ad08d
+de.arvitus.servermessages.ContextStore	data	concurrent	Who a message is about: written for every death that is told to somebody, and only read for texts that the owner replaced. If he ever replaces death messages, every area needs its own, or one message could name the other mob.	2027-01-01	b6a710ec4264ae82
+de.maxhenkel.audioplayer.api.AudioPlayerModule	*	own turn	Filled while it is read.	2027-01-01	1e94ecd1d7e0868b
+de.maxhenkel.audioplayer.audioloader.AudioData	saveToItem()	harmless	Tells listeners that an item got a sound; no mod of the pack listens (nobody else names ItemEvents).	2027-01-01	5c9df503648cfa2e
+de.maxhenkel.audioplayer.audioplayback.PlayerManager	instance	at start	Made at the first question without a lock; two of them would mean two pools of threads.	2027-01-01	141487540942aa9e
+de.maxhenkel.audioplayer.audioplayback.PlayerManager	players	already safe	A ConcurrentHashMap.	2027-01-01	7970630579c9a7d8
+de.maxhenkel.radio.radio.RadioManager	instance	constant after start	Made when the first chunk is read.	2027-01-02	0e74796db564b454
+dev.architectury.core.fluid.SimpleArchitecturyFluidAttributes	lambda$blockSupplier$4()	never	No mod of the pack makes a fluid this way.	2027-01-01	5f521e449949ef4b
+dev.architectury.core.fluid.SimpleArchitecturyFluidAttributes	lambda$bucketItemSupplier$3()	never	No mod of the pack makes a fluid this way.	2027-01-01	8b381449f8724822
+dev.architectury.core.fluid.SimpleArchitecturyFluidAttributes	lambda$ofSupplier$1()	never	No mod of the pack makes a fluid this way.	2027-01-01	ebba0237fc0c520c
+dev.architectury.core.fluid.SimpleArchitecturyFluidAttributes	lambda$ofSupplier$2()	never	No mod of the pack makes a fluid this way.	2027-01-01	bb5ababc5d05d407
+dev.architectury.event.EventFactory	invokeMethod()	harmless	Calls the listeners of an event; the scan finds them anyway because the game calls the interface of the event, and no mod of the pack listens to one that a turn reports.	2027-01-01	c0e288f69b0d4eb1
+dev.architectury.event.EventFactory$EventImpl	invoker	harmless	Made at the first event; at worst twice, and both do the same.	2027-01-01	a3ed293678c9ab5e
+dev.architectury.registry.fabric.CreativeTabRegistryImpl$2	tab	harmless	Looked up at the first question; the same every time.	2027-01-01	ab87bc4f9162791a
+dev.architectury.registry.registries.DeferredRegister$Entry	holder	harmless	Looked up at the first question; the same every time.	2027-01-01	086da45a2c996290
+dev.architectury.registry.registries.RegistrarManager	MANAGER	already safe	A ConcurrentHashMap that is filled when mods register their things.	2027-01-01	95036926806ae6ff
+dev.architectury.registry.registries.fabric.RegistrarManagerImpl$RegistrarImpl$1	holder	harmless	Looked up at the first question; the same every time.	2027-01-01	179fc8c8f48cc84a
+fi.dy.masa.servux.dataproviders.StructureDataProvider	timeouts	only at rest	Which chunks a player with a structure map has seen; changed when a chunk is sent.	2027-01-01	f48d8fbe7e93643e
+fr.gallonemilien.cache.CacheManager	*	alone turn	Tables of horses that are ridden; only tickRidden writes them, and then a player sits on the horse.	2027-01-01	25f1abcbe7c627b8
+fr.gallonemilien.config.ModConfig	*	alone turn	The settings, read at the first question; only asked for a horse with a rider.	2027-01-01	d83dee63d5c4c864
+fr.gallonemilien.speed.BlockSpeed	blockSpeedCache	alone turn	Tables of horses that are ridden; only tickRidden writes them, and then a player sits on the horse.	2027-01-01	45e460cddd609d54
+fuzs.easyanvils.handler.BlockConversionHandler	BLOCK_STATE_CONVERSIONS_CACHE	already safe	A table made for several threads (MapMaker); the answer for a block is always the same.	2027-01-01	61a689d77e5694d0
+fuzs.forgeconfigapiport.fabric.impl.core.ModConfigEventsHelper$ConfigEvents	HOLDERS_BY_MOD_ID	constant after start	The settings of a mod, read when it starts.	2027-01-01	147d481118389b85
+fuzs.forgeconfigapiport.fabric.impl.network.ConfigSync	configsToSync	constant after start	The settings of a mod, read when it starts.	2027-01-01	a29d0f5ad804e2a1
+fuzs.limitlesscontainers.fabric.api.limitlesscontainers.v1.LimitlessSlotStorage	WRAPPERS	already safe	A table made for several threads (MapMaker). At worst two areas make the same wrapper twice, and it has nothing of its own.	2027-01-01	11378f027a1d7c82
+fuzs.linkedchests.world.level.block.entity.DyeChannelManager	dyeChannels	alone turn	One store of items per colour for the whole server: whoever reaches a linked chest needs an alone turn. A hopper cart and a copper golem are asked before their turn; an item that lies in a hopper in front of such a chest makes the hopper work in the same way and has to be asked too.	2027-01-01	c32e7261128f23ed
+fuzs.linkedchests.world.level.block.entity.LinkedChestOpenersCounter	*	alone turn	Who has a linked chest open: players and copper golems, and both have alone turns there.	2027-01-01	7c13c0185b79d595
+fuzs.permanentsponges.util.LiquidAbsorptionHelper	SPONGE_RADIUS	lock	A plain map that gets an entry per radius at the first random tick of a sponge. Only getSpongeRadius uses it.	2027-01-01	007ad1d09ddb52e5
+fuzs.puzzleslib.api.config.v3.ConfigDataHolder	lambda$addCallback$0()	at start	What a mod does when its settings were read: at the start, or at rest after somebody changed the file.	2027-01-01	a87c73c251c8e8be
+fuzs.puzzleslib.api.item.v2.EnchantingHelper	getDamageFilteredValueEffectBonus()	own turn	A number that the method itself made; the lambda ends with the method.	2027-01-01	b456aa448474b42a
+fuzs.puzzleslib.api.item.v2.EnchantingHelper	getEntityFilteredValueEffectBonus()	own turn	A number that the method itself made; the lambda ends with the method.	2027-01-01	e32dfeb064a85a28
+fuzs.puzzleslib.api.item.v2.EnchantingHelper	getItemFilteredValueEffectBonus()	own turn	A number that the method itself made; the lambda ends with the method.	2027-01-01	b5d44d8491077df1
+fuzs.puzzleslib.api.item.v2.EnchantingHelper	getUnfilteredValueEffectBonus()	own turn	A number that the method itself made; the lambda ends with the method.	2027-01-01	5d5733b4ee8a6c6e
+fuzs.puzzleslib.api.item.v2.EnchantingHelper	has()	own turn	An answer that the method itself made; the lambda ends with the method.	2027-01-01	985d4365a1e50ac7
+fuzs.puzzleslib.api.item.v2.ItemHelper	lambda$hurtAndBreak$1()	own turn	Shows that an item broke. In a turn only the bone meal of a villager gets here, and it gives a function that does nothing.	2027-01-01	2cb607ed8653c9da
+fuzs.puzzleslib.api.util.v1.ShapesHelper	rotate()	own turn	The shapes that the method itself made; the lambda ends with the method.	2027-01-01	8185fbd67d436445
+fuzs.puzzleslib.impl.config.ConfigDataHolderImpl	*	constant after start	The settings of a mod, read when it starts; a second set is only made for a mod whose settings could not be read.	2027-01-01	a63f9b3f59303704
+fuzs.puzzleslib.impl.config.serialization.ConfigDataSetImpl	dissolved	at start	The list of blocks or items that a setting stands for, made at the first question and thrown away after a reload. It is finished before it is stored, so at worst it is made twice.	2027-01-01	c8ab823b2db0fdc8
+fuzs.puzzleslib.impl.config.serialization.ConfigDataSetImpl$EntryHolder	EMPTY_DATA	constant after start	An array without places, so nothing in it can change.	2027-01-01	eb9ac56e9a9ad24a
+fuzs.puzzleslib.impl.init.LazyHolder	*	concurrent	Looks its block or item up at the first question and then forgets how to. bindHolder does that under a lock, and every question goes through it first.	2027-01-01	5d6ab9996cef40e9
+fuzs.spikyspikes.util.DestroyEffectsHelper	lambda$addDestroyEffects$0()	never	Little pieces of a broken block, which only a client shows.	2027-01-01	7c569c314d65fef1
+fuzs.strawstatues.core.ClientProxy	createStrawStatue()	never	The server has its own way to make a straw statue.	2027-01-01	334721767a0ce7ac
+fuzs.universalbonemeal.handler.UseBoneMealHandler	blockToBehavior	harmless	A table that nobody can change, made at the first question; at worst made twice.	2027-01-01	33f7fbdc59505fd5
+fuzs.universalbonemeal.world.level.block.behavior.CoralBehavior	plantToBlock	harmless	A table that is finished before it is stored here and not changed afterwards; at worst made twice. In a turn only villagers use bone meal, and only on crops, so nobody asks for it.	2027-01-01	df9ded04fdba9c55
+io.wispforest.owo.text.TranslationContext	translationStack	own thread	A ThreadLocal.	2027-01-01	ae2be2285900ad1b
+java.lang.ClassValue$ClassValueMap	*	already safe	What Java remembers about a class. It has a lock of its own for that.	2027-01-02	-
+jeresources.profiling.DummyWorld	spawnedEntities	never	A level of its own that the mod only makes while its command runs; no turn works on it.	2027-01-01	b0d7904fb8fa198d
+me.drex.antixray.common.util.Arguments	*	own thread	ThreadLocals.	2027-01-01	369396dcbdfe1add
+me.fzzyhmstrs.fzzy_config.validation.ValidatedLazyField	*	at start	A setting that is read out of the file at the first question, in two steps and without a lock; all of them have to be asked once before the first turn.	2027-01-01	2a3866a52c613b20
+me.katanya04.minespawners.loot.functions.CopyDataComponentFunction	run()	own turn	The data of one dropped item, collected while the method runs.	2027-01-01	5451738dc8eddb6c
+me.roundaround.custompaintings.server.ServerPaintingManager	networkIds	concurrent	One map for each level with an entry for each painting. A turn only touches the entry of a painting of its own area.	2027-01-01	5c5937eeeb390b15
+me.roundaround.custompaintings.server.ServerPaintingManager	paintings	concurrent	One map for each level with an entry for each painting. A turn only touches the entry of a painting of its own area.	2027-01-01	7996564e67130f25
+me.roundaround.custompaintings.server.registry.ServerPaintingRegistry	instance	at start	Made when the server loads its first level.	2027-01-01	d2dafd9a4ddbb0c7
+mod.chiselsandbits.api.block.storage.StateEntryPalette	*	own block entity	The bits of one block or a copy of them that the turn has made.	2027-01-01	1e60b0cf540daa65
+mod.chiselsandbits.api.block.storage.StateEntryStorage	*	own block entity	The bits of one block or a copy of them that the turn has made.	2027-01-01	3a8a3ccc716dda68
+mod.chiselsandbits.api.multistate.StateEntrySize	_current	harmless	The size out of the settings; every thread would store the same object.	2027-01-01	7fa1179c00abfb20
+mod.chiselsandbits.block.entities.ChiseledBlockEntity	lambda$createDefaultExecutor$1()	never	Code for the client.	2027-01-01	999bc1b0feab9853
+mod.chiselsandbits.change.ChangeTracker	*	alone turn	What one player can undo.	2027-01-01	52857659a899e7c9
+mod.chiselsandbits.change.ChangeTrackerManger	changeTrackers	alone turn	What players can undo; the table is made for several threads.	2027-01-01	e40ae3c4fec63c63
+mod.chiselsandbits.change.ChangeTrackerSyncManager	entries	alone turn	What players have to be told at the end of the tick; only filled when a player chisels.	2027-01-01	7792f9c6c6992eb1
+mod.chiselsandbits.inventory.bit.SlottedBitInventory	slotMap	own entity	The content of one bag of bits, read out of the item for the one who asked and written back by him.	2027-01-01	9acd8ceb61e01902
+mod.chiselsandbits.item.MagnifyingGlassItem	lambda$getName$0()	never	The name that a client shows for what the player looks at; the server takes the other way.	2027-01-01	860ad276f755e52c
+mod.chiselsandbits.multistate.snapshot.SimpleSnapshot	stateObjectStatistics	own turn	A copy of the bits of one block that the turn has made.	2027-01-01	04f9f1aa2a3e71ce
+mod.chiselsandbits.stateinfo.additional.StateVariantManager	*	concurrent	Filled at the first question. bakeProviders does that under a lock, and every question goes through it first.	2027-01-01	26e90e93c50b54d1
+mod.chiselsandbits.storage.MultiThreadAwareStorageEngine	ensureThreadPoolSetup()	already safe	Counts the worker threads to give them a name, with a counter made for several threads.	2027-01-01	0caf0d0e3e9c7429
+mod.chiselsandbits.storage.MultiThreadAwareStorageEngine	saveService	already safe	Made once, in a synchronized method.	2027-01-01	744b11ce2454bff5
+mod.chiselsandbits.utils.EffectUtils	lambda$addBlockDestroyEffects$0()	never	Little pieces of a broken block, which only a client shows.	2027-01-01	6aace09dc2677be8
+mod.chiselsandbits.utils.ReflectionHelperBlock	lastInvokedThreadLocalMethodName	own thread	A ThreadLocal.	2027-01-01	da38bd90f03c298b
+mod.chiselsandbits.utils.ReflectionHelperBlock	markMethod()	never	A block that is in no world; the mod calls it once while it starts to find out how a method is called.	2027-01-01	85f0d2541a68d795
+mod.chiselsandbits.utils.SimpleMaxSizedCache	*	lock	Two concurrent tables that belong together. Whoever puts a shape in also throws out the oldest, under a lock. What works out a shape looks at blocks, so it stays outside, and get asks only once.	2027-01-02	fdfcbfc9a8b6016d
+net.blay09.mods.balm.api.energy.DefaultEnergyStorage	energy	never	Only for the energy of Tech Reborn and similar mods, and the pack has none of them.	2027-01-01	942fb36bc81cbc48
+net.blay09.mods.balm.api.fluid.DefaultFluidTank	*	own block entity	The fluid of one block; only its own area moves it.	2027-01-01	0c363e9fa781a04b
+net.blay09.mods.balm.core.DeferredHolder	delegate	harmless	The entry of a registry, looked up at the first question; it is always the same one.	2027-01-01	8f20782b1ebe1314
+net.blay09.mods.balm.fabric.FabricBalm$1	running	context	A guard against asking in circles, in one object for the whole server. While one area asks for the items of a block, another area would be told that its block has none, and a hopper cart there skips a transfer. It needs one guard per area.	2027-01-01	07cacc961e645c4a
+net.blay09.mods.balm.fabric.FabricBalm$2	running	context	The same guard as in FabricBalm$1, for fluids.	2027-01-01	15459d97657d2730
+net.blay09.mods.balm.fabric.block.entity.BlockEntityOnLoadCallback	levelBlockEntities	already safe	Everything that reads or changes the table holds its lock, and in a turn nobody else's code runs inside.	2027-01-01	0222d540853656ff
+net.blay09.mods.balm.fabric.block.entity.BlockEntityOnLoadCallback$LevelScope	*	already safe	Only used under the lock of BlockEntityOnLoadCallback. The order of the list can change with threads, but no mod of the pack has a block that listens.	2027-01-01	ad397a77fc0f22dc
+net.blay09.mods.balm.fabric.compat.energy.RebornEnergy$1	running	context	The same guard as in FabricBalm$1, for energy.	2027-01-01	7ca1c9875e6a3ab2
+net.blay09.mods.balm.world.SingleItemContainer	itemStack	own turn	The things behind one block, in the area of the block; no mod of the pack uses the class.	2027-01-01	b8bf2cb5b461171c
+net.caffeinemc.mods.lithium.common.block.TrackedBlockStatePredicate	FULLY_INITIALIZED	constant after start	Written once, when the flags of all blocks are worked out.	2027-01-01	57b6cfa74e2498c2
+net.caffeinemc.mods.lithium.common.entity.EntityClassGroup	*	already safe	It is filled in a synchronized method, and the table that is read is replaced by a new one.	2027-01-01	5e1b3032fc9a7036
+net.caffeinemc.mods.lithium.common.entity.item.ItemEntityLazyIterationConsumer	accept()	own turn	The question whether two items on the ground can become one; it only reads.	2027-01-01	325b9fb91316e90a
+net.caffeinemc.mods.lithium.common.entity.item.ItemEntityList	*	own chunk	The items in one section of a chunk.	2027-01-01	b2702f06b1db74e6
+net.caffeinemc.mods.lithium.common.hopper.HopperHelper	originalTransferStack$TISCM	quiet	Only used with the TIS rule hopperNoItemCost.	2027-01-01	d27735b85f8132c5
+net.caffeinemc.mods.lithium.common.hopper.LithiumDoubleInventory	*	own block entity	The view of one double chest.	2027-01-01	6cb416d459802dee
+net.caffeinemc.mods.lithium.common.hopper.LithiumStackList	*	own block entity	The items of one container.	2027-01-01	51d4a9a731f7cabf
+net.caffeinemc.mods.lithium.common.reflection.ReflectionUtil	CACHED_IS_ENTITY_TOUCHABLE	constant after start	A WeakHashMap, but it is only asked while the flags of all blocks are worked out at the start.	2027-01-01	c9257f7fba6444a3
+net.caffeinemc.mods.lithium.common.shapes.pairs.LithiumDoublePairList	pairs	harmless	Filled while a shape is made and never changed afterwards, like the shape that it belongs to.	2027-01-02	-
+net.caffeinemc.mods.lithium.common.tracking.block.ChunkSectionChangeCallback	trackers	own chunk	Who wants to know about changes in one section of a chunk.	2027-01-01	4025929de3c52509
+net.caffeinemc.mods.lithium.common.tracking.block.SectionedBlockChangeTracker	*	own entity	One box around a mob or a hopper cart; equal boxes share one object, but those are at the same place and so in the same area.	2027-01-01	43a8aff21d09f289
+net.caffeinemc.mods.lithium.common.tracking.entity.MovementTrackerHelper	CLASS_2_NOTIFY_MASK	harmless	Volatile, and replaced by a new table with one entry more. If two threads do that at once, one entry is lost and worked out again.	2027-01-01	83ae4ca22b924edf
+net.caffeinemc.mods.lithium.common.tracking.entity.SectionedEntityMovementTracker	*	own entity	One box around a hopper cart; equal boxes share one object, but those are at the same place and so in the same area.	2027-01-01	f8858b8cb34a7512
+net.caffeinemc.mods.lithium.common.util.collections.HashedReferenceList	*	own turn	The list inside a WeightedList; nobody changes it after it is made. Puzzles Lib makes a copy before it changes what may spawn.	2027-01-01	d7733fe37493aa9f
+net.caffeinemc.mods.lithium.common.util.collections.LongJumpChoiceList	CHOICE_LISTS	already safe	A ConcurrentHashMap, and what is in it is never changed.	2027-01-01	c11cc0eda644d053
+net.caffeinemc.mods.lithium.common.util.collections.LongJumpChoiceList	*	own entity	What one frog or goat can still jump to; the shared lists are copied first.	2027-01-01	dd8d6bb80b089662
+net.caffeinemc.mods.lithium.common.util.collections.Object2BooleanCacheTable	nodes	harmless	One write of a finished entry with final fields; at worst something is worked out twice.	2027-01-01	f409194258276123
+net.caffeinemc.mods.lithium.common.util.collections.ReferenceMaskedList	*	own chunk	Part of the list of items in one section of a chunk.	2027-01-01	905b4404daadb619
+net.caffeinemc.mods.lithium.common.util.deduplication.LithiumInterner	canonicalStorage	lock	A plain set per level for the boxes around hoppers and hopper carts.	2027-01-01	49bbe4d9821a6287
+net.caffeinemc.mods.lithium.common.world.GameEventDispatcherStorage	storage	concurrent	Copied and replaced when a section gets its first listener or loses the last one.	2027-01-01	cf7b0a8811427c0d
+net.caffeinemc.mods.lithium.common.world.LithiumData$Data	activeNavigations	concurrent	A mob that gets or loses a path changes one entry; a block change only asks mobs of its own area.	2027-01-01	29644af953d527cc
+net.caffeinemc.mods.lithium.common.world.WorldHelper	getEntityCacheOrNull()	already safe	Gives out the sections with the entities of the level. The class that is not there is for the level of a client.	2027-01-01	728b172ca7ff374b
+net.caffeinemc.mods.lithium.common.world.chunk.LithiumHashPalette	*	own chunk	The palette of one section of a chunk.	2027-01-01	4e0cfa918247d6aa
+net.caffeinemc.mods.lithium.common.world.interests.iterator.NearbyPointOfInterestStream	tryAdvancePoint()	lock	Runs while streamOutwards collects everything under the lock for points of interest.	2027-01-02	65c1ecedbf1ba035
+net.caffeinemc.mods.lithium.common.world.interests.iterator.SphereChunkOrderedPoiSetSpliterator	*	own turn	An iterator.	2027-01-01	2b2818065beabab6
+net.caffeinemc.mods.lithium.common.world.scheduler.OrderedTickQueue	*	own chunk	Scheduled ticks of one chunk.	2027-01-01	6d9b581399e7343f
+net.caffeinemc.mods.lithium.common.world.section.LithiumSectionData$SectionData	*	own chunk	Counts of one section of a chunk.	2027-01-01	cca5622a5454fb6a
+net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage$1	onFinalCommit()	never	No mod of the pack makes a tank this way.	2027-01-01	a3a89ad61671e9c9
+net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage	parts	own chunk	A view of one container; only the area of the container moves items.	2027-01-01	ba4abc3ff8cd2cdf
+net.fabricmc.fabric.api.transfer.v1.storage.base.CombinedStorage$CombinedIterator	*	own turn	Goes through one container once.	2027-01-01	057e9d83c05745c2
+net.fabricmc.fabric.api.transfer.v1.storage.base.SingleVariantStorage	*	own chunk	A view of one container; only the area of the container moves items.	2027-01-01	1e971f685f97a8d2
+net.fabricmc.fabric.api.transfer.v1.transaction.base.SnapshotParticipant	snapshots	own chunk	A view of one container; only the area of the container moves items.	2027-01-01	c0b84a5fb0efb778
+net.fabricmc.fabric.impl.base.event.EventFactoryImpl	ARRAY_BACKED_EVENTS	already safe	A set made for several threads (MapMaker).	2027-01-01	c5eaf53259ba7fdd
+net.fabricmc.fabric.impl.content.registry.FlammableBlockRegistryImpl	computedEntries	harmless	How well a block burns; the table is finished before it is stored, and the field is volatile. At worst it is made twice after a reload.	2027-01-01	54d343881ca7a1e2
+net.fabricmc.fabric.impl.networking.server.ServerLoginNetworkAddon	channels	only at rest	Belongs to somebody who is just joining; connections have their own phase.	2027-01-01	6eef444d8630aa9b
+net.fabricmc.fabric.impl.recipe.ingredient.CustomIngredientImpl	customMatchingItems	harmless	The items that fit, a list that nobody can change; at worst made twice.	2027-01-01	0182d110eb9f352f
+net.fabricmc.fabric.impl.transfer.TransferApiImpl$2	hasNext	own turn	Goes through one container once.	2027-01-01	e95ab83c16593111
+net.fabricmc.fabric.impl.transfer.fluid.CauldronStorage	CAULDRONS	already safe	A table made for several threads (MapMaker), with one entry per cauldron.	2027-01-01	2800d2669ac642cc
+net.fabricmc.fabric.impl.transfer.fluid.CauldronStorage	lastReleasedSnapshot	own chunk	A view of one cauldron; only its own area moves something there.	2027-01-01	78b9d996cf4ea4a0
+net.fabricmc.fabric.impl.transfer.item.BundleContentsStorage	*	own turn	A view of one stack of items.	2027-01-01	bfc08af2ec5e6e7c
+net.fabricmc.fabric.impl.transfer.item.ComposterWrapper	COMPOSTERS	already safe	A table made for several threads (MapMaker), with one entry per composter.	2027-01-01	be8d27d3ec2adb28
+net.fabricmc.fabric.impl.transfer.item.ComposterWrapper	increaseProbability	own chunk	A view of one composter; only its own area moves something there.	2027-01-01	32227706876bdd77
+net.fabricmc.fabric.impl.transfer.item.InventorySlotWrapper	lastReleasedSnapshot	own chunk	A view of one container; only the area of the container moves items.	2027-01-01	5538ad4938b9f62e
+net.fabricmc.fabric.impl.transfer.item.InventoryStorageImpl	WRAPPERS	already safe	A table made for several threads (MapMaker), with one entry per container.	2027-01-01	13d970f7ade57086
+net.fabricmc.fabric.impl.transfer.item.InventoryStorageImpl	backingList	own chunk	A view of one container; only the area of the container moves items.	2027-01-01	74929549353427d0
+net.fabricmc.fabric.impl.transfer.item.ItemVariantImpl	cachedStack	harmless	A stack to look at, made at the first question; the field is volatile, and at worst it is made twice.	2027-01-01	bdc99666486271ef
+net.fabricmc.fabric.impl.transfer.item.PlayerInventoryStorageImpl$DroppedStacks	entries	alone turn	What one player drops.	2027-01-01	c9bdcb80a3ef2b9f
+net.fabricmc.fabric.impl.transfer.transaction.TransactionManagerImpl	<init>()	own thread	Every thread has its own manager. A late call that moves items while a transfer of the same turn is open would not find that transfer.	2027-01-01	ee3e83f5d743dd77
+net.fabricmc.fabric.impl.transfer.transaction.TransactionManagerImpl	validateCurrentThread()	own thread	Refuses a transfer that another thread has opened. A turn stays on its thread, except for late calls.	2027-01-01	718ea3257bc47823
+net.fabricmc.fabric.impl.transfer.transaction.TransactionManagerImpl	*	own thread	There is one manager per thread (ThreadLocal MANAGERS).	2027-01-01	dc16c24d673dc6f4
+net.fabricmc.fabric.impl.transfer.transaction.TransactionManagerImpl$TransactionImpl	*	own thread	There is one manager per thread (ThreadLocal MANAGERS), and it has its own transactions.	2027-01-01	9aa6a13d22e064d5
+net.minecraft.Util	BACKGROUND_EXECUTOR	at start	threadtweak puts its own pool here at the first question, and the server asks long before the first turn.	2027-01-01	14bb13d841ca6343
+net.minecraft.Util	IO_POOL	at start	threadtweak puts its own pool here at the first question, and the server asks long before the first turn.	2027-01-01	b573b68f258ca87b
+net.minecraft.Util	replIoWorker()	already safe	Counts the worker threads to give them a name, with a counter made for several threads.	2027-01-01	ab238892027305d6
+net.minecraft.Util	replWorker()	already safe	Counts the worker threads to give them a name, with a counter made for several threads.	2027-01-01	7cc9ee8479ba5499
+net.minecraft.Util$10	cache	already safe	A ConcurrentHashMap; at worst something is worked out twice.	2027-01-01	edcb0705f8d51042
+net.minecraft.advancements.AdvancementProgress	*	own entity	The progress of one player, changed in the turns of his own area.	2027-01-01	a6cd5b03f947818b
+net.minecraft.advancements.CriterionProgress	*	own entity	The progress of one player, changed in the turns of his own area.	2027-01-01	daab506917595c09
+net.minecraft.advancements.critereon.CollectionContentsPredicate$Single	test()	harmless	Asks a condition of a data pack about an item; conditions only read.	2027-01-01	4e8f0cb5efeb9671
+net.minecraft.advancements.critereon.CollectionCountsPredicate$Entry	test()	harmless	Asks a condition of a data pack about an item; conditions only read.	2027-01-01	74c8e99b4d77f01a
+net.minecraft.advancements.critereon.PlayerTrigger$TriggerInstance	weft$conditions	harmless	Worked out at the first question; a record with final fields that is the same for everybody, at worst made twice.	2027-01-01	be503da6852b7d4d
+net.minecraft.advancements.critereon.SimpleCriterionTrigger	players	concurrent	One entry per player; only the area of this player asks for his entry, and only a player who comes or goes changes the table.	2027-01-01	28dde375e914529d
+net.minecraft.advancements.critereon.SimpleCriterionTrigger	trigger$mixinextras$wrapped$*()	harmless	The conditions of an advancement. For the player of another area the whole call is a late one.	2027-01-02	ca2f98c5f35f53e0
+net.minecraft.commands.CommandSourceStack	extraParsedArgs$TISCM	own turn	Written right after the object was made.	2027-01-01	537f9e6f585bdcfc
+net.minecraft.commands.arguments.selector.EntitySelector	weft$afterIndex	own turn	Only a text with a selector on a text display that a spawner minecart makes gets here, and that selector was read in the same turn; commands are an exit.	2027-01-01	f85c4b8d53b6fbba
+net.minecraft.core.Holder$Reference	value	at start	Set while the registries are filled. Only the lazy holders of Puzzles Lib set it later, under their lock.	2027-01-01	b58ab756895cb190
+net.minecraft.core.HolderSet$Direct	contentsSet	harmless	A copy that nobody can change, made at the first question; at worst made twice.	2027-01-01	6d2077172a96020b
+net.minecraft.core.MappedRegistry	*	constant after start	Filled while the server starts. In a turn only the list of one brain that is being read grows, which the scan cannot tell from the tables that the names come from.	2027-01-01	c57de9f027f0de0a
+net.minecraft.core.NonNullList	list	own block entity	The items of one container; the shared ones are the channels of linked chests, and those have alone turns.	2027-01-01	77e7f8ff8721ec6d
+net.minecraft.core.Vec3i	*	own turn	Changeable positions are made for one search. Three are kept: in a mob's path finder (own mob), in the light data of a chunk (own chunk) and in the level for random ticks, which is off with Lithium's alloc.chunk_random.	2027-01-01	64ca0b5b19152d69
+net.minecraft.core.component.DataComponentMap$Builder	map	own turn	Used to put a new map together.	2027-01-01	0f1e83a102a96a31
+net.minecraft.core.component.DataComponentMap$Builder$SimpleMap	map	only at rest	The default data of one type of item. Travelers Backpack takes the damage out of it while it compares two stacks (ItemStackUtils.checkComponentsIgnoreDamage). Only backpacks ask for that, for a player, a hopper or their own turn as a block.	2027-01-02	0e0165f791b502e3
+net.minecraft.core.component.DataComponentPatch	map	own turn	forget() copies the map before it takes something out.	2027-01-01	8a3241e851dd8ae2
+net.minecraft.core.component.DataComponentPatch	split()	own turn	A map that the method itself made; the lambda ends with the method.	2027-01-01	ff3203374ac4b7c0
+net.minecraft.core.component.PatchedDataComponentMap	*	own entity	The data of one item stack, which belongs to one mob, player or container. A copy and its original share a map only as long as nobody writes: the first write copies it.	2027-01-01	619f5aff2200d78d
+net.minecraft.core.particles.BlockParticleOption	blockPos	own turn	Written right after the object was made.	2027-01-01	f8104852455e98b6
+net.minecraft.nbt.ByteArrayTag	data	own turn	Data that is being read or written for one entity; the storage of commands is behind an exit.	2027-01-01	fb5c35bad23fa1c0
+net.minecraft.nbt.CollectionTag$1	index	own turn	An iterator.	2027-01-01	a4158551789f6c7a
+net.minecraft.nbt.CompoundTag	tags	own turn	Data that is being read or written for one entity; the storage of commands is behind an exit.	2027-01-01	b27fd3d3bd89028c
+net.minecraft.nbt.IntArrayTag	data	own turn	Data that is being read or written for one entity; the storage of commands is behind an exit.	2027-01-01	33bf2a3c97a1d254
+net.minecraft.nbt.ListTag	list	own turn	Data that is being read or written for one entity; the storage of commands is behind an exit.	2027-01-01	36340309a62e82c9
+net.minecraft.nbt.LongArrayTag	data	own turn	Data that is being read or written for one entity; the storage of commands is behind an exit.	2027-01-01	058a104626c08580
+net.minecraft.network.Connection	*	access	A packet of an area to a player waits in the area until rest; so only one thread at a time sends through a connection.	2027-01-01	8ca8a373696035bc
+net.minecraft.network.chat.MutableComponent	siblings	own turn	A text is only changed while it is put together; none of the texts in static fields is ever changed.	2027-01-01	0f2139029fd5c101
+net.minecraft.network.chat.MutableComponent	style	own turn	A text is only changed while it is put together; none of the texts in static fields is ever changed.	2027-01-01	ed07d7190de97aec
+net.minecraft.network.chat.contents.KeybindContents	nameResolver	harmless	The same answer every time.	2027-01-01	081e26df91746533
+net.minecraft.network.chat.contents.TranslatableContents	args	own turn	Only TIS changes this list, and only of texts that it just made.	2027-01-01	e85e33253cf62a2c
+net.minecraft.network.chat.contents.TranslatableContents	decomposedParts	lock	The parts and the language that they belong to are written one after the other, under a lock.	2027-01-02	73fd5f4e301168b3
+net.minecraft.network.chat.contents.TranslatableContents	decomposedWith	lock	The parts and the language that they belong to are written one after the other, under a lock.	2027-01-02	81700b0bc757294d
+net.minecraft.network.protocol.game.ClientboundSetPassengersPacket	passengers	own turn	Filled while the packet is made.	2027-01-01	727576f2808dc9e6
+net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket	attributes	own turn	Filled while the packet is made.	2027-01-01	1c8023676efe6d4d
+net.minecraft.network.protocol.game.VecDeltaCodec	base	own entity	The last position of one entity that was sent.	2027-01-01	c93f1d699387584e
+net.minecraft.recipebook.ServerPlaceRecipe	placeRecipe()	alone turn	Lays the items of a recipe into the open menu of a player.	2027-01-01	4bc0944c8f37c70d
+net.minecraft.resources.ResourceKey	VALUES	already safe	A concurrent map of Guava.	2027-01-01	532c9589c7c730d7
+net.minecraft.server.PlayerAdvancements	*	own entity	The progress of a player changes in the turns of his own area; a turn elsewhere gets here only through the exit in SimpleCriterionTrigger.trigger.	2027-01-01	1768dbe9c0888ada
+net.minecraft.server.SuppressedExceptionCollector	*	already safe	The only method that changes it is synchronized and calls nobody.	2027-01-01	91cbde7c45bf6a40
+net.minecraft.server.bossevents.CustomBossEvent	players	only at rest	Only the boss bars of /bossbar are of this class; a wither has one of the class above.	2027-01-01	6059351fd9518b9c
+net.minecraft.server.level.ChunkHolder	changedBlocksPerSection	own chunk	The list of changed blocks of one chunk, sent to the players after the areas.	2027-01-01	692b43bc2ac2489b
+net.minecraft.server.level.ChunkHolder	hasChangedSections	own chunk	The list of changed blocks of one chunk, sent to the players after the areas.	2027-01-01	4ce261113cb185ee
+net.minecraft.server.level.ChunkHolder	lastRequestTime	access	Lithium notes here in which tick it asked for a ticket; the ticket and this number are written once per tick by the area that owns the chunk.	2027-01-01	29fff5cf4dcb92df
+net.minecraft.server.level.ChunkHolder	sendSync	alone turn	Only the death of the dragon waits for light here, and the dragon has alone turns.	2027-01-01	26ae45e339713282
+net.minecraft.server.level.ChunkHolder	ticketLevel	only at rest	Chunk levels only change when waiting tickets are worked off; the fork empties that queue before each round, so a question of an area finds nothing to do.	2027-01-01	ab057a8fe2898372
+net.minecraft.server.level.ChunkHolder	weft$chunk	only at rest	The chunk of a holder that is complete. Written by the server thread, when all stand.	2027-01-02	eca9dcdef988c6e0
+net.minecraft.server.level.ChunkHolder	weft$done	only at rest	The future for which the chunk below is the answer. Written by the server thread, when all stand.	2027-01-02	082bf77a79e3a46b
+net.minecraft.server.level.ChunkHolder	wrapMethod$*$weft-fabric$weft$askOnce()	access	Only the server thread keeps an answer, and writes the chunk before the future that it belongs to.	2027-01-02	6c9e0c7b38f99eee
+net.minecraft.server.level.ChunkMap	chunksToEagerlySave	note	Each area writes down the chunks that it changed; the list is filled at rest, before the chunks are saved.	2027-01-01	c58cbf7a446d6b9a
+net.minecraft.server.level.ChunkMap	entityMap	frozen	New and removed entities are in the changes of the area until rest; nobody writes the table while areas run.	2027-01-01	e741aa48590091fa
+net.minecraft.server.level.ChunkMap	modified	only at rest	Chunk levels only change when waiting tickets are worked off; the fork empties that queue before each round, so a question of an area finds nothing to do.	2027-01-01	100940ef0703f199
+net.minecraft.server.level.ChunkMap	pendingUnloads	only at rest	Chunk levels only change when waiting tickets are worked off; the fork empties that queue before each round, so a question of an area finds nothing to do.	2027-01-01	f60cdcc824581906
+net.minecraft.server.level.ChunkMap	toDrop	only at rest	Chunk levels only change when waiting tickets are worked off; the fork empties that queue before each round, so a question of an area finds nothing to do.	2027-01-01	58281161da8aa2ce
+net.minecraft.server.level.ChunkMap	updatingChunkMap	only at rest	Chunk levels only change when waiting tickets are worked off; the fork empties that queue before each round, so a question of an area finds nothing to do.	2027-01-01	0291faf28f63f011
+net.minecraft.server.level.ChunkMap$TrackedEntity	seenBy	own entity	The players who see one entity; it changes when this entity comes or goes, and in the phase of the tracker.	2027-01-01	6a1fabbb71b0ba2a
+net.minecraft.server.level.ChunkMap$TrackedEntity	weft$all	only at rest	Set when the tracker takes the entity in, at rest.	2027-01-02	c34689734442cce9
+net.minecraft.server.level.ChunkMap$TrackedEntity	weft$chunk	note	A turn writes a note when the entity gets into another chunk, see WatchedEntities.	2027-01-02	aa543a80e40d830c
+net.minecraft.server.level.ChunkMap$TrackedEntity	weft$lastLook	only at rest	The tracker runs at rest.	2027-01-02	ab5dd6f9e6d6c124
+net.minecraft.server.level.DistanceManager	*	only at rest	Chunk levels and tickets of players; the fork empties the queue before each round, and players only move through it in alone turns.	2027-01-01	309a446b0951558f
+net.minecraft.server.level.DistanceManager$FixedPlayerDistanceChunkTracker	chunks	only at rest	The fork empties this queue before each round, so the question how many players are near only reads.	2027-01-01	e8c8ce88bbc37ef5
+net.minecraft.server.level.DistanceManager$PlayerTicketTracker	*	only at rest	The fork empties this queue before each round, so the question how many players are near only reads.	2027-01-01	1006a2791926858e
+net.minecraft.server.level.PlayerMap	players	only at rest	Only a player who comes or goes changes it, and that happens between two rounds.	2027-01-01	ee3fe863643c35e1
+net.minecraft.server.level.ServerBossEvent	players	own entity	The bar of one wither; it changes when a player begins or ends to see this wither.	2027-01-01	6050cc5853c8a865
+net.minecraft.server.level.ServerBossEvent	visible	alone turn	Only the fight against the dragon hides the bar, and the dragon has alone turns.	2027-01-01	3596f966b56a09e8
+net.minecraft.server.level.ServerChunkCache	cacheChunks	access	An area has its own four last chunks; the cache of the level is only used by the server thread at rest.	2027-01-01	cae3afcbaf71787d
+net.minecraft.server.level.ServerChunkCache	cacheKeys	access	An area has its own four last chunks; the cache of the level is only used by the server thread at rest.	2027-01-01	13c16ecba2da28da
+net.minecraft.server.level.ServerChunkCache	chunkHoldersToBroadcast	note	A chunk in which something has changed is written down and added at rest, before the changes are sent.	2027-01-01	61a8bba057f40181
+net.minecraft.server.level.ServerChunkCache	getChunk()	access	An area thread gets a chunk that is there at once, and makes a late call for every other one.	2027-01-02	60decf89e2f8d81a
+net.minecraft.server.level.ServerChunkCache	getChunkNow()	access	An area thread gets the same answer as the server thread.	2027-01-02	326e317c2cf51cc5
+net.minecraft.server.level.ServerChunkCache	handler$*$weft-fabric$weft$answerAreaNow()	access	An area thread gets a chunk that is there at once.	2027-01-02	b58dd4ae8bae5ac2
+net.minecraft.server.level.ServerChunkCache	lastChunk	access	An area has its own four last chunks; the cache of the level is only used by the server thread at rest.	2027-01-01	4197e56672b9863d
+net.minecraft.server.level.ServerChunkCache	lastChunkPos	access	An area has its own four last chunks; the cache of the level is only used by the server thread at rest.	2027-01-01	2b72e52cfbd5356f
+net.minecraft.server.level.ServerChunkCache	lastChunkStatus	access	An area has its own four last chunks; the cache of the level is only used by the server thread at rest.	2027-01-01	b181b0a90e090668
+net.minecraft.server.level.ServerChunkCache	wrapOperation$*$weft-fabric$weft$answerArea()	access	An area thread gets a chunk that is there at once.	2027-01-02	b69fe2f3cdd465e1
+net.minecraft.server.level.ServerChunkCache$MainThreadExecutor	lambda$managedBlock$0()	exit	Waits until a chunk is there. A turn leaves through the exit in ServerChunkCache.getChunk before this.	2027-01-01	4d5d5e01e7eb6aad
+net.minecraft.server.level.ServerChunkCache$MainThreadExecutor	wrapMethod$*$weft-fabric$weft$waitForChunk()	exit	Whoever has to wait for a chunk makes a late call.	2027-01-02	be93521d1864f94c
+net.minecraft.server.level.ServerLevel	apiLookupAccessesWithoutCleanup	lock	Together with the table of the caches: fabric_invalidateCache and fabric_registerCache need one lock.	2027-01-01	392bd0fd4577f85a
+net.minecraft.server.level.ServerLevel	apiLookupCaches	lock	A concurrent map is not enough: every now and then a turn that removes a block entity cleans the lists of all positions. fabric_invalidateCache and fabric_registerCache need one lock, and nothing inside calls out.	2027-01-01	cee116ba9d8f2f54
+net.minecraft.server.level.ServerLevel	blockEvents	note	Block events of a turn are written down and added in the order of place; their phase is at rest.	2027-01-01	0c862a5093bb5acd
+net.minecraft.server.level.ServerLevel	currentSection	quiet	Carpet writes null here unless somebody runs /profile, and then the fork is undivided.	2027-01-02	f6e8fe830a4ca0c1
+net.minecraft.server.level.ServerLevel	dragonParts	harmless	Only a dragon that comes or goes changes it, and dragons have alone turns. A round only reads it, and the first question makes a view of its values, at worst twice.	2027-01-02	3fb61d17c5b416d5
+net.minecraft.server.level.ServerLevel	emptyTime	harmless	A pearl sets this number to zero; it only says since when the level has no players, and it is counted up at rest.	2027-01-01	093da7822d4a4a2a
+net.minecraft.server.level.ServerLevel	isUpdatingNavigations	context	A flag that only means the block change of one turn; shared, it would report a recursion that does not exist.	2027-01-01	375076d7d978d7c5
+net.minecraft.server.level.ServerLevel	navigatingMobs	concurrent	A mob that comes or goes changes one entry; a block change only asks mobs of its own area.	2027-01-01	a9ac2a42cb368740
+net.minecraft.server.level.ServerLevel	players	only at rest	Only a player who comes or goes changes it, and that happens between two rounds.	2027-01-01	853762befcf24479
+net.minecraft.server.level.ServerLevel	tickChunkCallDepth	harmless	TIS only looks at this number to tick a chunk several times, and with the rule chunkTickSpeed at 1, which the quiet check asks for, it does nothing with it.	2027-01-01	2287f93ed28423b0
+net.minecraft.server.level.ServerLevel	weft$border	harmless	Always the same border from start to end. At worst two areas ask for it at the first question.	2027-01-02	f2ae5a1ded9f54c9
+net.minecraft.server.level.ServerLevel	weft$spawnWalk	context	For what runs without an area. An area has a walk of its own.	2027-01-02	3aae73a529e60116
+net.minecraft.server.level.ServerPlayerGameMode	*	alone turn	Only when a player is created or read, or when he or a command changes his game mode.	2027-01-01	dfff2a43f4e66fe0
+net.minecraft.server.level.SimulationChunkTracker	chunks	only at rest	The fork empties this queue before each round, so the question how many players are near only reads.	2027-01-01	c3036c1f8f5e4ce6
+net.minecraft.server.level.ThreadedLevelLightEngine	chunksBeingWorkedOn	note	Light tasks are written down and handed over at rest, where the server thread counts them as today.	2027-01-01	b40d74138eb2895f
+net.minecraft.server.level.ThreadedLevelLightEngine	enqueueNotImportant	own thread	A ThreadLocal of TIS.	2027-01-01	3b7db8e9b49e0f40
+net.minecraft.server.level.ThreadedLevelLightEngine	queueTaskForSection()	note	Does the work at once on the server thread and sends it there from every other thread. In a turn it is written down and done at the end of the round.	2027-01-01	dcfeb7ea9dce3c93
+net.minecraft.server.level.Ticket	ticksLeft	note	Adding a ticket is a note; the time of a ticket that is there already is set at rest.	2027-01-01	e63df3f85a922186
+net.minecraft.server.network.PlayerChunkSender	pendingChunks	only at rest	Only a player who comes, goes or moves through the chunk map changes it, and that happens between two rounds.	2027-01-01	773f137a5d33e7ee
+net.minecraft.server.network.ServerCommonPacketListenerImpl	modifyExpressionValue$*$weft-fabric$weft$belongsToTick()	access	An area thread counts as the server thread, so its packets go out together.	2027-01-02	146965a3925d52a0
+net.minecraft.server.network.ServerCommonPacketListenerImpl	send()	access	Asks for the thread to find out whether the packets of this tick still wait. An area thread counts as the server thread, so its packets go out together.	2027-01-02	86d185c35b700c1b
+net.minecraft.server.network.ServerCommonPacketListenerImpl	*	own entity	The connection of one player; it is closed when a packet could not be sent, and nobody else reads it while areas run.	2027-01-01	0b1499ce83441753
+net.minecraft.server.network.ServerGamePacketListenerImpl	*	own entity	Where one player stands for his connection; it changes when something in his own area moves him.	2027-01-01	35cdb1e5254d863a
+net.minecraft.server.players.PlayerList	handler$*$craterlib$injectBroadcastEvent()	harmless	Only looks up which class sends a message to all players, for an event that nobody listens to.	2027-01-01	f616762e3a56ab75
+net.minecraft.server.players.ProfileResolver$Cached	*	already safe	Caches of Guava, made for several threads. A straw statue only gives up its own question to them, not what they know.	2027-01-01	031e9c8884fe104b
+net.minecraft.server.players.StoredUserList	map	harmless	Only bans can run out. A turn asks the list of operators, and those entries have no end, so nothing is taken out. The list itself changes at rest.	2027-01-01	bd57fd2eb6c66731
+net.minecraft.server.waypoints.ServerWaypointManager	*	note	Only packets depend on it; what a turn changes is written down and applied at rest.	2027-01-01	b895ee69012a0a15
+net.minecraft.stats.RecipeBookSettings	*	own entity	The recipe book of one player.	2027-01-01	c245de32ec370fbe
+net.minecraft.stats.ServerStatsCounter	dirty	own entity	The statistics of one player; a turn elsewhere gets here only through the exit in ServerPlayer.awardStat.	2027-01-01	178df3c466a9c6c4
+net.minecraft.stats.StatType	map	concurrent	An IdentityHashMap that gets an entry at the first question for a block, an item or a mob. Each access has a lock; inside, only the statistic is made.	2027-01-01	2733dacedd238dcb
+net.minecraft.stats.StatsCounter	stats	own entity	The statistics of one player; a turn elsewhere gets here only through the exit in ServerPlayer.awardStat.	2027-01-01	2914a5fdb8217feb
+net.minecraft.tags.TagKey	VALUES	already safe	A weak interner of Guava, made for several threads.	2027-01-01	a921cc44e158639e
+net.minecraft.util.ArrayListDeque	*	own turn	A list that is made in the turn; the one of SuppressedExceptionCollector is only changed in a synchronized method.	2027-01-01	a9a81748ac0a10a2
+net.minecraft.util.BoundedFloatFunction$2	apply()	harmless	Arithmetic for the shape of the land.	2027-01-01	d9c45291f9f0a55f
+net.minecraft.util.ByIdMap	lambda$sparse$0()	harmless	Looks a value up in a map that is never changed again.	2027-01-01	2a2d43401cdb82d7
+net.minecraft.util.ClassInstanceMultiMap	*	own chunk	The entities of one section of a chunk.	2027-01-01	f63d824c3f37bf3a
+net.minecraft.util.CrudeIncrementalIntIdentityHashBiMap	*	own chunk	The palette of one section of a chunk; the one in a static field (EntityDataSerializers) is filled at the start.	2027-01-01	1fb334885b7674d6
+net.minecraft.util.ProblemReporter$Collector	problems	own turn	Made for reading or writing one entity.	2027-01-01	26fac72a3e31653e
+net.minecraft.util.SimpleBitStorage	data	own chunk	The blocks or heights of one chunk.	2027-01-01	bfc95ae358e8c289
+net.minecraft.util.ThreadingDetector	makeThreadingException()	exception	Describes an error: two threads in one random generator. Then the round ends anyway.	2027-01-01	7ce34904c5e2b591
+net.minecraft.util.ThreadingDetector	stackTrace()	exception	Describes an error: two threads in one random generator. Then the round ends anyway.	2027-01-01	257106305cc62783
+net.minecraft.util.debug.TrackingDebugSynchronizer$SourceSynchronizer	*	quiet	Only used while a player watches debug data, and then the fork is undivided.	2027-01-01	a124828fc95cee21
+net.minecraft.util.profiling.ActiveProfiler	*	own thread	Profiler.get() gives every thread its own object.	2027-01-01	bf974d25e16c8afd
+net.minecraft.util.profiling.ActiveProfiler$PathEntry	*	own thread	Profiler.get() gives every thread its own object.	2027-01-01	d1475cc074208e3a
+net.minecraft.util.profiling.TracyZoneFiller	<init>()	never	Only if the server was started with the profiler Tracy.	2027-01-01	7caf1511c768a04e
+net.minecraft.util.profiling.TracyZoneFiller	push()	never	Only if the server was started with the profiler Tracy.	2027-01-01	37040ef8f65b4ac9
+net.minecraft.util.profiling.TracyZoneFiller	*	own thread	Profiler.get() gives every thread its own object.	2027-01-01	a459328ce3225474
+net.minecraft.util.profiling.TracyZoneFiller$PlotAndValue	*	own thread	Profiler.get() gives every thread its own object.	2027-01-01	c970d260b89d141d
+net.minecraft.util.random.WeightedList$Flat	entries	own turn	Filled while the list is made.	2027-01-01	3600548c44336593
+net.minecraft.util.thread.BlockableEventLoop	isSameThread()	access	Stays true only for the server thread. Everybody in a turn who asks it has a row of his own.	2027-01-01	a7e191847a6c799f
+net.minecraft.util.thread.BlockableEventLoop	pendingRunnables	already safe	A queue for several threads.	2027-01-02	118590371a16fb51
+net.minecraft.world.BossEvent	*	own entity	The bar of one wither. That of a raid changes at rest or behind the exit in Raid.updateBossbar, that of the dragon in an alone turn.	2027-01-01	03b931a448f56ac9
+net.minecraft.world.RandomSequences	sequences	note	The random numbers of the loot tables: a turn derives its own from the stored ones, and those move on once at rest.	2027-01-01	3ec30c16e5f9d44e
+net.minecraft.world.SimpleContainer	fabric_suppressSpecialLogic	own block entity	A flag of fabric on one container.	2027-01-01	bdaddbc79d7c3023
+net.minecraft.world.effect.MobEffectInstance	*	own entity	An effect on one mob. Food, potions and clouds give a copy, never the effect from their own list.	2027-01-01	29a0da3cdb202685
+net.minecraft.world.effect.MobEffectInstance$BlendState	*	own entity	An effect on one mob.	2027-01-01	c3129a518b176a25
+net.minecraft.world.entity.Entity	EMPTY_BLOCK_COLLECTIONS	empty object	An empty list of block shapes for entities that touch nothing; asking it changes nothing.	2027-01-01	3215c124b542c407
+net.minecraft.world.entity.Entity	ENTITY_COUNTER	context	Every area hands out numbers from its own reserve; a shared counter would give other numbers in every run.	2027-01-01	4f48e213550f20dd
+net.minecraft.world.entity.EntityAttachments$Builder	attachments	own turn	Used to put a new object together.	2027-01-01	09f6d192f830f6ef
+net.minecraft.world.entity.EntityEquipment	*	own entity	What one mob wears.	2027-01-01	4b35a11223f7c10d
+net.minecraft.world.entity.EntityType	description	at start	The name of a kind of entity as a text, made at the first question. Another thread could see the new text before its style is set, so every kind has to be asked once before the first turn.	2027-01-01	65710306139c2a51
+net.minecraft.world.entity.ai.attributes.AttributeInstance	modifierById	harmless	Like modifiersByOperation.	2027-01-02	a7cc15eaa6e4d802
+net.minecraft.world.entity.ai.attributes.AttributeInstance	modifiersByOperation	harmless	The attributes of a kind of mob are copied for each of its mobs, and the first copy makes a view of this table, at worst twice. Only the own area changes those of a mob.	2027-01-02	72e5d5887e3f79ef
+net.minecraft.world.entity.ai.attributes.AttributeInstance	permanentModifiers	harmless	Like modifiersByOperation.	2027-01-02	bd415597600733c6
+net.minecraft.world.entity.ai.attributes.AttributeInstance	*	own entity	An attribute of one mob. The default values of the entity types look the same and are changed by nobody after the start, and FirstQuestions has asked each of them for its value before the first fork.	2027-01-01	960b3a70e1750199
+net.minecraft.world.entity.ai.attributes.AttributeMap	*	own entity	The attributes of one mob.	2027-01-01	02b10994913c8e5e
+net.minecraft.world.entity.ai.behavior.AcquirePoi	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	caedf5b19ec30dfd
+net.minecraft.world.entity.ai.behavior.InteractWithDoor	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	19071a014e7c3355
+net.minecraft.world.entity.ai.behavior.OneShot	status	own entity	Belongs to the brain of one mob. The game has one object for all armadillos and one for all wardens, and with areas each mob gets its own (OwnBehavior).	2027-01-02	009d957739728e9a
+net.minecraft.world.entity.ai.behavior.SetClosestHomeAsWalkTarget	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	d9e21a35ee5a61e3
+net.minecraft.world.entity.ai.behavior.SetHiddenState	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	b140d31c55099086
+net.minecraft.world.entity.ai.behavior.StrollAroundPoi	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	af7ef17c508201fa
+net.minecraft.world.entity.ai.behavior.StrollToPoi	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	b1d83aa2a2961ecc
+net.minecraft.world.entity.ai.behavior.StrollToPoiList	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	136fc0829fb4e987
+net.minecraft.world.entity.ai.behavior.TransportItemsBetweenContainers	ledger$entityTargetMap	concurrent	The chest that each copper golem has chosen, one table for the whole server. It is a WeakHashMap, which even a question changes, so it gets Collections.synchronizedMap around it. Each of the three uses is one call.	2027-01-01	c50c8cc56fab05d8
+net.minecraft.world.entity.ai.behavior.TryFindLand	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	519bab380c0a0632
+net.minecraft.world.entity.ai.behavior.TryFindLandNearWater	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	1185472073e2dfad
+net.minecraft.world.entity.ai.behavior.TryFindWater	create()	own entity	When the behaviour was last used and what it remembers. The behaviour is made together with the brain of one mob.	2027-01-01	e8cd8b52b7ac170c
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance$1	tryTrigger()	own entity	Asks a function for the real step of a behaviour. All 63 functions of the game and the mods do nothing but make the step, and the scan finds every step because it is a Trigger.	2027-01-01	c1156ec68c3877d1
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance$3	tryTrigger()	own entity	Asks a function for the real step of a behaviour. All 63 functions of the game and the mods do nothing but make the step, and the scan finds every step because it is a Trigger.	2027-01-01	37114676a5285637
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance$4	tryTrigger()	own entity	Asks a function for the real step of a behaviour. All 63 functions of the game and the mods do nothing but make the step, and the scan finds every step because it is a Trigger.	2027-01-01	bed48fc613227fe8
+net.minecraft.world.entity.ai.behavior.declarative.BehaviorBuilder$Instance$5	tryTrigger()	own entity	Asks a function for the real step of a behaviour. All 63 functions of the game and the mods do nothing but make the step, and the scan finds every step because it is a Trigger.	2027-01-01	1e5db1f1409cf449
+net.minecraft.world.entity.ai.goal.GoalSelector	NO_GOAL	empty object	The goal of a flag that nobody uses. It never starts, so stopping it changes nothing.	2027-01-01	d2e3754a61f2f2db
+net.minecraft.world.entity.ai.memory.MemoryModuleType	codec	constant after start	Set when the kind of memory is made. In a turn only the list of one brain that is being read grows, which the scan cannot tell from this.	2027-01-01	6d6f70e530bd7156
+net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities	<init>()	own entity	Which of the seen entities can really be seen, worked out step by step for the one mob that has this list in its memory.	2027-01-01	69d2e0656b8fc96b
+net.minecraft.world.entity.ai.navigation.GroundPathNavigation	*	own entity	The path finder of one mob.	2027-01-01	a7c8a5137ccb70c0
+net.minecraft.world.entity.ai.navigation.PathNavigation	*	own entity	The path finder of one mob.	2027-01-01	07f3ae956c03a99a
+net.minecraft.world.entity.ai.navigation.WallClimberNavigation	*	own entity	The path finder of one mob.	2027-01-01	ecdeda50644b8ed3
+net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation	*	own entity	The path finder of one mob.	2027-01-01	5480338af22a873d
+net.minecraft.world.entity.ai.sensing.NearestBedSensor	*	own entity	A sensor that belongs to one brain; only its conditions for targets are shared.	2027-01-01	6e5252f5e790586b
+net.minecraft.world.entity.ai.sensing.Sensor	timeToTick	own entity	A sensor that belongs to one brain; only its conditions for targets are shared.	2027-01-01	92b398e5dd88ee94
+net.minecraft.world.entity.ai.targeting.TargetingConditions	checkLineOfSight	own turn	Only set while a new one is put together, or on a copy that was just made; I looked at all 23 static ones.	2027-01-01	27ac233b0d30ee17
+net.minecraft.world.entity.ai.targeting.TargetingConditions	range	per area	The six static ones in Sensor get the range of the mob whose turn it is; all other writes are to a copy that was just made.	2027-01-01	db5eefa737fa80c3
+net.minecraft.world.entity.ai.targeting.TargetingConditions	selector	own turn	Only set while a new one is put together, or on a copy that was just made; I looked at all 23 static ones.	2027-01-01	a36d29e7ad3990ee
+net.minecraft.world.entity.ai.targeting.TargetingConditions	testInvisible	own turn	Only set while a new one is put together, or on a copy that was just made; I looked at all 23 static ones.	2027-01-01	50bfed7885b06d60
+net.minecraft.world.entity.ai.village.poi.PoiManager	lambda$take$14()	harmless	The condition of the caller. PointsOfInterest.take asks it outside of the lock, in the turn.	2027-01-02	b225b4fc311899b3
+net.minecraft.world.entity.ai.village.poi.PoiManager	md*$lithium$lambda$findClosest$*$*()	harmless	A condition about the place of a bed or a workplace. Only the search for a lightning rod gives one, and that does not happen in a turn.	2027-01-01	2b5afd272da762f7
+net.minecraft.world.entity.ai.village.poi.PoiManager$DistanceTracker	levels	lock	The distances to the villages, brought up to date when somebody asks; one lock per level together with the PoiManager.	2027-01-01	adc63c85da90543c
+net.minecraft.world.entity.ai.village.poi.PoiRecord	freeTickets	lock	Taking and giving back a bed or a workplace; one lock per level together with the PoiManager.	2027-01-01	1d5f87e0344c7027
+net.minecraft.world.entity.ai.village.poi.PoiSection	*	lock	The points of interest of one section; one lock per level together with the PoiManager.	2027-01-01	1e9ed6751968f5d3
+net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase	createInstance()	alone turn	Makes an object for the next phase of the dragon, which is on the list of classes with alone turns.	2027-01-01	ccf76dd2da635d8c
+net.minecraft.world.entity.player.Inventory	*	own entity	The inventory of one player.	2027-01-01	e6246ad68f8bb7f5
+net.minecraft.world.entity.player.StackedContents	amounts	own turn	A count that a recipe search makes for itself.	2027-01-01	acc24d6464b35084
+net.minecraft.world.entity.raid.Raid	*	exit	A raid belongs to the area of its centre; who touches it from elsewhere gets there through an exit.	2027-01-01	aade1326d079849e
+net.minecraft.world.entity.schedule.Timeline	previousIndex	harmless	Where the last search in the day plan has ended, so only the place where the next one starts. In one round all villagers ask for the same time, and for one time every start leads to the same answer.	2027-01-02	08b6523727b2a2f1
+net.minecraft.world.inventory.SimpleContainerData	ints	own block entity	Numbers of one block entity.	2027-01-01	d8c8a985e826ee1f
+net.minecraft.world.item.BlockItem	soundState	only at rest	Saecularia Caudices remembers here which block is being placed, until the sound is chosen. Only players and dispensers place blocks with an item.	2027-01-02	ba1797fe494548f1
+net.minecraft.world.item.BlockItem	soundType	only at rest	Saecularia Caudices remembers here which block is being placed, until the sound is chosen. Only players and dispensers place blocks with an item.	2027-01-02	3509a6fb570aa7c4
+net.minecraft.world.item.CrossbowItem	midLoadSoundPlayed	harmless	Two flags for the sounds of a crossbow. All crossbows of the game share them already, so today the sounds of two pillagers mix in the same way.	2027-01-01	e239314718b1c809
+net.minecraft.world.item.CrossbowItem	startSoundPlayed	harmless	Two flags for the sounds of a crossbow. All crossbows of the game share them already, so today the sounds of two pillagers mix in the same way.	2027-01-01	60fb11793e6698f1
+net.minecraft.world.item.Item	components	at start	Only written by the items of supermartijn642's mods, at the first question for their data.	2027-01-01	00c2fdf6c908603b
+net.minecraft.world.item.Item	descriptionId	at start	Only written by the items of supermartijn642's mods, at the first question for their data.	2027-01-01	8c9b2c780d233c84
+net.minecraft.world.item.ItemStack	COLLECTIVE$PROCESSED_STACK	own thread	A ThreadLocal of collective.	2027-01-01	0300672fa9ef13e3
+net.minecraft.world.item.ItemStack	addAttributeTooltips()	never	Text that only a client shows.	2027-01-01	6b74a2fecec70aa2
+net.minecraft.world.item.ItemStack	getTooltipLines()	never	Text that only a client shows.	2027-01-01	9dd855f5a6b3ebca
+net.minecraft.world.item.ItemStack	*	own entity	One stack belongs to one mob, player or container. The empty stack is shared, but isEmpty() looks at the object itself first, so its number does not matter.	2027-01-01	c265300bd3ed7d90
+net.minecraft.world.item.component.ResolvableProfile$Dynamic	nameOrId	harmless	Never changes. A straw statue only gives up its own question with this name.	2027-01-01	375b8d832f04c4db
+net.minecraft.world.item.component.ResolvableProfile$Partial	id	harmless	Never changes. A straw statue only gives up its own question with this name.	2027-01-01	7355f436197c717d
+net.minecraft.world.item.crafting.RecipeManager$1	lastRecipe	own block entity	The last recipe of one furnace, campfire or crafting block.	2027-01-01	e94702f613462d68
+net.minecraft.world.item.crafting.ShapedRecipe	placementInfo	harmless	Worked out at the first question; the same every time.	2027-01-01	d8b2378eef1263f9
+net.minecraft.world.item.crafting.ShapelessRecipe	placementInfo	harmless	Worked out at the first question; the same every time.	2027-01-01	8e20ad7cd96fe4cc
+net.minecraft.world.item.crafting.SingleItemRecipe	placementInfo	harmless	Worked out at the first question; the same every time.	2027-01-01	3915a615f3f6f22e
+net.minecraft.world.item.crafting.SmithingTransformRecipe	placementInfo	harmless	Worked out at the first question; the same every time.	2027-01-01	078ee88983197fdb
+net.minecraft.world.item.crafting.SmithingTrimRecipe	placementInfo	harmless	Worked out at the first question; the same every time.	2027-01-01	70ff0a5d6f9b4812
+net.minecraft.world.item.crafting.TransmuteRecipe	placementInfo	harmless	Worked out at the first question; the same every time.	2027-01-01	d733fbf18c6fa321
+net.minecraft.world.item.enchantment.EnchantmentHelper	getFishingLuckBonus()	own turn	A number that the method itself made; the lambda ends with the method.	2027-01-01	867562bf5469c2fe
+net.minecraft.world.item.enchantment.EnchantmentHelper	getFishingTimeReduction()	own turn	A number that the method itself made; the lambda ends with the method.	2027-01-01	fb5cd8bfcf648b99
+net.minecraft.world.item.enchantment.ItemEnchantments	enchantments	harmless	Never changed after it was made. The first question makes a view of it, at worst twice.	2027-01-02	-
+net.minecraft.world.item.enchantment.ItemEnchantments$Mutable	enchantments	own turn	Used to put a new object together.	2027-01-01	1d9d66540c867583
+net.minecraft.world.item.trading.MerchantOffer	*	own entity	An offer of one villager.	2027-01-01	1f43d42e68bbb056
+net.minecraft.world.level.BaseCommandBlock	*	alone turn	A cart with a command block always has an alone turn.	2027-01-01	2438b08e3a276fe9
+net.minecraft.world.level.BaseCommandBlock$CloseableCommandBlockSource	closed	alone turn	A cart with a command block always has an alone turn.	2027-01-01	22ded8a7375c6e2b
+net.minecraft.world.level.BlockGetter	lithium$blockHitFactory()	own turn	Lithium makes a helper for each ray that only remembers the last chunk, which it asks the level for.	2027-01-01	54f5efe29b0aab5b
+net.minecraft.world.level.ChunkPos$2	pos	own turn	An iterator.	2027-01-01	e882f8bd94050af7
+net.minecraft.world.level.Level	blockEntityTickers	note	A new block entity of a turn is written down and added in the order of place.	2027-01-01	e768f99cd58cfbc0
+net.minecraft.world.level.Level	dataAttachments	only at rest	No mod of the pack keeps data of this kind on a level; item frames and players do, and they reach the same method in their own class.	2027-01-01	2fa5cc06d921fca8
+net.minecraft.world.level.Level	entityOrderCounter$TISCM	off	A count for TIS micro timing; its hooks are off while areas are on.	2027-01-01	76ec5c72160ac908
+net.minecraft.world.level.Level	entitySection	quiet	Carpet writes null here unless somebody runs /profile, and then the fork is undivided.	2027-01-01	48c292c38a5f7b93
+net.minecraft.world.level.Level	guardEntityTick()	harmless	Runs the turn of the entity itself. The walk begins with the same turn.	2027-01-02	44076437d767c176
+net.minecraft.world.level.Level	pendingBlockEntityTickers	note	A new block entity of a turn is written down and added in the order of place.	2027-01-01	f9d50c9dcc9576b6
+net.minecraft.world.level.Level	precookedMobs	quiet	Carpet keeps one finished mob per type here and every area would take the same one, but only with the rule lagFreeSpawning. The quiet check has to cover it.	2027-01-01	d91cbb04450ffa12
+net.minecraft.world.level.Level	randValue	context	The cheap random number for random ticks; every turn gets its own.	2027-01-01	f0c26355aa633fb5
+net.minecraft.world.level.Level	random	context	The field holds an object that passes every question on to the random numbers of the turn. TIS writes the field during an explosion, but only with the rule tntRandomRange, which the quiet check covers.	2027-01-01	cdef3acde2adb829
+net.minecraft.world.level.Level	subTickCount	context	The order of scheduled ticks; an area counts on from the number of the level, and the level takes the highest at the end.	2027-01-01	713f97f4e2e4223a
+net.minecraft.world.level.Level	syncedAttachments	only at rest	No mod of the pack keeps data of this kind on a level; item frames and players do, and they reach the same method in their own class.	2027-01-01	65a5abf96e53391e
+net.minecraft.world.level.LocalMobCapCalculator	*	per area	How many mobs each player has around him: a common base and the additions of the area.	2027-01-01	55273f34a369de1c
+net.minecraft.world.level.LocalMobCapCalculator$MobCounts	*	per area	How many mobs each player has around him: a common base and the additions of the area.	2027-01-01	08e4707766df1937
+net.minecraft.world.level.NaturalSpawner$SpawnState	mobCategoryCounts	harmless	The counts of the start of the tick, which a round only reads. An area counts its new mobs beside them (AreaSpawns). The first question makes a view of them, at worst twice.	2027-01-02	07b75a3d6de28d6a
+net.minecraft.world.level.NaturalSpawner$SpawnState	*	per area	The counts of this tick and the last question: a common base and the additions of the area.	2027-01-01	da83266899cdeb60
+net.minecraft.world.level.PathNavigationRegion	*	own turn	Made for one search of a path.	2027-01-01	15376dcb3d1f8e5c
+net.minecraft.world.level.PotentialCalculator	charges	per area	The spawn charges in the Nether: a common base and the additions of the area; the charges of other areas count from the next tick on.	2027-01-01	e790e22228f769bb
+net.minecraft.world.level.ServerExplosion	DUMMY_HASHSET	harmless	Lithium puts this empty set where the game would make a new one, and skips the loop that would fill it.	2027-01-01	11cd00834aa9ae76
+net.minecraft.world.level.ServerExplosion	blockHitFactory()	own turn	Lithium makes a helper for each explosion and entity that only remembers the last chunk, which it asks the level for.	2027-01-01	00136f910ab65a82
+net.minecraft.world.level.ServerExplosion	handler$*$carpet-tis-addition$onExplosionAButWithHighPriority()	quiet	Only with the Carpet rule optimizedTNTHighPriority.	2027-01-01	49ded7f7be3e2147
+net.minecraft.world.level.TicketStorage	*	note	Adding a ticket is a note, and tickets are taken away at rest. The question how many players are near does not get here, because the fork empties that queue before each round.	2027-01-01	cab41db1ffefdcaf
+net.minecraft.world.level.biome.Climate$RTree	*	own thread	ThreadLocals.	2027-01-01	09da2c3e64f9829d
+net.minecraft.world.level.biome.Climate$RTree$SubTree	children	own turn	Written while the tree is built.	2027-01-01	3292d8658a08b0da
+net.minecraft.world.level.biome.Climate$Sampler	endBiomesSampler	harmless	Made at the first question; the same numbers every time.	2027-01-01	4b9163fd0f9da08e
+net.minecraft.world.level.biome.MultiNoiseBiomeSource	biolith$biomeEntries	constant after start	Made under a lock at the first question for a biome, long before the first turn.	2027-01-01	4f556f423d79b7ac
+net.minecraft.world.level.biome.TheEndBiomeSource	biolith$biomeEntries	constant after start	Made when the End is made.	2027-01-02	ff4181fea45f7b7b
+net.minecraft.world.level.biome.TheEndBiomeSource	biolith$biomeLookup	constant after start	Made when the End is made.	2027-01-02	1c3bbbb2a3eed5db
+net.minecraft.world.level.block.Block	item	harmless	The same item every time.	2027-01-01	881685c8f1fe2f59
+net.minecraft.world.level.block.Block	puzzleslib$capturedExperience	alone turn	Only set while a player breaks a block. If other areas ran meanwhile, experience from the same kind of block would end at the wrong place; players have alone turns.	2027-01-01	a1cbcf3fb2576b4e
+net.minecraft.world.level.block.CarvedPumpkinBlock	*	harmless	Patterns that nobody can change, at worst made twice.	2027-01-01	a2d44ca5618b6f62
+net.minecraft.world.level.block.ComposterBlock$InputContainer	changed	own block entity	Made for one question to one composter.	2027-01-01	ca070cd1868b82ea
+net.minecraft.world.level.block.ComposterBlock$OutputContainer	changed	own block entity	Made for one question to one composter.	2027-01-01	25f71080f68ba788
+net.minecraft.world.level.block.FarmBlock	turnToDirtLocal	own thread	A ThreadLocal of architectury.	2027-01-01	4fb76a0e7de7d6a6
+net.minecraft.world.level.block.InfestedBlock	HOST_TO_INFESTED_STATES	concurrent	An IdentityHashMap that gets an entry at the first question. Each access has a lock, and nothing inside calls out.	2027-01-01	84c1cd09ee79837f
+net.minecraft.world.level.block.InfestedBlock	INFESTED_TO_HOST_STATES	concurrent	An IdentityHashMap that gets an entry at the first question. Each access has a lock, and nothing inside calls out.	2027-01-01	98913840c6c2a96f
+net.minecraft.world.level.block.LayeredCauldronBlock	playerEntity	alone turn	Ledger remembers here which player puts out his fire, until the next line writes the log. The turns of players are alone.	2027-01-02	ee52df5cbd911502
+net.minecraft.world.level.block.RedStoneWireBlock	shouldSignal	context	False while one wire asks its neighbours for their power; a second area would see wires without power.	2027-01-01	d7afce32cf88dfce
+net.minecraft.world.level.block.SculkSpreader	cursors	own block entity	The charges of one catalyst.	2027-01-01	83b7b1f2f08d4685
+net.minecraft.world.level.block.SculkSpreader	weft$entry	own block entity	The place of its block entity in the list of block-entity-marks.	2027-01-02	e347b4840c6916e0
+net.minecraft.world.level.block.SculkSpreader$ChargeCursor	*	own block entity	A charge of one catalyst.	2027-01-01	dc87ebde407d4718
+net.minecraft.world.level.block.SpongeBlock	oldBlockState	harmless	Ledger remembers here the sponge before it gets wet, until the log is written. It is the dry sponge every time.	2027-01-02	bd0d0929f158b4fc
+net.minecraft.world.level.block.StemBlock	crops_Love_Rain$extraGrowth	harmless	The growth that rain adds to the random tick that runs now. At worst it goes to a stem of another area, and there is as much of it as before.	2027-01-02	0682e7cab1022ee4
+net.minecraft.world.level.block.TurtleEggBlock	eggBreakingEntity	own thread	A ThreadLocal of TIS.	2027-01-01	41da73481c0b67c9
+net.minecraft.world.level.block.WitherSkullBlock	witherPatternFull	harmless	A pattern that nobody can change, at worst made twice.	2027-01-01	dfd50bfdfa6eff87
+net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity	REMAINDER_STACK	own thread	A ThreadLocal of fabric.	2027-01-01	65a588db1531b7b1
+net.minecraft.world.level.block.entity.BeaconBeamOwner$Section	height	own block entity	The beam of one beacon.	2027-01-01	9de61106810c3004
+net.minecraft.world.level.block.entity.BeaconBlockEntity	requestedBlockEntity	own thread	A ThreadLocal of saeculariacaudices.	2027-01-01	bfee038ad9b1cea4
+net.minecraft.world.level.block.entity.BeaconBlockEntity	requestedBlockPos	own thread	A ThreadLocal of saeculariacaudices.	2027-01-01	81fad8bcef41f6f3
+net.minecraft.world.level.block.entity.BeehiveBlockEntity	releaseAllOccupants()	own turn	The bees that leave the hive, collected while the method runs.	2027-01-01	2494f15b3ee9458e
+net.minecraft.world.level.block.entity.BrewingStandBlockEntity	REMAINDER_STACK	own thread	A ThreadLocal of fabric.	2027-01-01	5ab77a2216cfc8fd
+net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity	<init>()	own block entity	A helper of the transfer API that writes down which slot was touched last, if a transfer is taken back.	2027-01-01	defd541f6f60229a
+net.minecraft.world.level.block.entity.CrafterBlockEntity$1	*	own block entity	The data of one crafter.	2027-01-01	0db6e405ef8674d7
+net.minecraft.world.level.block.entity.HopperBlockEntity	CACHED_SLOTS	at start	Lists of numbers, filled at the first question and without any order between the list and its content; all of them have to be made before the first turn.	2027-01-01	c55e88033f635062
+net.minecraft.world.level.block.piston.PistonMovingBlockEntity	NOCLIP	own thread	A ThreadLocal.	2027-01-01	e14574ecf89439e2
+net.minecraft.world.level.block.state.BlockBehaviour	descriptionId	at start	Only the blocks of one mod (see BaseBlock) set it later, at the first question, long before the first turn.	2027-01-01	83c2b76bdf25ff44
+net.minecraft.world.level.block.state.BlockBehaviour	drops	at start	Only the blocks of one mod (see BaseBlock) set it later, at the first question, long before the first turn.	2027-01-01	d4b43111a195a523
+net.minecraft.world.level.block.state.BlockBehaviour$BlockStateBase	*	constant after start	Lithium works these out for all blocks when the server starts.	2027-01-01	4df9fae7f887f23f
+net.minecraft.world.level.block.state.predicate.BlockStatePredicate	applies()	harmless	Compares one property of a block with a value; the conditions come from the game and from Guava.	2027-01-01	94f5b07a12b5fae2
+net.minecraft.world.level.block.state.properties.Property	hashCode	harmless	The same number every time.	2027-01-01	1e3762a6422899e9
+net.minecraft.world.level.chunk.LevelChunk$RebindableTickingBlockEntityWrapper	ticker	own block entity	What ticks one block entity.	2027-01-01	aecb9508b87ce91c
+net.minecraft.world.level.chunk.LevelChunkSection	*	own chunk	The blocks of one section of a chunk, and what our features have found out about them.	2027-01-01	95eca7812f000f73
+net.minecraft.world.level.chunk.LinearPalette	*	own chunk	The palette of one section of a chunk.	2027-01-01	a28887078412a062
+net.minecraft.world.level.chunk.PalettedContainer	*	own chunk	The blocks of one section of a chunk.	2027-01-01	2e4d260e7a6cb46a
+net.minecraft.world.level.chunk.SingleValuePalette	value	own chunk	The palette of one section of a chunk.	2027-01-01	1893faedfb6ef11a
+net.minecraft.world.level.chunk.storage.SectionStorage	md*$lithium$lambda$lithium$getInChunkColumn$*$*()	lock	Lithium makes an iterator that reads the points of interest while somebody goes through it, so going through it has to happen inside the lock.	2027-01-01	98500f25d5c63a77
+net.minecraft.world.level.chunk.storage.SectionStorage	*	lock	The points of interest of a level; one lock per level together with the PoiManager.	2027-01-01	238cd1e6061be07e
+net.minecraft.world.level.dimension.end.EndDragonFight	*	only at rest	The fight against the dragon is in the End, and the End is never split into areas. That has to stay so: every end crystal that breaks anywhere in the End counts the crystals of the main island here.	2027-01-01	4f002039ca120423
+net.minecraft.world.level.entity.EntityLookup	*	frozen	New and removed entities are in the changes of the area until rest; nobody writes the table while areas run.	2027-01-01	9cee88c57c954483
+net.minecraft.world.level.entity.EntitySection	*	own chunk	The entities of one section of a chunk.	2027-01-01	fc7ca882c27489f9
+net.minecraft.world.level.entity.EntitySectionStorage	*	frozen	A new section is in the changes of the area until rest, and a section that became empty stays until then. Lithium's box around a hopper cart makes sections too, through getOrCreateSection.	2027-01-01	9a520ebf06d2a6bb
+net.minecraft.world.level.entity.EntityTickList	*	frozen	New and removed entities are in the changes of the area until rest; nobody writes the list while areas run.	2027-01-01	6eb23225aabb4a9a
+net.minecraft.world.level.entity.PersistentEntitySectionManager	knownUuids	concurrent	One entry when an entity comes and one when it goes; the same UUID from two areas in one round is fault B.	2027-01-01	86211e676649472c
+net.minecraft.world.level.gameevent.EntityPositionSource	entityOrUuidOrId	own entity	Where one listener sits: an allay, a warden or a catalyst.	2027-01-01	026a2503a4df8f0d
+net.minecraft.world.level.gameevent.EuclideanGameEventListenerRegistry	*	own chunk	The listeners of one section of a chunk.	2027-01-01	e7cb6012de76f0e5
+net.minecraft.world.level.gameevent.vibrations.VibrationSystem	getGameEventFrequency()	harmless	Looks a number up in a table that is filled when the game starts.	2027-01-01	354ac905e5013d91
+net.minecraft.world.level.levelgen.LegacyRandomSource	seed	own entity	The random numbers of one mob, one menu or one turn. The ones in static fields are made for several threads (Mth.RANDOM, Sensor.RANDOM) or only used by clients; the one of the level is replaced by the numbers of the turn.	2027-01-01	4ee9115b3df626b8
+net.minecraft.world.level.levelgen.MarsagliaPolarGaussian	*	own entity	The second half of a random number with a normal distribution; part of the random numbers of one mob or one turn. Nobody asks the shared ones for such a number.	2027-01-01	e53aca1976d645bf
+net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator	cachedSeaLevel	harmless	The same number every time.	2027-01-01	0d92019e18e43a07
+net.minecraft.world.level.levelgen.NoiseChunk	*	own turn	Made for one question about the land.	2027-01-01	d8bd878fae14c943
+net.minecraft.world.level.levelgen.NoiseChunk$Cache2D	*	own turn	Made for one question about the land.	2027-01-01	fe9db2dd4142e4d1
+net.minecraft.world.level.levelgen.NoiseChunk$CacheOnce	*	own turn	Made for one question about the land.	2027-01-01	09fedb71a195dcf9
+net.minecraft.world.level.levelgen.RandomSupport	SEED_UNIQUIFIER	already safe	An atomic number.	2027-01-01	91bba9f276641ffd
+net.minecraft.world.level.levelgen.SingleThreadedRandomSource	seed	own turn	Random numbers for one turn or one chunk.	2027-01-01	0692c25f3ff88398
+net.minecraft.world.level.levelgen.ThreadSafeLegacyRandomSource	seed	already safe	An atomic number that is tried again when two threads meet. The order of the numbers then depends on the threads; they are used for sounds, for UUIDs and for the first turn of a sensor, and start with the clock anyway.	2027-01-01	8c40180c6f483a7e
+net.minecraft.world.level.levelgen.WorldgenRandom	count	own turn	Random numbers for one question about the land.	2027-01-01	b54612646dc82d7d
+net.minecraft.world.level.levelgen.Xoroshiro128PlusPlus	*	context	The random numbers of a loot table: derived for every turn, and the stored ones move on once.	2027-01-01	3f6bb02ed0778ce2
+net.minecraft.world.level.levelgen.XoroshiroRandomSource	randomNumberGenerator	context	The random numbers of a loot table: derived for every turn, and the stored ones move on once.	2027-01-01	e9664c3c01f17d37
+net.minecraft.world.level.levelgen.blending.Blender	blendDensity()	own turn	Arithmetic for the shape of the land; the lambda ends with the method.	2027-01-01	ebd7a3e52c0e286a
+net.minecraft.world.level.levelgen.blending.Blender	blendOffsetAndFactor()	own turn	Arithmetic for the shape of the land; the lambda ends with the method.	2027-01-01	fdc79624d8671279
+net.minecraft.world.level.levelgen.feature.OreFeature	OWO$COPING	own thread	A ThreadLocal of owo.	2027-01-01	7db794d7eeede67b
+net.minecraft.world.level.levelgen.feature.SpikeFeature	SPIKE_CACHE	already safe	A cache of Guava, made for several threads.	2027-01-01	63265195a2f65f54
+net.minecraft.world.level.levelgen.feature.TreeFeature	place()	own turn	The blocks of one tree, collected while it grows.	2027-01-01	c20926b6e2f0d90f
+net.minecraft.world.level.levelgen.feature.stateproviders.RandomizedIntStateProvider	property	harmless	The same property every time.	2027-01-01	0d47726ccd0ee6ce
+net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator$Context	*	own turn	Made for one tree.	2027-01-01	096c78410a5a4c7d
+net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings	layers	constant after start	The layers of a flat world, read when the level is made.	2027-01-01	87ea098f2919a4aa
+net.minecraft.world.level.levelgen.heightproviders.UniformHeight	warnedFor	harmless	Only written for a range without any height, which is a mistake in a data pack; the threads that make chunks do the same.	2027-01-01	3b142c5e83812870
+net.minecraft.world.level.levelgen.structure.BoundingBox	*	own turn	A box is only changed while a structure is put together; the copies in static fields are never changed.	2027-01-01	61f7b8d55b6f83d4
+net.minecraft.world.level.levelgen.structure.StructureStart	cachedBoundingBox	harmless	The same box every time, finished before it is stored here. Two areas can ask for the same large structure; in the worst case one of them sees the box a moment too early and takes the normal mobs of the biome for one try. The threads that make chunks can do that to the server thread today.	2027-01-01	0f4b9d30b5753e63
+net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement	projection	own turn	Written while a structure is put together.	2027-01-01	92fae044aa889e60
+net.minecraft.world.level.levelgen.synth.ImprovedNoise	p	own turn	Filled while the object is made.	2027-01-01	4495266189b32070
+net.minecraft.world.level.levelgen.synth.PerlinNoise	noiseLevels	own turn	Filled while the object is made.	2027-01-01	b6c33cf34af6a752
+net.minecraft.world.level.lighting.DynamicGraphMinFixedPoint	*	only at rest	Distances: those to the players are worked off before each round, and those to the villages are behind the lock of the PoiManager.	2027-01-01	a35ab72cb6ebc3b2
+net.minecraft.world.level.lighting.LeveledPriorityQueue	*	only at rest	Distances: those to the players are worked off before each round, and those to the villages are behind the lock of the PoiManager.	2027-01-01	a045225109650b05
+net.minecraft.world.level.material.FlowingFluid	shapes	concurrent	A table for each fluid that gets a shape at the first question: look, work it out, then putIfAbsent.	2027-01-02	2f91c349c6f0919f
+net.minecraft.world.level.pathfinder.AmphibiousNodeEvaluator	*	own entity	The search for a path of one mob.	2027-01-01	f6aa6cdfa81a50fb
+net.minecraft.world.level.pathfinder.BinaryHeap	*	own entity	The search for a path of one mob.	2027-01-01	b0d6b3d8e806cda2
+net.minecraft.world.level.pathfinder.FlyNodeEvaluator	*	own entity	The search for a path of one mob.	2027-01-01	20361426ab3e64c2
+net.minecraft.world.level.pathfinder.Node	*	own entity	The search for a path of one mob.	2027-01-01	a1891988b18495d7
+net.minecraft.world.level.pathfinder.NodeEvaluator	*	own entity	The search for a path of one mob.	2027-01-01	0f6a490525252e83
+net.minecraft.world.level.pathfinder.Path	*	own entity	The path of one mob.	2027-01-01	d14bb9ace0650dd3
+net.minecraft.world.level.pathfinder.PathFinder	*	own entity	The search for a path of one mob.	2027-01-01	7658cdfd31dd8752
+net.minecraft.world.level.pathfinder.PathTypeCache	*	per area	Two lists per level that belong together; with two threads a place would get the kind of ground of another one.	2027-01-01	2cbbcd2d79c8aebd
+net.minecraft.world.level.pathfinder.SwimNodeEvaluator	*	own entity	The search for a path of one mob.	2027-01-01	0f9f0bd8a2a363b3
+net.minecraft.world.level.pathfinder.Target	*	own turn	The goal of one search.	2027-01-01	d26b308e31baf0c9
+net.minecraft.world.level.pathfinder.WalkNodeEvaluator	*	own entity	The search for a path of one mob.	2027-01-01	51f4f165b53cf275
+net.minecraft.world.level.redstone.CollectingNeighborUpdater	*	context	The queue of block updates; every area has its own.	2027-01-01	447a9e54bfb95eaf
+net.minecraft.world.level.redstone.CollectingNeighborUpdater$MultiNeighborUpdate	*	context	Part of the queue of block updates.	2027-01-01	5749e09d6a6d0be3
+net.minecraft.world.level.saveddata.SavedData	dirty	harmless	Only ever set to true in a turn, and read when the world is saved.	2027-01-01	841b91da09976c88
+net.minecraft.world.level.saveddata.maps.MapIndex	lastMapId	lock	The number of the next map.	2027-01-01	b83e0c72f70ce8f3
+net.minecraft.world.level.saveddata.maps.MapItemSavedData	*	lock	One map, which item frames in several areas can show. An item frame that breaks takes its mark off with the lock of the maps. Everything else happens in the turn of a player who carries the map, which is alone, at rest, or to a new map that nobody knows yet.	2027-01-01	04206cc3eadc7d86
+net.minecraft.world.level.saveddata.maps.MapItemSavedData$HoldingPlayer	*	lock	What a player has not seen yet of one map. An item frame that breaks writes here with the lock of the maps, a player who carries the map in his turn, which is alone.	2027-01-01	3c7a9a3f9280e73f
+net.minecraft.world.level.storage.CommandStorage	namespaces	concurrent	Loot tables of data packs can read numbers from here. What comes in is always the one object that the saved data have.	2027-01-01	69302e05c66a8a4c
+net.minecraft.world.level.storage.CommandStorage$Container	storage	only at rest	Loot tables of data packs can read numbers from here. Only commands write, and those are at rest.	2027-01-01	9d10bb7c3e66c5fd
+net.minecraft.world.level.storage.DimensionDataStorage	cache	lock	The saved data of a level, read from its file at the first question; who is asked inside are only the constructors and readers of that data.	2027-01-01	a565b704469c1f85
+net.minecraft.world.level.storage.LevelStorageSource$LevelStorageAccess	resources	alone turn	The paths of the world's folders, a plain map that is filled at the first question. In a turn only the death of a player with a backpack asks for one.	2027-01-01	bc7a8d7641c778cc
+net.minecraft.world.level.storage.TagValueInput$CompoundListWrapper	list	own turn	The data of one entity while it is read.	2027-01-01	c040f9d71172d72f
+net.minecraft.world.level.storage.TagValueOutput	weft$wanted	own turn	Made for saving one entity.	2027-01-01	c76f32b3921c4805
+net.minecraft.world.level.storage.loot.LootContext	visitedElements	own turn	Made for one question to a loot table.	2027-01-01	55e3274830368bcf
+net.minecraft.world.level.storage.loot.LootTable	entry	harmless	Fabric looks up the name of the table at the first use; the same answer every time.	2027-01-01	2c657f99a61772ff
+net.minecraft.world.level.storage.loot.functions.CopyCustomDataFunction	run()	own turn	The data of one dropped item, collected while the method runs.	2027-01-01	8e11b039990770db
+net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape	*	harmless	Filled while a shape is made and never changed afterwards. Whoever gets a shape from another area finds it in a volatile field or in a table for several threads. A copy of the bits only makes their array shorter, with the same bits.	2027-01-02	becceab2d8665e02
+net.minecraft.world.phys.shapes.CubePointRange	scale	own turn	Filled while a shape is made.	2027-01-01	906fbb89a54b5d5b
+net.minecraft.world.phys.shapes.CubeVoxelShape	list	own turn	Filled while a shape is made.	2027-01-01	5ea14c40c24932b0
+net.minecraft.world.phys.shapes.EntityCollisionContext	heldItem	own turn	Made for one question about the shape of a block. The two objects that everybody uses get the empty stack when they are made, and a stack that is there is not looked up again.	2027-01-01	95c3f1fb99533fba
+net.minecraft.world.phys.shapes.VoxelShape	faces	harmless	The sides of a shape, worked out at the first question; at worst twice. The threads that make chunks do the same today.	2027-01-01	c509cf2eed238086
+net.minecraft.world.phys.shapes.VoxelShape	offsetAndSimplified	harmless	Volatile, and replaced by a copy with one entry more; if two threads do that at once, one entry is lost and worked out again.	2027-01-01	2cbcf8f1abcb2027
+net.minecraft.world.scores.PlayerScores	scores	own entity	The scores of one player or mob, changed by turns of his own area.	2027-01-01	5dcca77023fc868e
+net.minecraft.world.scores.PlayerTeam	players	concurrent	The names of a team; one entry when somebody joins or leaves it.	2027-01-01	fa8c2f9d2f7b49d8
+net.minecraft.world.scores.Score	*	own entity	One score. Only the turn of the player changes it (somebody else needs the exit awardStat); who reads it from another area gets one whole number.	2027-01-01	e816be8fe116764c
+net.minecraft.world.scores.Scoreboard	listPlayerScores()	own turn	A map that the method itself made and returns.	2027-01-01	3bda1dc88e6955a9
+net.minecraft.world.scores.Scoreboard	playerScores	concurrent	One entry for everybody who has a score, used by his own area. Each access has a lock, and the order stays: a command goes through it.	2027-01-01	9167cfed818cf4e9
+net.minecraft.world.scores.Scoreboard	teamsByPlayer	concurrent	The team of each player or mob, asked at every push.	2027-01-01	55175df3678e18e7
+net.minecraft.world.scores.criteria.ObjectiveCriteria	CRITERIA_CACHE	concurrent	Gets an entry when a statistic is made; only commands ask it.	2027-01-01	c8d32751971ef708
+net.minecraft.world.ticks.LevelChunkTicks	TYPE_2_INDEX	already safe	Volatile, and replaced by a copy inside a synchronized method.	2027-01-01	fb9c61c9abc88f5c
+net.minecraft.world.ticks.LevelChunkTicks	*	own chunk	The scheduled ticks of one chunk.	2027-01-01	ae64157aa7623a71
+net.minecraft.world.ticks.LevelTicks	alreadyRunThisTick	harmless	Only filled while scheduled ticks run; clearArea, which permanent sponges call in a random tick, finds it empty.	2027-01-01	64ce8d954dd6b764
+net.minecraft.world.ticks.LevelTicks	copyAreaFrom()	own turn	A list that the method itself made; the lambda ends with the method.	2027-01-01	a83d939e34ea913f
+net.minecraft.world.ticks.LevelTicks	nextTickForContainer	note	When each chunk has its next scheduled tick. In a turn every change is a note, also those of LevelTicks.clearArea, which permanent sponges call in a random tick.	2027-01-02	5e9a61a3b53f85f5
+net.minecraft.world.ticks.LevelTicks	toRunThisTick	harmless	Only filled while scheduled ticks run; clearArea, which permanent sponges call in a random tick, finds it empty.	2027-01-01	586e4cba45459412
+net.minecraft.world.ticks.LevelTicks	toRunThisTickSet	harmless	Filled from toRunThisTick, which is empty while areas run.	2027-01-01	383c93ff028aee89
+net.minecraft.world.waypoints.WaypointTransmitter$EntityAzimuthConnection	lastAngle	note	The place bar of the players; what a turn changes is written down and applied at rest.	2027-01-01	bfbbc175d45d5ecf
+net.minecraft.world.waypoints.WaypointTransmitter$EntityBlockConnection	lastPosition	note	The place bar of the players; what a turn changes is written down and applied at rest.	2027-01-01	e9e057af1eecf033
+net.minecraft.world.waypoints.WaypointTransmitter$EntityChunkConnection	lastPosition	note	The place bar of the players; what a turn changes is written down and applied at rest.	2027-01-01	ab52d2dbb1b23c78
+net.minecraftforge.common.ForgeConfigSpec	*	constant after start	The settings of a mod, read when it starts.	2027-01-01	9fefa4ee26c117a1
+net.minecraftforge.common.ForgeConfigSpec$Builder$1	correct()	at start	Gives a setting its normal value while the file is read.	2027-01-01	0b23a9f575c6d915
+net.minecraftforge.common.ForgeConfigSpec$Builder$2	correct()	at start	Gives a setting its normal value while the file is read.	2027-01-01	d5eeb2719a4d76b9
+net.neoforged.fml.config.ConfigTracker	readConfig()	at start	The content of a file with settings while it is read.	2027-01-01	0ce54639d3f844cf
+net.neoforged.fml.config.LoadedConfig	config	constant after start	The settings of a mod, read when it starts.	2027-01-01	0b2abe40c9d73238
+net.neoforged.neoforge.common.ModConfigSpec	*	constant after start	The settings of a mod, read when it starts.	2027-01-01	603775928e44d64a
+net.neoforged.neoforge.common.ModConfigSpec$Builder	*	constant after start	The settings of a mod, read when it starts.	2027-01-01	9a917a65c443f63e
+net.neoforged.neoforge.common.ModConfigSpec$ConfigValue	cachedValue	harmless	The value out of the settings, kept at the first question; every thread would store the same number.	2027-01-01	3059ca9f8b35cbab
+net.neoforged.neoforge.common.ModConfigSpec$ConfigValue	defaultSupplier	constant after start	The settings of a mod, read when it starts.	2027-01-01	b657855703b84ed3
+net.neoforged.neoforge.common.ModConfigSpec$ConfigValue	path	constant after start	The settings of a mod, read when it starts.	2027-01-01	7d7820cdc1a0106a
+net.neoforged.neoforge.common.ModConfigSpec$EnumValue	converter	constant after start	The settings of a mod, read when it starts.	2027-01-01	ef788496b103696f
+net.replaceitem.integratedcircuit.circuit.Circuit	*	own block entity	The inside of one circuit block.	2027-01-01	2b728d6d9e2f6ef3
+net.replaceitem.integratedcircuit.circuit.CircuitTickScheduler	*	own block entity	The inside of one circuit block. The one empty list that all share is only written down, never filled.	2027-01-01	c5e578229906186e
+net.replaceitem.integratedcircuit.circuit.context.ClientWorldClientCircuitContext	getTime()	never	A circuit on the screen of a client.	2027-01-01	59c3031ea2e7b649
+net.replaceitem.integratedcircuit.circuit.context.ClientWorldClientCircuitContext	playSound()	never	A circuit on the screen of a client.	2027-01-01	1857c9c18d88348e
+org.ladysnake.cca.api.v3.block.BlockComponents	lambda$exposeApi$1()	never	No mod of the pack offers the data of its blocks this way.	2027-01-01	935f9255a5bc8edb
+org.ladysnake.cca.api.v3.block.BlockComponents	lambda$exposeApi$2()	never	No mod of the pack offers the data of its blocks this way.	2027-01-01	e422af20b1dafd4e
+org.ladysnake.cca.internal.base.ComponentsInternals	createFactory()	harmless	Makes one object of a class that the library has written itself; the object has nothing that changes.	2027-01-01	a58b46d707876aca
+org.ladysnake.cca.internal.base.ComponentsInternals	warningCounts	lock	A plain table that counts warnings about data of mods that are gone. A mob that is loaded in a turn (a spawner cart) can write there.	2027-01-01	72999bf70d422caa
+org.ladysnake.cca.internal.base.GenericContainerBuilder	*	own turn	Makes the class for one kind of entity or block entity, inside the lock of getEntityFactory or getBeComponentFactory, or the one for chunks, which is at start.	2027-01-01	95d6206c73cc89d4
+org.ladysnake.cca.internal.base.LazyDispatcher	state	already safe	Volatile, and only changed in a synchronized block.	2027-01-01	786574f172d13e66
+org.ladysnake.cca.internal.base.QualifiedComponentFactory	sortingState	lock	Sorted while the class for one kind of entity is made, inside the lock of getEntityFactory or getBeComponentFactory.	2027-01-01	78fa4fc7904a1fdd
+org.ladysnake.cca.internal.base.asm.CcaAsmHelper	nextDebugId	already safe	An AtomicInteger.	2027-01-01	4560172a8afcf235
+org.ladysnake.cca.internal.base.asm.CcaBootstrap	generatedComponentTypes	constant after start	Filled when the first entity of the server is made, under a lock.	2027-01-01	7369037c5a8a6b7f
+org.ladysnake.cca.internal.block.CardinalBlockInternals	entityContainerFactories	concurrent	A plain table with one entry per kind of block entity. Writing is synchronized, but reading is not.	2027-01-01	762cda2f5cad6d54
+org.ladysnake.cca.internal.block.StaticBlockComponentPlugin	clientTicking	concurrent	A plain table that is filled inside the lock of getBeComponentFactory, but read without it when a chunk gives a block entity its ticker.	2027-01-01	d0fb140c6862044e
+org.ladysnake.cca.internal.block.StaticBlockComponentPlugin	serverTicking	concurrent	A plain table that is filled inside the lock of getBeComponentFactory, but read without it when a chunk gives a block entity its ticker.	2027-01-01	8460da6dbc06667a
+org.ladysnake.cca.internal.block.StaticBlockComponentPlugin	*	lock	Only used inside the lock of getBeComponentFactory.	2027-01-01	977a1beee91b0faf
+org.ladysnake.cca.internal.block.StaticBlockComponentPlugin$RegistrationImpl	lambda$end$0()	harmless	Asks a mod whether a class of block entities gets its data; the answer is always the same.	2027-01-01	c607fef6dd118cf1
+org.ladysnake.cca.internal.entity.CardinalEntityInternals	entityContainerFactories	concurrent	A plain table with one entry per kind of entity. Writing is synchronized, but reading is not.	2027-01-01	0ef56e622ce6c006
+org.ladysnake.cca.internal.entity.CardinalEntityInternals	respawnCopyStrategies	constant after start	Filled when the first entity of the server is made.	2027-01-01	fc94b830e54aa7bb
+org.ladysnake.cca.internal.entity.StaticEntityComponentPlugin	componentFactories	lock	Only used inside the lock of getEntityFactory.	2027-01-01	0d008a10850cef91
+org.ladysnake.cca.internal.entity.StaticEntityComponentPlugin$RegistrationImpl	lambda$end$0()	harmless	Asks a mod whether a class of entities gets its data; the answer is always the same.	2027-01-01	e77bf2f3cc4f1b6f
+snownee.jade.addon.vanilla.ShelfProvider$Client	appendTooltip()	never	Code for the client.	2027-01-01	be6834d806461030
+vectorwing.farmersdelight.common.crafting.CookingPotRecipe	placementInfo	harmless	What a recipe needs, a list that nobody can change; at worst made twice.	2027-01-01	84a1999679b1212d
+vectorwing.farmersdelight.common.crafting.ingredient.ItemAbilityIngredient	itemStacks	harmless	The items that fit, a list that nobody can change; at worst made twice.	2027-01-01	2d1e032c3d99ddfc
+vectorwing.farmersdelight.common.item.SkilletItem$SkilletEvents	attackPower	alone turn	How loud the skillet of a player sounds; set and read while a player hits something. A mob with a skillet can only set the zero that is there already.	2027-01-01	0339d928ab8980ce
+vectorwing.farmersdelight.common.utility.MathUtils	RAND	already safe	java.util.Random takes one step at a time, and its numbers were never the same twice.	2027-01-01	59c7752b35141623
+vectorwing.farmersdelight.refabricated.inventory.FabricWrappedInventory	fabricWrappers	own turn	Filled while the wrapper is made, for one question about the items of a block.	2027-01-01	3420aabe3c83acd0
+weftfabric.runtime.Verify	*	already safe	LongAdder counters for the verify mode.	2027-01-01	a8500f862c495876
+weftfabric.runtime.areas.Access	asking()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	5227f1e1c22690e6
+weftfabric.runtime.areas.Access	isArea()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	1ea5765439d311ba
+weftfabric.runtime.areas.AllEntities$Own	byUuid	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	669968e51f01af56
+weftfabric.runtime.areas.AreaSpawns	newCharges	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	9779db770b87a3c2
+weftfabric.runtime.areas.AreaSpawns	newMobs	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	61539afa2ebfc51a
+weftfabric.runtime.areas.AreaSpawns$Charges	added	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	c916b44743e938e9
+weftfabric.runtime.areas.AreaSpawns$Crowd	isEmpty	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	4a02ef7b6a05cf3e
+weftfabric.runtime.areas.AreaSpawns$Crowd	mobs	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	e94208a04a4ac408
+weftfabric.runtime.areas.AreaSpawns$NearPlayers	crowds	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	0ca69e72c5b4618f
+weftfabric.runtime.areas.AreaSpawns$NearPlayers	lastChunk	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	2da0887f0039d735
+weftfabric.runtime.areas.AreaSpawns$NearPlayers	ofLastChunk	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	d495a5d03893a97b
+weftfabric.runtime.areas.AreaThread	current()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	ca250cd437bb70ab
+weftfabric.runtime.areas.AreaThread	isInGame()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	71b5d30fe60f32cb
+weftfabric.runtime.areas.EntityNumbers	end	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	35b78450b321adb0
+weftfabric.runtime.areas.EntityNumbers	hasSpare	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	716ca7ff36798ea5
+weftfabric.runtime.areas.EntityNumbers	last	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	d04b9c71e759b105
+weftfabric.runtime.areas.EntityNumbers	spare	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	e481b8b46f9e1d8d
+weftfabric.runtime.areas.Here	get()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	045f7476dbf1742c
+weftfabric.runtime.areas.Here	hasLuck	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	e12bcda9900747d7
+weftfabric.runtime.areas.Here	hasNewLuck	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	620779e053793a56
+weftfabric.runtime.areas.Here	isUpdatingNavigations	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	e75edf58d2d71280
+weftfabric.runtime.areas.Here	neighborUpdater	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	6f04df1584de24a2
+weftfabric.runtime.areas.Here	randValue	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	6dca86e9e713681b
+weftfabric.runtime.areas.Here	silentWires	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	b3145a79ace3dff4
+weftfabric.runtime.areas.Here	spawnWalk	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	2ffb00edda948679
+weftfabric.runtime.areas.Here	subTick	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	985b80d014790ef0
+weftfabric.runtime.areas.Here	targets	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	838430b193d6e0ff
+weftfabric.runtime.areas.LevelGround	isFrozen	only at rest	Changed by the server thread between two rounds.	2027-01-02	58d8a88b505f51ac
+weftfabric.runtime.areas.LevelNumbers	entities	only at rest	Changed by the server thread between two rounds.	2027-01-02	843a50599d771db4
+weftfabric.runtime.areas.ListenerTable	*	already safe	See table: these methods only read a finished table or fill a new one.	2027-01-02	-
+weftfabric.runtime.areas.ListenerTable	table	already safe	A table never changes once it is here. Whoever adds or takes away the listeners of a chunk puts a new one into this volatile field, under a lock.	2027-01-02	2661174e705586c2
+weftfabric.runtime.areas.ModFields	adding	context	Each area has one of its own, and what runs without an area has another.	2027-01-02	db8c070aff9354ed
+weftfabric.runtime.areas.ModFields	isParsing	context	Each area has one of its own, and what runs without an area has another.	2027-01-02	cbeca6ecb281f35d
+weftfabric.runtime.areas.ModFields	isWithoutLoot	context	Each area has one of its own, and what runs without an area has another.	2027-01-02	f415e78f118abf68
+weftfabric.runtime.areas.ModFields	levelOfAdding	context	Each area has one of its own, and what runs without an area has another.	2027-01-02	b4dc4f6b14565fd4
+weftfabric.runtime.areas.ModFields	messageContexts	context	Each area has one of its own, and what runs without an area has another.	2027-01-02	1de551b59ac2205b
+weftfabric.runtime.areas.ModFields	wiresGivePower	context	Each area has one of its own, and what runs without an area has another.	2027-01-02	702a43b54fb0e202
+weftfabric.runtime.areas.ModTables$ContextMap	original	context	Each area has one of its own, and what runs without an area has another.	2027-01-02	50190550e8fa968e
+weftfabric.runtime.areas.NavigatingMobs	all	frozen	The table of the level. It only changes at rest, and in a round an area looks into its own changes first.	2027-01-02	e5ccef5ba48eccf6
+weftfabric.runtime.areas.Nets	ask()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	3d41c7d9a8c05b46
+weftfabric.runtime.areas.Nets	isHarmless()	access	Asks for which area the calling thread works, or whether it is the server thread.	2027-01-02	0c264a7e1b51fdaa
+weftfabric.runtime.areas.Newcomers	ids	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	9a45a55d4c98383d
+weftfabric.runtime.areas.Notes	count	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	f3ffd4e799b42991
+weftfabric.runtime.areas.Notes	open	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	8e8662431240ce90
+weftfabric.runtime.areas.Notes	own	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	f69379d9c759244a
+weftfabric.runtime.areas.Notes	spare	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	486f387d77b212a5
+weftfabric.runtime.areas.OwnChanges	entries	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	9142a8d02b9fce85
+weftfabric.runtime.areas.OwnChanges	steps	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	4e71e16a4fd4216c
+weftfabric.runtime.areas.OwnChanges	whole	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	508e5b4f2008f553
+weftfabric.runtime.areas.PathTypeTable	entries	already safe	A table for the level, but place and kind are one object that never changes.	2027-01-02	44dca512b0cee9da
+weftfabric.runtime.areas.RecentChunks	chunks	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	6c99f84ca41e9e4d
+weftfabric.runtime.areas.RecentChunks	next	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	d66d7b15b44eb8c5
+weftfabric.runtime.areas.RecentChunks	questions	per area	Belongs to one area. Others only look at it at rest.	2027-01-02	7c17dc6870eba3a3
+weftfabric.runtime.areas.Round	over	already safe	Written and read under the lock of the round, or volatile.	2027-01-02	37f40883f567bdfe
+weftfabric.runtime.areas.Round	standStill()	already safe	Written and read under the lock of the round, or volatile.	2027-01-02	6f18ced17f6a801c
+weftfabric.runtime.areas.Round	stop	already safe	Written and read under the lock of the round, or volatile.	2027-01-02	b2d151f55cce642c
+weftfabric.runtime.areas.SectionIds	table	frozen	The table of the level. It only changes at rest, and in a round an area looks into its own changes first.	2027-01-02	52541a44f8160356
+weftfabric.runtime.areas.SectionTable	table	frozen	The table of the level. It only changes at rest, and in a round an area looks into its own changes first.	2027-01-02	1891daa54eb516ae
+weftfabric.runtime.areas.SharedTables$Teams	table	concurrent	A table for several threads; each access is one step.	2027-01-02	f426a7965f17a4ae
+weftfabric.runtime.areas.TrackerTable	table	frozen	The table of the level. It only changes at rest, and in a round an area looks into its own changes first.	2027-01-02	3477da0b4301a328
+weftfabric.runtime.askedchunks.AskedChunks	loaded	exit	Which chunks had to be loaded for a question; that only happens after the turn has left its area.	2027-01-01	cdaef358fdcd309b
+weftfabric.runtime.axiom.MarkerWatch	*	note	The markers of a level that have changed. In a turn MarkerWatch.touch writes a note.	2027-01-02	d267b19c006b37cb
+weftfabric.runtime.blackbox.Pass	ticks()	access	Asks the area thread for its turn.	2027-01-02	7177da22defed699
+weftfabric.runtime.blackbox.Pass	*	context	What the server does at the moment. Every area thread has one of its own.	2027-01-02	62c9781a9e143159
+weftfabric.runtime.blockentities.BlockEntityMarks	chunks	harmless	Every block entity has a place of its own in these arrays, only its own area writes there, and while areas run no place moves.	2027-01-02	cde89c41a1788e49
+weftfabric.runtime.blockentities.BlockEntityMarks	marks	harmless	Every block entity has a place of its own in these arrays, only its own area writes there, and while areas run no place moves.	2027-01-02	29d12bef9a543db5
+weftfabric.runtime.census.Census	AREA_CLOCKS	own thread	Every area thread has a clock of its own, in a list for several threads.	2027-01-02	1304dee02bbea4d1
+weftfabric.runtime.census.Census	clock()	own thread	Every area thread has a clock of its own, in a list for several threads.	2027-01-02	17622d94a6401b39
+weftfabric.runtime.census.TickClock	*	context	The clock that counts the time of every place. Every area thread has one of its own.	2027-01-02	b7cfe1fcfb90902c
+weftfabric.runtime.chunklist.ChunkTable	isStale	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	ff96a1d7376c504b
+weftfabric.runtime.chunklist.ChunkTable	lost	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	fb5c88b0cc6df427
+weftfabric.runtime.chunklist.ChunkTable	places	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	57dd2f2b83f920f8
+weftfabric.runtime.chunklist.ChunkTable$Place	reasons	only at rest	Changes together with the distances to the players, for which there is nothing left to work out in a round.	2027-01-02	f65f3310ed0cf25c
+weftfabric.runtime.chunklist.InhabitedClock	done	only at rest	While areas share the turns each chunk remembers itself that it had one, and the clock stands still.	2027-01-02	ef903a365630f8b0
+weftfabric.runtime.compiled.SelectorPredicate	found	only at rest	Functions run at rest.	2027-01-02	37ee08b2f36067b1
+weftfabric.runtime.criteria.ProgressWatch	*	alone turn	The advancements of one player.	2027-01-01	48dabef2517917e6
+weftfabric.runtime.entityindex.EntityIndex	added()	frozen	Empties the index when an entity is added on another thread. Entities are only added at rest.	2027-01-01	b16ee0d6ea106e53
+weftfabric.runtime.entityindex.EntityIndex	find()	access	Answers only at rest. In a round an area goes through the entities as the game does, because the index does not know yet what has changed.	2027-01-02	26f37473d2326d47
+weftfabric.runtime.entityindex.EntityIndex	*	frozen	Follows the table of all entities, which changes only at rest. In a turn EntityIndex.tagChanged writes a note.	2027-01-02	6a56ec54401283c0
+weftfabric.runtime.entityindex.EntityIndex$Answer	entities	note	Entities that fit to a question. When a mob gets another tag in a turn, EntityIndex.tagChanged writes a note.	2027-01-02	ee0c8bac7312bb89
+weftfabric.runtime.entityindex.ObservedTags	*	frozen	Where an entity is in the index of its level; changed when the entity comes or goes, which happens at rest.	2027-01-01	f5549be6382fe5fe
+weftfabric.runtime.keptcounts.ChunkCounts	asked	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	00a64d9747d9f568
+weftfabric.runtime.keptcounts.ChunkCounts	cells	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	5b96461053cbfc59
+weftfabric.runtime.keptcounts.ChunkCounts	changes	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	eb220089fc1f2cc2
+weftfabric.runtime.keptcounts.ChunkCounts	charging	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	f4668344ce8969b6
+weftfabric.runtime.keptcounts.ChunkCounts	complete	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	8fa123dfdfbf64a1
+weftfabric.runtime.keptcounts.ChunkCounts	mobs	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	f7523b0c0deca712
+weftfabric.runtime.keptcounts.ChunkCounts	waiting	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	043706d6236f9cdb
+weftfabric.runtime.keptcounts.ChunkCounts$Cell	all	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	451ca4e0cd07242f
+weftfabric.runtime.keptcounts.ChunkCounts$Cell	mobs	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	621b58eb055f84ed
+weftfabric.runtime.keptcounts.KeptCounts	charging	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	b946e212cf2cf583
+weftfabric.runtime.keptcounts.KeptMob	chunk	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	5d3f6e1eb11dfb3f
+weftfabric.runtime.keptcounts.KeptMob	counts	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	523e5d9731a072e5
+weftfabric.runtime.keptcounts.KeptMob	index	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	bc4406ef98306a7f
+weftfabric.runtime.keptcounts.KeptMob	isGone	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	6831aac57426a073
+weftfabric.runtime.keptcounts.KeptMob	isQueued	note	Who has to be counted again. A turn writes a note, and the counts change at rest.	2027-01-02	bc7ae919ca38861b
+weftfabric.runtime.nbttags.WornBackpack	isOutOfDate()	only at rest	Only commands and functions ask for it.	2027-01-02	9e69ec0b0aeeb223
+weftfabric.runtime.nearmobs.ClassCounts	cells	own chunk	One cell for each piece of land, so for one area. The tables of the cells and classes change at rest.	2027-01-02	1d81bb3fa42baf09
+weftfabric.runtime.nearmobs.ClassCounts	numbers	own chunk	One cell for each piece of land, so for one area. The tables of the cells and classes change at rest.	2027-01-02	eed1a84ac773bf06
+weftfabric.runtime.nearmobs.ClassCounts	numbersOf	own chunk	One cell for each piece of land, so for one area. The tables of the cells and classes change at rest.	2027-01-02	bc79f56265f3f5e1
+weftfabric.runtime.nearmobs.ClassCounts$Cell	counts	own chunk	One cell for each piece of land, so for one area. The tables of the cells and classes change at rest.	2027-01-02	b39b9aa6c277cd99
+weftfabric.runtime.nearmobs.ClassCounts$Cell	sections	own chunk	One cell for each piece of land, so for one area. The tables of the cells and classes change at rest.	2027-01-02	2e10f8905b8c31f2
+weftfabric.runtime.nearplayers.PlayerPlaces	x	frozen	The places of the players, written down at rest. Areas only read them.	2027-01-02	dab77cfd4b3093c5
+weftfabric.runtime.nearplayers.PlayerPlaces	y	frozen	The places of the players, written down at rest. Areas only read them.	2027-01-02	5337789b80fd631f
+weftfabric.runtime.nearplayers.PlayerPlaces	z	frozen	The places of the players, written down at rest. Areas only read them.	2027-01-02	21d89c57d4574588
+weftfabric.runtime.partsave.PartSave	WANTED	own thread	A ThreadLocal.	2027-01-01	87ed60cf32e6c892
+weftfabric.runtime.playerdistance.DistanceCheck	ours	only at rest	The distances to the players change between two ticks, or when all stand. In a round there is nothing left to work out.	2027-01-02	cfa702c9aa4a1e91
+weftfabric.runtime.playerdistance.PlayerDistances	before	only at rest	The distances to the players change between two ticks, or when all stand. In a round there is nothing left to work out.	2027-01-02	f4e6fa71264cd648
+weftfabric.runtime.playerdistance.PlayerDistances	changed	only at rest	The distances to the players change between two ticks, or when all stand. In a round there is nothing left to work out.	2027-01-02	761860e361d864c1
+weftfabric.runtime.playerdistance.PlayerDistances	players	only at rest	The distances to the players change between two ticks, or when all stand. In a round there is nothing left to work out.	2027-01-02	7587b441dc6d6e53
+weftfabric.runtime.progress.DoneMemory	*	alone turn	The advancements of one player.	2027-01-01	1d457ee78b1d656d
+weftfabric.runtime.puzzleslib.ListenerCalls	handles	harmless	Replaced as a whole, under a lock, when a listener is called for the first time. The field is volatile.	2027-01-02	-
+weftfabric.runtime.spawnattempts.Dice	state	per area	Each area has a walk of its own, see Here.spawnWalk.	2027-01-02	d66c4cd8144be4ca
+weftfabric.runtime.spawnattempts.SpawnAttempts	isOn()	constant after start	Looks once whether other mods have changed what it leaves out.	2027-01-02	0dc02b41c548acbe
+weftfabric.runtime.spawnattempts.SpawnWalk	around	per area	Each area has a walk of its own, see Here.spawnWalk.	2027-01-02	5c71d9550c2a1508
+weftfabric.runtime.spawnattempts.SpawnWalk	minChunkX	per area	Each area has a walk of its own, see Here.spawnWalk.	2027-01-02	7c261614e046bebe
+weftfabric.runtime.spawnattempts.SpawnWalk	minChunkZ	per area	Each area has a walk of its own, see Here.spawnWalk.	2027-01-02	f33e881d7202dfb3
+weftfabric.runtime.spawnattempts.SpawnWalk	room	per area	Each area has a walk of its own, see Here.spawnWalk.	2027-01-02	f71b0a470b7edda9
+weftfabric.runtime.spawnattempts.SpawnWalk	startX	per area	Each area has a walk of its own, see Here.spawnWalk.	2027-01-02	d7f875e32ffeeb01
+weftfabric.runtime.spawnattempts.SpawnWalk	startZ	per area	Each area has a walk of its own, see Here.spawnWalk.	2027-01-02	0860bbd7b5a76cf9
+weftfabric.runtime.spawnattempts.SpawnWalk	tick	per area	Each area has a walk of its own, see Here.spawnWalk.	2027-01-02	0bfe3b630809c760
+weftfabric.runtime.structuremobs.StructureMobs	asksAll	quiet	Only used in verify mode, and in verify mode there are no areas.	2027-01-01	13f7c2627d5cef3f
+weftfabric.runtime.structures.StructureStarts	*	already safe	All methods that read or change it are synchronized, and whoever needs the disk makes a late call.	2027-01-02	1de5f28aa9b93bc8
+weftfabric.runtime.watched.WatchedEntities	changed	note	Who sees what. A turn writes a note, and the tables change at rest.	2027-01-02	4a8283040210a6f1
+weftfabric.runtime.watched.WatchedEntities	chunks	note	Who sees what. A turn writes a note, and the tables change at rest.	2027-01-02	8907443d8a2a52fa
+weftfabric.runtime.watched.WatchedEntities	moved	note	Who sees what. A turn writes a note, and the tables change at rest.	2027-01-02	c895eab4b28b2894
+weftfabric.runtime.watched.WatchedEntities	seen	note	Who sees what. A turn writes a note, and the tables change at rest.	2027-01-02	cc2c5909b09fbb1f

@@ -1,0 +1,36 @@
+// Reads the final code of the game and all mods and lists every shared field that an area can change, for the command "shared-state".
+apply plugin: 'com.gradleup.shadow'
+
+base {
+	archivesName = 'weft-testkit-sharedstate'
+}
+
+dependencies {
+	implementation "org.ow2.asm:asm:${asm_version}"
+	implementation "org.ow2.asm:asm-tree:${asm_version}"
+	implementation "org.ow2.asm:asm-analysis:${asm_version}"
+
+	testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}
+
+shadowJar {
+	archiveFileName = 'weft-testkit-sharedstate.jar'
+	manifest.attributes('Main-Class': 'weftfabric.testkit.sharedstate.Main')
+}
+
+assemble.dependsOn shadowJar
+
+test {
+	useJUnitPlatform()
+}

@@ -1,0 +1,53 @@
+# Locks that the engine sets around code of the game, and what may never happen inside them. The command "testkit.py shared-state" checks this; docs/testing.md explains it.
+# kind	lock	class	methods	what they call	reason	number of the code
+exit		net.minecraft.server.level.ServerChunkCache	getChunk, getChunkNow, getChunkFuture		A chunk of somebody else or one that is not there: the area waits until all others stand.	
+exit		net.minecraft.world.level.Level	getBlockEntity		Looks into a chunk, like ServerChunkCache.getChunk.	
+exit		net.minecraft.world.level.entity.EntitySectionStorage	forEachAccessibleNonEmptySection		A search for entities that reaches land of somebody else waits like the question for a chunk.	
+exit		net.minecraft.advancements.critereon.SimpleCriterionTrigger	trigger		An advancement of a player of another area.	
+exit		net.minecraft.server.level.ServerPlayer	awardStat, giveExperiencePoints		Statistics and experience of a player of another area.	
+exit		net.minecraft.world.entity.monster.warden.WardenSpawnTracker	tryWarn		The warnings of a player of another area.	
+exit		net.minecraft.world.entity.raid.Raid	joinRaid, updateBossbar, removeFromRaid, removeLeader, addHeroOfTheVillage		A raid whose centre belongs to another area.	
+lock	points of interest	net.minecraft.world.entity.ai.village.poi.PoiManager	add, remove, release, exists, getType, getDebugPoiInfo, sectionsToVillage, getInRange, getInSquare, getInChunk, withinSphereChunkSectionSorted, streamOutwards		Beds, workplaces and bells of a level, with everything that is loaded or worked out while somebody looks for them.	
+lock	points of interest	net.minecraft.world.entity.ai.village.poi.PoiRecord	acquireTicket		A mob takes a place that it has found; PointsOfInterest.take has the lock there.	
+lock	saved data	net.minecraft.world.level.storage.DimensionDataStorage	get, set, computeIfAbsent		The table of the saved data of a level; a file is read at the first question.	
+lock	maps	net.minecraft.world.level.saveddata.maps.MapItemSavedData	removedFromFrame		An item frame with a map breaks.	
+lock	maps	net.minecraft.world.level.saveddata.maps.MapIndex	getNextMapId		The number of a new map.	
+lock	boxes of hoppers	net.caffeinemc.mods.lithium.common.util.deduplication.LithiumInterner	getCanonical, deleteCanonical		One set for each level.	
+lock	numbers of entity data	net.minecraft.util.ClassTreeIdRegistry	getLastIdFor, define		How many values an entity of a class tells the players. A class that is used for the first time writes it down.	
+lock	holders of Puzzles Lib	fuzs.puzzleslib.impl.init.LazyHolder	bindHolder		Looks a block or an item up at the first question. Each holder has a lock of its own.	
+lock	variants of Chisels & Bits	mod.chiselsandbits.stateinfo.additional.StateVariantManager	bakeProviders		Asks at the first question which blocks have variants.	
+lock	reach of permanent sponges	fuzs.permanentsponges.util.LiquidAbsorptionHelper	getSpongeRadius		The places around a sponge, worked out once for each distance.	
+lock	lookups of a level	net.minecraft.server.level.ServerLevel	fabric_invalidateCache, fabric_registerCache		The lists of everybody who remembers what a block offers.	
+lock	warnings of Cardinal Components	org.ladysnake.cca.internal.base.ComponentsInternals	logDeserializationWarnings		Counts the warnings.	
+lock	entities of Cardinal Components	org.ladysnake.cca.internal.entity.CardinalEntityInternals	getEntityFactory		The mod takes this lock itself: the method is synchronized.	
+lock	blocks of Cardinal Components	org.ladysnake.cca.internal.block.CardinalBlockInternals	getBeComponentFactory		The mod takes this lock itself: the method is synchronized.	
+read	saved data	net.minecraft.world.level.storage.DimensionDataStorage	readSavedData	*lambda$static$*	A turn only asks for maps, the number of the next map and the texts of commands. What these functions read is asked for when a level starts.	1c8dfce36cc425e1
+without	maps	net.minecraft.world.level.saveddata.maps.MapItemSavedData	tickCarriedBy		A player who carries the map (his turn is alone), or a block entity of Fast Item Frames (they work at rest).	cdfcc59078f96e5f
+without	maps	net.minecraft.world.item.MapItem	update		Draws the land around a player who carries the map; his turn is alone. A mob that carries a map draws nothing.	ee7aaca28e0688ec
+without	maps	net.minecraft.world.item.MapItem	renderBiomePreviewMap		Draws a treasure map that has just been made and that nobody else knows.	0973cce4fab563e1
+without	points of interest	net.minecraft.world.entity.ai.village.poi.PoiManager$DistanceTracker	*		Only PoiManager uses this object, inside the methods with the lock. It shares code with the distances to the players, and the scan cannot tell which of them that code works on.	d6492be43884cb3e
+lock	shapes of chisels	mod.chiselsandbits.utils.SimpleMaxSizedCache	put		Makes room and adds an entry to the two tables.	
+without	points of interest	net.minecraft.world.entity.ai.village.poi.PoiManager	md*$lithium$lambda$withinSphereChunkSectionSortedStream$*		Steps of a stream. getInRange collects it before it gives the lock back (TablesPoiManagerMixin).	775e9e72a27ed537
+without	points of interest	net.minecraft.world.entity.ai.village.poi.PoiRecord	getFreeTickets		One number of a bed or a workplace that the same turn has just put there, for the debug screen of an operator.	d9640935e221bf92
+without	maps	net.minecraft.world.item.crafting.MapExtendingRecipe	matches		A turn only looks for recipes with two dyes (the colour of a lamb), or for food (a skillet, loot that is cooked), so there is no map among the things.	cd362d280f14636a
+without	maps	net.minecraft.world.level.saveddata.maps.MapItemSavedData	handler$*$mapdistancefix$forceUnlimitedTracking		Runs while a new map is made.	2079a1d10ab18a59
+read	net.minecraft.Util$10.apply	net.minecraft.Util$10	apply	net.minecraft.stats.ServerStatsCounter.createTypedStatsCodec	The statistics of a player who joins, which happens at rest.	91a9bec84cfe4263
+read	mod.chiselsandbits.block.entities.ChiseledBlockEntity.setChanged	mod.chiselsandbits.block.entities.ChiseledBlockEntity	setChanged	net.minecraft.world.level.Level.getChunkAt	Its own chunk, which is there and belongs to the area, so the area does not wait.	c539b3b7e6ea1e48
+read	entities of Cardinal Components	org.ladysnake.cca.internal.entity.StaticEntityComponentPlugin$PredicatedComponentFactory	tryRegister	*.lambda$end$0	A mod is asked whether a class gets its data. It only looks at the class.	97f16983297d03ef
+read	blocks of Cardinal Components	org.ladysnake.cca.internal.block.StaticBlockComponentPlugin$PredicatedComponentFactory	tryRegister	*.lambda$end$0	A mod is asked whether a class gets its data. It only looks at the class.	8fb74d45ab2fcf20
+read	*	org.ladysnake.cca.internal.base.GenericContainerBuilder	build	org.ladysnake.cca.internal.base.ComponentsInternals.createFactory	Makes an object of a class that the library has just written itself. Its constructor only keeps what it is given.	04995ead996c9f2c
+read	*	org.ladysnake.cca.internal.base.LazyDispatcher	ensureInitialized	*.init	Happens once, when the first entity, block entity or chunk of the server is made, which is at start. The mods only say there which data they have.	754d150303190b45
+without	blocks of Cardinal Components	org.ladysnake.cca.internal.chunk.StaticChunkComponentPlugin	lambda$static$0		Happens once, when the first chunk of the server is made, which is at start.	0179e31fbeddafcf
+read	points of interest	*	withinSphereChunkSectionSorted, tryAdvance	net.minecraft.world.level.chunk.storage.SectionStorage.*lithium$getInChunkColumn*	An iterator of Lithium over the parts of one chunk. It only looks into the tables of the points of interest.	3aa8403e7aa0b708
+read	*	fuzs.puzzleslib.impl.init.LazyHolder	*	fuzs.puzzleslib.impl.init.LazyHolder.bindHolder	Each holder has a lock of its own. Inside it a registry is asked for the holder of the game, and nobody wants another lock.	3724c8efdfbf9a44
+without	points of interest	net.minecraft.world.entity.ai.village.poi.PoiManager	md*$lithium$lambda$getInChunk$*$*		A step of the stream of getInChunk, which is collected before that method gives the lock back (TablesPoiManagerMixin).	00e82f4e90944ef6
+without	points of interest	net.minecraft.world.entity.ai.village.poi.PoiSection	<init>		A section that is being made, so nobody else knows it. It gets into the table under the lock.	a08d4e7a63747b71
+without	points of interest	net.minecraft.world.level.chunk.storage.SectionStorage	lambda$getOrCreate$1		A step of getOrCreate, which only runs under the lock.	e5e8903916f16cc5
+read	points of interest	net.minecraft.world.entity.ai.village.poi.PoiManager	streamOutwards*	*	Only the search for a portal uses a condition that looks at blocks, and who stands in a portal has an alone turn.	6c1e0212a9768b2d
+read	net.minecraft.world.level.material.FlowingFluid.getShape	net.minecraft.world.level.material.FlowingFluid	getShape	*.lambda$getShape$*	There is no lock. SharedTables.AskedOnce looks first, works the shape out, and then puts it in if there is still none.	c35d36082bd4043d
+read	weftfabric.runtime.areas.PointsOfInterest.take	net.minecraft.world.entity.ai.village.poi.PoiRecord	*	*	The same lock: both belong to the PoiManager of the level.	f9c35e3e29e57cde
+lock	parts of a text	net.minecraft.network.chat.contents.TranslatableContents	decompose		Takes one text apart for the language of the server. Each text has a lock of its own.	
+without	parts of a text	net.minecraft.network.chat.contents.TranslatableContents	visit		decompose takes the lock first, and after that the parts only change with the language, which stays the same.	993ebb80ec80419e
+without	shapes of chisels	mod.chiselsandbits.utils.SimpleMaxSizedCache	get		Asks a table for several threads once. A shape that was thrown out just then is made again.	a55d461415fe7012
+read	net.minecraft.world.level.material.FlowingFluid.getShape	weftfabric.runtime.areas.SharedTables$AskedOnce	computeIfAbsent	*	There is no lock. It looks first, works the shape out, and then puts it in if there is still none.	eb0de552a5850d99
+without	points of interest	net.minecraft.world.level.chunk.storage.SectionStorage	onEntryRemoved, onEntryAdded		The table with the sections of Lithium calls them when one comes or goes, which only happens under the lock. The scan also takes them for the conditions of a search.	35ae0175f3563c97
