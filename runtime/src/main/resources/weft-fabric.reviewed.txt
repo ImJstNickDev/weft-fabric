@@ -32,6 +32,24 @@ standing vehicleupgrade fuzs.vehicleupgrade.mixin.AbstractBoatMixin#method_49476
 standing vehicleupgrade fuzs.vehicleupgrade.mixin.EntityMixin#collide$0 ec17319558aa572a only looks at a step up, and nobody makes one without a movement to the side
 standing vehicleupgrade fuzs.vehicleupgrade.mixin.EntityMixin#collide$1 e41949371ea07ec0 stops a vehicle when something is in the way of a passenger, but here it does not move
 
+spawn-attempts architectury dev.architectury.mixin.fabric.MixinNaturalSpawner#overrideNaturalSpawnCondition 074e0173f94687a9 is only called for a mob that has a place, and then the game makes the attempt
+spawn-attempts carpet carpet.mixins.NaturalSpawnerMixin#create b40ff4d661a0ffb3 is only called for a mob that has a place, and then the game makes the attempt
+spawn-attempts carpet carpet.mixins.NaturalSpawnerMixin#doesNotCollide bbaff84189c0a6ff is only called for a mob that has a place, and then the game makes the attempt
+spawn-attempts carpet carpet.mixins.NaturalSpawnerMixin#getSqDistanceTo 8f00e9f3c76db1ea changes the distance only with the rule lagFreeSpawning, and with it the game makes all attempts
+spawn-attempts carpet carpet.mixins.NaturalSpawnerMixin#spawnEntity 6b7b4328a9a3a788 is only called for a mob that appears, and then the game makes the attempt
+spawn-attempts carpet carpet.mixins.NaturalSpawnerMixin#spawnEntity 823ad7bfaf41b41d is only called for a mob that appears, and then the game makes the attempt
+spawn-attempts carpet-tis-addition carpettisaddition.mixins.command.lifetime.spawning.natural.SpawnHelperMixin#lifetimeTracker_recordSpawning_natualSpawning_natualSpawner 96b2b37347d318af is only called for a mob that appears, and then the game makes the attempt
+spawn-attempts carpet-tis-addition carpettisaddition.mixins.rule.naturalSpawningUse13Heightmap.SpawnHelperMixin#naturalSpawningUse13Heightmap_useTheHighestNonOpaqueBlock 7474dc0901891b94 changes the height only with its rule, and with it the game makes all attempts
+spawn-attempts collective com.natamus.collective.fabric.mixin.NaturalSpawnerMixin#NaturalSpawner_spawnCategoryForPosition bbc41eda5abefb2e is only called for a mob that has a place, and then the game makes the attempt
+spawn-attempts puzzleslib fuzs.puzzleslib.fabric.mixin.NaturalSpawnerFabricMixin#mobsAt 66ae22940b8ac4a3 still runs, because we ask the same method for the mobs
+spawn-attempts lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_22350 fc19d0aca9126a67 the same chunk, only faster
+spawn-attempts lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8497 82371564d561dd85 the same chunk, only faster
+spawn-attempts lithium net.caffeinemc.mods.lithium.mixin.world.chunk_access.LevelMixin#method_8500 04b3b533cfa2a98b the same chunk, only faster
+spawn-attempts lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelChunkMixin#method_8320 94433a8332c5751b the same block, only faster
+spawn-attempts lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#method_8320 d9cc2c962b996335 the same block, only faster
+spawn-attempts lithium net.caffeinemc.mods.lithium.mixin.world.inline_block_access.LevelMixin#skipFluidHeightLimitTest 5c1cf40a7fa6abe5 leaves out a test of the height that the chunk makes as well
+spawn-attempts weft-testkit-probe weftfabric.testkit.probe.mixin.trace.LegacyRandomSourceMixin#weft$recordNumber 317d0397c760261c only writes down the numbers for a test, and does not see those of an attempt that ends early
+
 structure-mobs carpet carpet.mixins.ChunkGenerator_customMobSpawnsMixin#checkCMSpawns f4a53c0a9245aaa5 we look into the same table of Carpet and leave out no structure that is in it
 
 structure-starts architectury dev.architectury.mixin.fabric.MixinSerializableChunkData#load 9abd5c67cf959d68 tells other mods that a chunk was read, but no mod of the pack listens

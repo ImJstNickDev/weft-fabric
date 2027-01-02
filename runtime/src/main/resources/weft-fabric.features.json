@@ -304,6 +304,19 @@
       "skips": "weftfabric.runtime.structuremobs.Skipped"
     },
     {
+      "name": "spawn-attempts",
+      "default": "on",
+      "summary": "Attempts to spawn a mob that lead to nothing end without the work, with the same random numbers",
+      "mixins": [
+        "spawnattempts.LegacyRandomSourceAccessor",
+        "spawnattempts.LevelChunkSectionMixin",
+        "spawnattempts.NaturalSpawnerInvoker",
+        "spawnattempts.NaturalSpawnerMixin",
+        "spawnattempts.ServerLevelMixin"
+      ],
+      "skips": "weftfabric.runtime.spawnattempts.Skipped"
+    },
+    {
       "name": "far-mobs",
       "default": "on",
       "summary": "Mobs of the Overworld that are more than 32 blocks from every player, measured sideways, only get older and take a full turn once per second. Changes the game on purpose",

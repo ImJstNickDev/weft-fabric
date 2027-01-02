@@ -14,6 +14,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import org.jetbrains.annotations.Nullable;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.spawnattempts.SpawnWalk;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -48,8 +49,14 @@ public final class StructureMobs {
 	public static @Nullable Map<Structure, LongSet> find(ServerLevel level, BlockPos pos, MobCategory category) {
 		if (CARPET == null || asksAll) return null;
 
-		LevelChunk chunk = level.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+		int x = SectionPos.blockToSectionCoord(pos.getX()), z = SectionPos.blockToSectionCoord(pos.getZ());
+		LevelChunk chunk = level instanceof SpawnWalk.Keeping walking ? walking.weft$spawnWalk().chunk(x, z) : level.getChunkSource().getChunkNow(x, z);
 		return chunk instanceof Keeping keeping ? keeping.weft$structuresWithMobs(category, level) : null;
+	}
+
+	/** Whether a structure that reaches into the chunk may have mobs of its own. */
+	public static boolean mayHaveMobs(LevelChunk chunk, MobCategory category, ServerLevel level) {
+		return CARPET != null && chunk instanceof Keeping keeping ? !keeping.weft$structuresWithMobs(category, level).isEmpty() : chunk.hasAnyStructureReferences();
 	}
 
 	/** In the same order, because the first structure at a place decides. */
