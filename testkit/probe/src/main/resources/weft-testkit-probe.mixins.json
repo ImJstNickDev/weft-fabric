@@ -6,6 +6,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixinPriority": 2000,
   "server": [
+    "ChiseledBlocksMixin",
     "ChunkExecutorMixin",
     "ChunkMapMixin",
     "ChunkStepMixin",

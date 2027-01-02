@@ -57,6 +57,7 @@ Runs with `boxes` go two steps further, because there many machines share a worl
 - **Workers take turns.** Chunks may come and go during such a run. Whatever Minecraft hands to its thread pools waits in
   one queue, and one task after the other runs while the server thread waits for something. So chunks always arrive in the
   same order. The light is calculated in these pools as well (`parallelism=1` for ScalableLux).
+  Chisels & Bits has its own pool to read its blocks, and then the server thread asks for their chunk, so here it reads at once.
 
 ## Scenario
 

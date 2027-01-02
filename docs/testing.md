@@ -64,9 +64,7 @@ every `--seed` is another order.
 
 What belongs to no area, or to two of them, is free in its order. So a machine in several areas (group P) has to work, with
 every numbered item there once and the same things counted in each of its places, but its hashes are not compared. `parity`
-compares the places that the scenario keeps loaded. If monsters fill the limit for the whole server, an area hears one tick
-later about those of other areas, so a place where they appear can then differ from stock Fabric. `--arms R1,S --form threads`
-compares two forms with each other.
+compares the places that the scenario keeps loaded. `--arms R1,S --form threads` compares two forms with each other.
 
 A run fails if no area ever ran beside another one, and if the engine gave up (`areas-stopped.txt`).
 
