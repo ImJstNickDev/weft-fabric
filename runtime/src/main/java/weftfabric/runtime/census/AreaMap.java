@@ -15,7 +15,7 @@ import it.unimi.dsi.fastutil.longs.LongIterator;
  * at a corner, are one area. What happens in one area does not reach another one, so areas could tick at the same time.
  * The rule is the one of Weft, see docs/observability.md.
  */
-final class AreaMap {
+public final class AreaMap {
 	private static final int CELL_SHIFT = 2;
 	private static final int COORDINATE_BITS = 22;
 	private static final int COORDINATE_MASK = (1 << COORDINATE_BITS) - 1;
@@ -26,11 +26,11 @@ final class AreaMap {
 	/** The dimension of each area. */
 	private final IntArrayList levels = new IntArrayList();
 
-	AreaMap() {
+	public AreaMap() {
 		areaOfCell.defaultReturnValue(NO_LAND);
 	}
 
-	static long cellOf(int level, int chunkX, int chunkZ) {
+	public static long cellOf(int level, int chunkX, int chunkZ) {
 		return cell(level, chunkX >> CELL_SHIFT, chunkZ >> CELL_SHIFT);
 	}
 
@@ -39,7 +39,7 @@ final class AreaMap {
 	}
 
 	/** Adds a ticking chunk and the loaded land around it, up to this many chunks away. */
-	void add(int level, int chunkX, int chunkZ, int distance) {
+	public void add(int level, int chunkX, int chunkZ, int distance) {
 		for (int x = chunkX - distance >> CELL_SHIFT; x <= chunkX + distance >> CELL_SHIFT; x++) {
 			for (int z = chunkZ - distance >> CELL_SHIFT; z <= chunkZ + distance >> CELL_SHIFT; z++) {
 				areaOfCell.put(cell(level, x, z), NOT_YET);
@@ -48,7 +48,7 @@ final class AreaMap {
 	}
 
 	/** Finds the areas. To be called once, after all land was added. */
-	void connect() {
+	public void connect() {
 		LongArrayList open = new LongArrayList();
 
 		for (LongIterator cells = areaOfCell.keySet().iterator(); cells.hasNext();) {
@@ -79,7 +79,7 @@ final class AreaMap {
 		}
 	}
 
-	int count() {
+	public int count() {
 		return levels.size();
 	}
 
@@ -88,7 +88,7 @@ final class AreaMap {
 	}
 
 	/** Returns the area that a cell belongs to, negative if nothing is loaded there. */
-	int areaOf(long cell) {
+	public int areaOf(long cell) {
 		return areaOfCell.get(cell);
 	}
 }

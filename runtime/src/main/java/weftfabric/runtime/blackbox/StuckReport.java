@@ -18,6 +18,8 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import weftfabric.runtime.areas.AreaThread;
+
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
@@ -63,6 +65,11 @@ final class StuckReport {
 		if (depth > 0) add("Functions", Arrays.stream(pass.functions, 0, depth).filter(Objects::nonNull).map(String::valueOf).collect(Collectors.joining(" > ")));
 		addIfPresent("Command", pass.command, command -> command);
 		addIfPresent("Waits for chunk", pass.awaited, chunk -> chunk.pos() + " in " + chunk.level().dimension().location() + " up to status " + chunk.status());
+
+		for (Thread thread : Thread.getAllStackTraces().keySet()) {
+			if (thread instanceof AreaThread areaThread) addIfPresent(thread.getName(), areaThread, AreaThread::describeWork);
+		}
+
 		text.append('\n');
 	}
 

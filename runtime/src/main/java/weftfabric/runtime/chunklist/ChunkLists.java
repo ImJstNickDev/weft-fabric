@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -53,6 +54,11 @@ public final class ChunkLists {
 		void weft$reportTo(ChunkTable<LevelChunk> table);
 	}
 
+	/** Null if the feature is off. */
+	public static @Nullable ChunkLists of(ServerLevel level) {
+		return level.getChunkSource().chunkMap.getDistanceManager() instanceof Owner owner ? owner.weft$chunkLists() : null;
+	}
+
 	public ChunkTable<LevelChunk> ticking() {
 		return ticking;
 	}
@@ -85,7 +91,7 @@ public final class ChunkLists {
 
 	/** Called when the candidates are up to date. */
 	public void collect(Set<ServerPlayer> players, LongFunction<@Nullable LevelChunk> find, List<LevelChunk> into) {
-		if (clock.isRunning()) endTurns(); // the last tick broke off
+		if (clock.isRunning()) finishTurns(); // the last tick broke off
 		followPlayers(players);
 		own = spawning.update(find, chunk -> ((Inhabited) chunk).weft$start(clock), chunk -> ((Inhabited) chunk).weft$stop());
 		if (!FILLED_LATER && VERIFY == null) into.addAll(own);
@@ -147,7 +153,17 @@ public final class ChunkLists {
 		clock.begin(list, ticks);
 	}
 
+	/** Areas will have the turns of the list side by side, until {@link #finishTurns}. */
+	public void shareTurns() {
+		clock.share();
+	}
+
+	/** The game has gone through the list, but if areas share the turns, they only come now. */
 	public void endTurns() {
+		if (clock.isRunning() && !clock.isShared()) finishTurns();
+	}
+
+	public void finishTurns() {
 		clock.end();
 		added.forEach(chunk -> ((Inhabited) chunk).weft$stop());
 		added.clear();
@@ -165,8 +181,13 @@ public final class ChunkLists {
 		for (int i = 0; i < chunks.size(); i++) {
 			LevelChunk chunk = chunks.get(i);
 			// a tick can load chunks, and then others may lose their state
-			if (!ticking.isStale() || ticking.isReady(chunk.getPos().toLong(), chunk)) action.accept(chunk);
+			if (isStillTicking(chunk)) action.accept(chunk);
 		}
+	}
+
+	/** Whether a chunk of the list for random ticks still belongs there. */
+	public boolean isStillTicking(LevelChunk chunk) {
+		return !ticking.isStale() || ticking.isReady(chunk.getPos().toLong(), chunk);
 	}
 
 	/** Runs the original and compares its chunks. */

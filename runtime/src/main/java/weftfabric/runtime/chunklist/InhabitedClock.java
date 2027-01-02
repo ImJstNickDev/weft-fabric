@@ -20,25 +20,43 @@ public final class InhabitedClock {
 	/** The list of this tick, null while nobody goes through it. */
 	private List<?> turns;
 	private int done;
+	/** Areas go through parts of the list side by side, so each chunk has to know itself whether it had its turn. */
+	private boolean isShared;
+	private int tick;
 
 	void begin(List<?> turns, long step) {
 		this.turns = turns;
 		this.step = step;
 		done = 0;
+		tick++;
+	}
+
+	void share() {
+		turns = null;
+		isShared = true;
 	}
 
 	/** The next chunk of the list has its turn. */
-	public void next() {
-		done++;
+	public void next(Object chunk) {
+		if (isShared) {
+			((Inhabited) chunk).weft$setLastTurn(tick);
+		} else {
+			done++;
+		}
 	}
 
 	void end() {
 		total += step;
 		turns = null;
+		isShared = false;
 	}
 
 	public boolean isRunning() {
-		return turns != null;
+		return turns != null || isShared;
+	}
+
+	boolean isShared() {
+		return isShared;
 	}
 
 	public long total() {
@@ -47,11 +65,13 @@ public final class InhabitedClock {
 
 	/** What a chunk of the list has got since a certain time. */
 	public long since(long start, Object chunk) {
-		return total - start + (turns != null && hadTurn(chunk) ? step : 0);
+		return total - start + (isRunning() && hadTurn(chunk) ? step : 0);
 	}
 
 	/** Seldom asked: only when a mob or a lightning appears. */
 	private boolean hadTurn(Object chunk) {
+		if (isShared) return ((Inhabited) chunk).weft$lastTurn() == tick;
+
 		for (int i = Math.min(done, turns.size()) - 1; i >= 0; i--) {
 			if (turns.get(i) == chunk) return true;
 		}

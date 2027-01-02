@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import weftfabric.runtime.areas.AreaThread;
 import weftfabric.runtime.nearmobs.NearMobs;
 
 import net.minecraft.server.level.ServerEntityGetter;
@@ -26,10 +27,10 @@ abstract class ServerLevelMixin implements ServerEntityGetter {
 	@Final
 	private PersistentEntitySectionManager<Entity> entityManager;
 
-	/** Every search for a class ends here. The counts belong to the server thread. */
+	/** Every search for a class ends here. The counts are only for threads that run the game. */
 	@Override
 	public <T extends Entity> List<T> getEntitiesOfClass(Class<T> type, AABB box, Predicate<? super T> fits) {
-		boolean nobody = getLevel().getServer().isSameThread() && NearMobs.nobodyIn(entityManager, type, box);
+		boolean nobody = AreaThread.isInGame(getLevel().getServer()) && NearMobs.nobodyIn(entityManager, type, box);
 		if (nobody && NearMobs.VERIFY == null) return new ArrayList<>();
 
 		List<T> found = ServerEntityGetter.super.getEntitiesOfClass(type, box, fits);

@@ -5,10 +5,8 @@
 
 package weftfabric.runtime.mixin.nearmobs;
 
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import org.spongepowered.asm.mixin.Final;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,20 +20,23 @@ import net.minecraft.world.phys.AABB;
 
 @Mixin(EntitySectionStorage.class)
 abstract class EntitySectionStorageMixin<T extends EntityAccess> implements ClassCounts.Searchable {
-	@Shadow
-	@Final
-	private Long2ObjectMap<EntitySection<T>> sections;
-
 	@Unique
 	private final ClassCounts weft$classCounts = new ClassCounts();
 
 	@Inject(method = "createSection", at = @At("RETURN"))
 	private void weft$countNewSection(long section, CallbackInfoReturnable<EntitySection<T>> info) {
-		((ClassCounts.Counted) info.getReturnValue()).weft$countIn(weft$classCounts, section);
+		EntitySection<T> added = info.getReturnValue();
+		((ClassCounts.Counted) added).weft$countIn(weft$classCounts.join(added, section));
+	}
+
+	@ModifyExpressionValue(method = "remove", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;remove(J)Ljava/lang/Object;", remap = false))
+	private Object weft$forgetSection(Object removed, long section) {
+		if (removed != null) weft$classCounts.leave((EntitySection<?>) removed, section);
+		return removed;
 	}
 
 	@Override
 	public boolean weft$hasNobodyIn(Class<?> type, AABB box) {
-		return weft$classCounts.hasNobodyIn(type, box, sections);
+		return weft$classCounts.hasNobodyIn(type, box);
 	}
 }

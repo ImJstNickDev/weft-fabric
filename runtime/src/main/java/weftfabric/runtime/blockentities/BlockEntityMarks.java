@@ -21,6 +21,9 @@ import net.minecraft.world.level.block.entity.TickingBlockEntity;
  * Notes beside the list of ticking block entities of one level, in the same order: does this one sleep, and in which chunk
  * is it. To ask the block entity itself, the processor has to wait for the memory several times. The loop of the game stays
  * as it is and only gets an iterator that leaves out those for which it would do nothing.
+ *
+ * <p>The loop runs on the server thread. A turn of an entity can wake a block entity of its own area, also while other areas
+ * run: that only writes the note of this one, and the places in the list do not change meanwhile.
  */
 public final class BlockEntityMarks {
 	private static final byte ASLEEP = 0;

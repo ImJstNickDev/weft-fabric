@@ -89,4 +89,9 @@ abstract class ServerLevelMixin implements CensusLevel {
 	private void weft$locate(Entity entity, CallbackInfo ci) {
 		if (Census.ON) Census.at(weft$self(), entity.chunkPosition());
 	}
+
+	@Inject(method = {"tickChunk", "tickNonPassenger"}, at = @At("RETURN"))
+	private void weft$leave(CallbackInfo ci) {
+		if (Census.ON) Census.leave();
+	}
 }

@@ -14,7 +14,7 @@ import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
  * dimension. Exactly one slot runs at any moment, so nothing is counted twice and nothing is missing. During a sample
  * the time is also added up per cell of {@link AreaMap}.
  *
- * <p>Only the server thread uses it.
+ * <p>The server thread has one. An area thread has one of its own, of which only the times per cell are used.
  */
 final class TickClock {
 	private static final Part[] PARTS = Part.values();
@@ -100,6 +100,12 @@ final class TickClock {
 
 	void leaveCell() {
 		cell = NOWHERE;
+	}
+
+	/** What follows until the next {@link #enterCell} is no work at a place. */
+	void leaveCell(long now) {
+		change(running, now);
+		leaveCell();
 	}
 
 	/** Returns the nanoseconds per cell since {@link #startSample}, to be used before the next sample starts. */

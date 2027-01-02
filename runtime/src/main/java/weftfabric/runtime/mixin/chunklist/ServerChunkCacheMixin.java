@@ -69,7 +69,7 @@ abstract class ServerChunkCacheMixin {
 	@WrapOperation(method = "tickSpawningChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunk;incrementInhabitedTime(J)V"))
 	private void weft$countLater(LevelChunk chunk, long ticks, Operation<Void> original) {
 		if (ChunkLists.VERIFY != null) original.call(chunk, ticks);
-		weft$lists().clock().next();
+		weft$lists().clock().next(chunk);
 	}
 
 	@WrapOperation(method = TICK_CHUNKS, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;forEachBlockTickingChunk(Ljava/util/function/Consumer;)V"))

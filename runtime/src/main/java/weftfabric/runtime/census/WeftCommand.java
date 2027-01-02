@@ -12,6 +12,8 @@ import java.util.TreeMap;
 
 import com.mojang.brigadier.CommandDispatcher;
 import weftfabric.launch.Features;
+import weftfabric.runtime.areas.AreaCount;
+import weftfabric.runtime.areas.Areas;
 import weftfabric.runtime.farmobs.FarMobs;
 
 import net.minecraft.commands.CommandSourceStack;
@@ -27,6 +29,10 @@ public final class WeftCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("weft").requires(source -> source.hasPermission(2))
 				.executes(context -> print(context.getSource(), List.of(FarMobs.report(context.getSource().getServer().overworld()))))
+				.then(Commands.literal("areas").executes(context -> print(context.getSource(), AreaCount.lastReport()))
+						.then(Commands.literal("places").executes(context -> print(context.getSource(), AreaCount.dearestPlaces(context.getSource().getServer()))))
+						// the level of /stop, because only a restart brings them back
+						.then(Commands.literal("off").requires(source -> source.hasPermission(4)).executes(context -> print(context.getSource(), List.of(Areas.turnOff(context.getSource().getTextName()))))))
 				.then(Commands.literal("census").executes(context -> print(context.getSource(), Census.ON ? Census.lastReport() : List.of("The census is off."))))
 				.then(Commands.literal("features").executes(context -> print(context.getSource(), features()))));
 	}

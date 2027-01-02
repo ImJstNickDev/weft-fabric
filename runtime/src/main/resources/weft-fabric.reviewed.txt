@@ -1,4 +1,4 @@
-# Handlers of other mods in methods that a feature leaves out, with the reason why that is harmless. See docs/architecture.md.
+# Handlers of other mods in methods that a feature leaves out or calls on several threads, with the reason why that is harmless. See docs/architecture.md.
 # feature, mod, handler, hash of its code, reason
 
 compiled-functions carpet-tis-addition carpettisaddition.mixins.utils.command.CommandSourceStackMixin#copyExtraParsedArgsIfNeeded b0c22b0178f33173 does nothing when a source stays the same, and only that case is left out

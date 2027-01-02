@@ -7,11 +7,13 @@ package weftfabric.runtime.spawnattempts;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
+import java.util.concurrent.atomic.AtomicLong;
 
 import com.mojang.logging.LogUtils;
 import org.jetbrains.annotations.Nullable;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.areas.LevelRandom;
 import weftfabric.runtime.mixin.spawnattempts.LegacyRandomSourceAccessor;
 
 import net.minecraft.core.BlockPos;
@@ -37,25 +39,26 @@ public final class SpawnAttempts {
 
 	/** Returns the state of the generator after the attempt, or {@link SpawnWalk#UNDECIDED}. Changes nothing. */
 	public static long predict(Level level, LevelChunk chunk, MobCategory category) {
-		if (level.random.getClass() != LegacyRandomSource.class || !(level instanceof SpawnWalk.Keeping keeping) || isOn(LAG_FREE_SPAWNING) || isOn(OTHER_HEIGHTS)) return SpawnWalk.UNDECIDED;
+		LegacyRandomSource random = LevelRandom.current(level);
+		if (random == null || !(level instanceof SpawnWalk.Keeping keeping) || isOn(LAG_FREE_SPAWNING) || isOn(OTHER_HEIGHTS)) return SpawnWalk.UNDECIDED;
 
-		return keeping.weft$spawnWalk().tryWithoutMob(chunk, category, state(level));
+		return keeping.weft$spawnWalk().tryWithoutMob(chunk, category, seed(random).get());
 	}
 
-	private static long state(Level level) {
-		return ((LegacyRandomSourceAccessor) level.random).weft$seed().get();
+	private static AtomicLong seed(LegacyRandomSource random) {
+		return ((LegacyRandomSourceAccessor) random).weft$seed();
 	}
 
-	/** Only the thread of the level uses its generator. */
+	/** Only the calling thread uses this generator. */
 	public static void moveOn(Level level, long state) {
-		((LegacyRandomSourceAccessor) level.random).weft$seed().setRelease(state);
+		seed(LevelRandom.current(level)).setRelease(state);
 	}
 
 	/** After the game has made the attempt itself. If a mob could appear, the game may do both. */
 	public static void compare(Level level, LevelChunk chunk, MobCategory category, long predicted, boolean mobCame) {
 		if (predicted == SpawnWalk.UNDECIDED) return;
 
-		long state = state(level);
+		long state = seed(LevelRandom.current(level)).get();
 		VERIFY.compare(true, !mobCame && state == predicted, () -> category + " in chunk " + chunk.getPos() + " of " + level.dimension().location() + ", a mob came: " + mobCame + ", generator " + state + " instead of " + predicted);
 	}
 

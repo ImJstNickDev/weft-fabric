@@ -8,12 +8,17 @@ package weftfabric.runtime.census;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import weftfabric.launch.Features;
+import weftfabric.runtime.areas.AreaThread;
+import weftfabric.runtime.areas.Here;
 import weftfabric.runtime.mixin.census.DistanceManagerAccessor;
 import weftfabric.runtime.mixin.census.LevelTickersAccessor;
 import weftfabric.runtime.mixin.census.SimulationChunkTrackerAccessor;
@@ -34,7 +39,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * Measures where the time of a tick goes and how it is spread over the world. Everything here runs on the server thread,
- * except that a thread of its own writes the result once a minute.
+ * except that a thread of its own writes the result once a minute, and that area threads measure the turns they run.
  */
 public final class Census {
 	public static final boolean ON = Features.isOn("census");
@@ -46,6 +51,9 @@ public final class Census {
 	private static final DailyCsv FILE = new DailyCsv(FabricLoader.getInstance().getGameDir().resolve("weft-fabric"), 30);
 
 	private static final TickClock CLOCK = new TickClock();
+	/** One for each area thread. The server thread only touches them while no area runs. */
+	private static final List<TickClock> AREA_CLOCKS = new CopyOnWriteArrayList<>();
+	private static final ThreadLocal<TickClock> AREA_CLOCK = ThreadLocal.withInitial(Census::addAreaClock);
 	private static Minute minute = new Minute();
 	private static long minuteStart;
 	private static long tickStart;
@@ -100,7 +108,25 @@ public final class Census {
 	}
 
 	private static void moveTo(long cell) {
-		if (!CLOCK.isIn(cell)) CLOCK.enterCell(cell, System.nanoTime());
+		TickClock clock = clock();
+		if (!clock.isIn(cell)) clock.enterCell(cell, System.nanoTime());
+	}
+
+	/** The turn at this place is over. Only areas need that: what their thread does next can be to wait for the others. */
+	public static void leave() {
+		if (CLOCK.isSampling() && Here.get() != null) clock().leaveCell(System.nanoTime());
+	}
+
+	private static TickClock clock() {
+		return Thread.currentThread() instanceof AreaThread ? AREA_CLOCK.get() : CLOCK;
+	}
+
+	private static TickClock addAreaClock() {
+		TickClock clock = new TickClock();
+		clock.change(TickClock.slot(0, LevelPart.ENTITIES), System.nanoTime()); // any part that happens at a place
+		clock.startSample();
+		AREA_CLOCKS.add(clock);
+		return clock;
 	}
 
 	public static void runFunction(ResourceLocation id, Runnable function) {
@@ -114,7 +140,11 @@ public final class Census {
 	public static void startTick(int number) {
 		CLOCK.startTick(System.nanoTime());
 		tickStart = CLOCK.lastChange();
-		if (number % TICKS_PER_SAMPLE == 0) CLOCK.startSample();
+
+		if (number % TICKS_PER_SAMPLE == 0) {
+			CLOCK.startSample();
+			AREA_CLOCKS.forEach(TickClock::startSample);
+		}
 
 		if (minuteStart == 0) { // the first tick: leave out what the server did to start
 			minuteStart = tickStart;
@@ -130,7 +160,7 @@ public final class Census {
 		if (!paused) {
 			long duration = now - tickStart;
 			minute.addTick(duration);
-			if (CLOCK.isSampling()) minute.addSample(duration, findAreas(server), CLOCK.endSample());
+			if (CLOCK.isSampling()) minute.addSample(duration, findAreas(server), endSample());
 		}
 
 		if (now - minuteStart >= PERIOD) {
@@ -145,6 +175,17 @@ public final class Census {
 				Thread.ofPlatform().daemon().name("weft-fabric census").start(() -> report(done));
 			}
 		}
+	}
+
+	/** Returns the nanoseconds per cell on all threads together. */
+	private static Long2LongOpenHashMap endSample() {
+		Long2LongOpenHashMap cells = CLOCK.endSample();
+
+		for (TickClock clock : AREA_CLOCKS) {
+			for (Long2LongMap.Entry cell : clock.endSample().long2LongEntrySet()) cells.addTo(cell.getLongKey(), cell.getLongValue());
+		}
+
+		return cells;
 	}
 
 	private static AreaMap findAreas(MinecraftServer server) {

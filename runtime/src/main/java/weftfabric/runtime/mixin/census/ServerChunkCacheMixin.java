@@ -42,4 +42,9 @@ abstract class ServerChunkCacheMixin {
 	private void weft$locate(LevelChunk chunk, long timeSinceLastTick, List<MobCategory> categories, NaturalSpawner.SpawnState state, CallbackInfo ci) {
 		if (Census.ON) Census.at(level, chunk.getPos());
 	}
+
+	@Inject(method = "tickSpawningChunk", at = @At("RETURN"))
+	private void weft$leave(CallbackInfo ci) {
+		if (Census.ON) Census.leave();
+	}
 }

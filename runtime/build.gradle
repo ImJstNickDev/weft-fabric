@@ -40,8 +40,10 @@ dependencies {
 	// Mods that a feature is made for. Only their names are needed, nothing of them ends up in our jar.
 	modCompileOnly "maven.modrinth:JpDckhUf:1.4.3-1.21.9" // Automatic Sorter, MIT
 	modCompileOnly(fabricApi.module('fabric-screen-handler-api-v1', project.fabric_api_version))
+	modCompileOnly(fabricApi.module('fabric-transfer-api-v1', project.fabric_api_version))
 
 	testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
+	testImplementation(fabricApi.module('fabric-transfer-api-v1', project.fabric_api_version)) { transitive = false } // its transactions need nothing of Minecraft
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

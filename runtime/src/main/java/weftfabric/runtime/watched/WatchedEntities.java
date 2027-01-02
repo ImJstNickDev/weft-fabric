@@ -16,13 +16,15 @@ import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.jetbrains.annotations.Nullable;
+import weftfabric.runtime.areas.Notes;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 
 /**
  * Knows in which chunk each entity is that players can see, and how many of them each player sees. So the few that
- * appear or disappear when a player moves are found without asking all of them. One per level, only for the server thread.
+ * appear or disappear when a player moves are found without asking all of them. One per level. Only the server thread changes
+ * it: what an area tells it in the middle of a round waits until all areas stand, in the order in which it happened.
  */
 public final class WatchedEntities {
 	private static final ServerPlayer[] NOBODY = {};
@@ -35,20 +37,28 @@ public final class WatchedEntities {
 	private @Nullable ReferenceOpenHashSet<Watched> changed;
 
 	public void add(Watched watched, long chunk) {
+		Notes.make(() -> putInto(watched, chunk));
+	}
+
+	private void putInto(Watched watched, long chunk) {
 		watched.weft$setChunk(chunk);
 		chunks.computeIfAbsent(chunk, key -> new ReferenceArrayList<>(4)).add(watched);
 	}
 
 	public void move(Watched watched, long chunk) {
-		if (watched.weft$chunk() == chunk) return;
-		takeOut(watched);
-		add(watched, chunk);
+		Notes.make(() -> {
+			if (watched.weft$chunk() == chunk) return;
+			takeOut(watched);
+			putInto(watched, chunk);
+		});
 	}
 
 	/** Called when players can no longer see the entity at all. */
 	public void remove(Watched watched) {
-		takeOut(watched);
-		for (Object player : watched.weft$seenBy()) seen.addTo(player, -1);
+		Notes.make(() -> {
+			takeOut(watched);
+			for (Object player : watched.weft$seenBy()) seen.addTo(player, -1);
+		});
 	}
 
 	private void takeOut(Watched watched) {
@@ -61,13 +71,17 @@ public final class WatchedEntities {
 
 	/** Called for each player who begins or ends to see an entity. */
 	public void noteChange(Watched watched, Object player, boolean isSeen) {
-		seen.addTo(player, isSeen ? 1 : -1);
-		if (changed != null) changed.add(watched);
+		Notes.make(() -> {
+			seen.addTo(player, isSeen ? 1 : -1);
+			if (changed != null) changed.add(watched);
+		});
 	}
 
 	public void forget(ServerPlayer player) {
-		seen.removeInt(player.connection);
-		moved.remove(player);
+		Notes.make(() -> {
+			seen.removeInt(player.connection);
+			moved.remove(player);
+		});
 	}
 
 	/** Called for each step of a player. However many there are, it looks around once, at the start of the next tick. */

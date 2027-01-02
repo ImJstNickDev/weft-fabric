@@ -39,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
  * attempt starts at a block of the chunk. From there up to three groups walk a few steps, and the first step at a good
  * distance from the players chooses the kind of mob. Nearly all attempts end without a mob, most of them at the first block.
  *
- * <p>Each level has one of these. Only the thread that lets mobs spawn in the level uses it.
+ * <p>Each level has one of these, and so has each area in which mobs spawn beside others. Only one thread uses it at a time.
  */
 public final class SpawnWalk {
 	/** A mob could appear. All other results are states of the generator, which are never negative. */
@@ -53,6 +53,7 @@ public final class SpawnWalk {
 
 	/** A level that keeps its walk. */
 	public interface Keeping {
+		/** The one for the calling thread. */
 		SpawnWalk weft$spawnWalk();
 	}
 
@@ -65,10 +66,6 @@ public final class SpawnWalk {
 	private final LevelChunk[] around = new LevelChunk[9];
 	private long tick;
 	private int minChunkX, minChunkZ;
-
-	/** The last kind of mob that was asked for, and where it can live. A group asks the same again at each step. */
-	private @Nullable EntityType<?> lastType;
-	private @Nullable SpawnPlacementType lastPlace;
 
 	private int startX, startZ;
 	/** No player is too close to a step that is less than this far from the start. */
@@ -110,6 +107,7 @@ public final class SpawnWalk {
 		for (int group = 0; group < 3; group++) {
 			int x = startX, z = startZ;
 			SpawnerData mob = null;
+			SpawnPlacementType place = null;
 			int steps = Mth.ceil(dice.nextFloat() * 4);
 
 			for (int step = 0; step < steps; step++) {
@@ -117,13 +115,14 @@ public final class SpawnWalk {
 				z += dice.nextInt(6) - dice.nextInt(6);
 
 				if (mob != null) {
-					if (canAppear(mob.type(), category, x, y, z) && isAllowed(x, y, z)) return false;
+					if (canAppear(mob.type(), place, category, x, y, z) && isAllowed(x, y, z)) return false;
 				} else if (isAllowed(x, y, z)) {
 					mob = choose(category, x, y, z);
 					if (mob == null) break;
 
 					steps = mob.minCount() + dice.nextInt(1 + mob.maxCount() - mob.minCount());
-					if (canAppear(mob.type(), category, x, y, z)) return false;
+					place = SpawnPlacements.getPlacementType(mob.type());
+					if (canAppear(mob.type(), place, category, x, y, z)) return false;
 				}
 			}
 		}
@@ -193,13 +192,7 @@ public final class SpawnWalk {
 	}
 
 	/** False if this kind of mob certainly has no place there. All checks that draw a number come after this one. */
-	private boolean canAppear(EntityType<?> type, MobCategory category, int x, int y, int z) {
-		if (type != lastType) {
-			lastType = type;
-			lastPlace = SpawnPlacements.getPlacementType(type);
-		}
-
-		SpawnPlacementType place = lastPlace;
+	private boolean canAppear(EntityType<?> type, SpawnPlacementType place, MobCategory category, int x, int y, int z) {
 		boolean onGround = place == SpawnPlacementTypes.ON_GROUND;
 		LevelChunk chunk = chunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z));
 		if (chunk == null || !onGround && place != SpawnPlacementTypes.IN_WATER && place != SpawnPlacementTypes.IN_LAVA) return true;

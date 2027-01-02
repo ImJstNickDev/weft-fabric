@@ -34,6 +34,9 @@ abstract class ChunkAccessMixin implements Inhabited {
 	@Unique
 	private long weft$start;
 
+	@Unique
+	private int weft$lastTurn;
+
 	@Shadow
 	public abstract void incrementInhabitedTime(long ticks);
 
@@ -56,6 +59,16 @@ abstract class ChunkAccessMixin implements Inhabited {
 	@Override
 	public boolean weft$isCounted() {
 		return weft$clock != null;
+	}
+
+	@Override
+	public int weft$lastTurn() {
+		return weft$lastTurn;
+	}
+
+	@Override
+	public void weft$setLastTurn(int tick) {
+		weft$lastTurn = tick;
 	}
 
 	/** The mod Inhabitor marks the chunk for saving when the time grows, so this calls the method of the game. */

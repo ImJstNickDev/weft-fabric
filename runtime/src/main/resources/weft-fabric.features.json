@@ -503,6 +503,303 @@
       ]
     },
     {
+      "name": "areas",
+      "default": "off",
+      "summary": "Mobs and random ticks of areas that do not touch run side by side on several threads, if a form is set. Without one it only finds out what the engine would meet on this server: weft-fabric/areas.txt and /weft areas",
+      "mixins": [
+        "areas.AbstractArrowInvoker",
+        "areas.AccessChunkCacheMixin",
+        "areas.AccessChunkHolderMixin",
+        "areas.AccessChunkMapInvoker",
+        "areas.AccessPacketListenerMixin",
+        "areas.AdvancementRewardsMixin",
+        "areas.AreaEffectCloudAccessor",
+        "areas.ArmadilloAiMixin",
+        "areas.BooleanRuleMixin",
+        "areas.BrokenEntityMixin",
+        "areas.CommandsMixin",
+        "areas.ContainerNetMixin",
+        "areas.ContextEntityAccessor",
+        "areas.ContextLevelAccessor",
+        "areas.ContextLevelMixin",
+        "areas.ContextLootMixin",
+        "areas.ContextNavigationAccessor",
+        "areas.ContextPathTypesMixin",
+        "areas.ContextSensorAccessor",
+        "areas.ContextUpdaterAccessor",
+        "areas.ContextWireAccessor",
+        "areas.EntityCallbackMixin",
+        "areas.EntityEquipmentAccessor",
+        "areas.EntityMixin",
+        "areas.EntitySectionManagerMixin",
+        "areas.EventLoopMixin",
+        "areas.FallingBlockEntityAccessor",
+        "areas.FireworkRocketEntityAccessor",
+        "areas.IntegerRuleMixin",
+        "areas.LegacyRandomSourceAccessor",
+        "areas.LevelChunkMixin",
+        "areas.LevelDebugAccessor",
+        "areas.LevelTicksAccessor",
+        "areas.LevelTicksMixin",
+        "areas.LivingEntityAccessor",
+        "areas.LivingEntityMixin",
+        "areas.MainThreadExecutorMixin",
+        "areas.MinecartTntAccessor",
+        "areas.MinecraftServerMixin",
+        "areas.PrimedTntAccessor",
+        "areas.ProjectileAccessor",
+        "areas.RaidMixin",
+        "areas.RunFunctionMixin",
+        "areas.SafeStopMixin",
+        "areas.ServerChunkCacheMixin",
+        "areas.ServerFunctionManagerMixin",
+        "areas.ServerLevelMixin",
+        "areas.ServerPlayerMixin",
+        "areas.SimpleCriterionTriggerMixin",
+        "areas.SpawnNumbersInvoker",
+        "areas.SpawnNumbersMixin",
+        "areas.SpawnPlayerCountsAccessor",
+        "areas.SpawnPlayersMixin",
+        "areas.StructureBlockMixin",
+        "areas.SpawningLoopsMixin",
+        "areas.TablesBorderMixin",
+        "areas.TablesHopperAccessor",
+        "areas.TablesLightMixin",
+        "areas.TablesPathAccessor",
+        "areas.TablesPoiManagerMixin",
+        "areas.TablesPoiRecordInvoker",
+        "areas.TablesQueueMixin",
+        "areas.TablesTicketMixin",
+        "areas.TablesWaypointMixin",
+        "areas.ThrownEnderpearlAccessor",
+        "areas.VillagerAccessor",
+        "areas.WardenAiMixin",
+        "areas.WardenSpawnTrackerMixin"
+      ],
+      "shared": [
+        "areas.AccessLevelShared",
+        "areas.ContextEntityShared",
+        "areas.ContextLevelShared",
+        "areas.ContextNavigationShared",
+        "areas.ContextSensorShared",
+        "areas.ContextWireShared",
+        "areas.TablesShared$OfChunkCache",
+        "areas.TablesShared$OfChunkMap",
+        "areas.TablesShared$OfCommands",
+        "areas.TablesShared$OfCriteria",
+        "areas.TablesShared$OfCriterion",
+        "areas.TablesShared$OfEntities",
+        "areas.TablesShared$OfEntityData",
+        "areas.TablesShared$OfFluids",
+        "areas.TablesShared$OfInfestedBlocks",
+        "areas.TablesShared$OfLevel",
+        "areas.TablesShared$OfMap",
+        "areas.TablesShared$OfMapNumbers",
+        "areas.TablesShared$OfPoints",
+        "areas.TablesShared$OfSavedData",
+        "areas.TablesShared$OfScoreboard",
+        "areas.TablesShared$OfSections",
+        "areas.TablesShared$OfServerLevel",
+        "areas.TablesShared$OfStatistics",
+        "areas.TablesShared$OfTeam",
+        "areas.TablesShared$OfTexts",
+        "areas.TablesShared$OfTicks"
+      ],
+      "mods": [
+        {
+          "mod": "architectury",
+          "version": "18.0.8",
+          "code": "a8fdb6d31f7d5164",
+          "mixins": [],
+          "shared": [
+            "areas.ModArchitecturyShared"
+          ]
+        },
+        {
+          "mod": "audioplayer",
+          "version": "2.2.0+1.21.10",
+          "code": "22558fdc2a43c22d",
+          "mixins": [],
+          "shared": []
+        },
+        {
+          "mod": "axiom",
+          "version": "5.3.0",
+          "code": "938e5d75c23c18ad",
+          "mixins": [],
+          "shared": [
+            "areas.TablesModsShared$OfAxiom"
+          ]
+        },
+        {
+          "mod": "cardinal-components-base",
+          "version": "7.2.0",
+          "code": "e6c87356da66929f",
+          "mixins": [],
+          "shared": [
+            "areas.TablesModsShared$OfCardinalWarnings"
+          ]
+        },
+        {
+          "mod": "cardinal-components-block",
+          "version": "7.2.0",
+          "code": "f7995f43ab93561a",
+          "mixins": [],
+          "shared": [
+            "areas.ModCardinalBlockShared",
+            "areas.TablesModsShared$OfCardinalBlocks"
+          ]
+        },
+        {
+          "mod": "cardinal-components-entity",
+          "version": "7.2.0",
+          "code": "3212e1aff4e8756b",
+          "mixins": [],
+          "shared": [
+            "areas.ModCardinalEntityShared"
+          ]
+        },
+        {
+          "mod": "chunkloaders",
+          "version": "1.2.9",
+          "code": "3379793a0bf18be3",
+          "mixins": [
+            "areas.ModChunkLoaderMixin"
+          ],
+          "shared": []
+        },
+        {
+          "mod": "custompaintings",
+          "version": "3.1.1",
+          "code": "ce5373760ae86f9f",
+          "mixins": [],
+          "shared": [
+            "areas.ModPaintingsShared"
+          ]
+        },
+        {
+          "mod": "fabric-api-lookup-api-v1",
+          "version": "1.6.106+d17682156f",
+          "code": "77ddea3ab62df0a4",
+          "mixins": [],
+          "shared": [
+            "areas.ModLookupShared"
+          ]
+        },
+        {
+          "mod": "followersteleporttoo",
+          "version": "2.7",
+          "code": "600f2b4c637b5630",
+          "mixins": [],
+          "shared": [
+            "areas.ModFollowersShared"
+          ]
+        },
+        {
+          "mod": "fzzy_config",
+          "version": "0.7.6+1.21.9",
+          "code": "5a0a33a4a062bcc8",
+          "mixins": [],
+          "shared": [
+            "areas.TablesModsShared$OfFzzyConfig"
+          ]
+        },
+        {
+          "mod": "integrated_circuit",
+          "version": "1.21.10-1.6.5",
+          "code": "0269b90fc055aac1",
+          "mixins": [],
+          "shared": [
+            "areas.ModCircuitShared"
+          ]
+        },
+        {
+          "mod": "ledger",
+          "version": "1.3.17",
+          "code": "ade1861f79f1b250",
+          "mixins": [],
+          "shared": [
+            "areas.ModLedgerShared"
+          ]
+        },
+        {
+          "mod": "linkedchests",
+          "version": "21.10.0",
+          "code": "c4cd3d6781875e93",
+          "mixins": [],
+          "shared": [
+            "areas.ModLinkedChestsShared"
+          ]
+        },
+        {
+          "mod": "lithium",
+          "version": "0.20.1+mc1.21.10",
+          "code": "408cbd7a5b2f262e",
+          "mixins": [
+            "areas.TablesLithiumPoiMixin"
+          ],
+          "shared": [
+            "areas.ModLithiumShared",
+            "areas.TablesLithiumShared$OfLevel",
+            "areas.TablesLithiumShared$OfListeners",
+            "areas.TablesLithiumShared$OfPoints",
+            "areas.TablesLithiumShared$OfWatchedBoxes"
+          ]
+        },
+        {
+          "mod": "mod_chiselsandbits_core",
+          "version": "21.10.21",
+          "code": "526272e7b4cffd90",
+          "mixins": [
+            "areas.ModChiselsMixin"
+          ],
+          "shared": [
+            "areas.ModChiselsShared",
+            "areas.TablesModsShared$OfChiselsAndBits"
+          ]
+        },
+        {
+          "mod": "permanentsponges",
+          "version": "21.10.0",
+          "code": "d407329208f7cd90",
+          "mixins": [],
+          "shared": [
+            "areas.TablesModsShared$OfPermanentSponges"
+          ]
+        },
+        {
+          "mod": "puzzleslib",
+          "version": "21.10.8",
+          "code": "64904580455ac6f4",
+          "mixins": [],
+          "shared": [
+            "areas.TablesModsShared$OfPuzzlesLib"
+          ]
+        },
+        {
+          "mod": "servermessages",
+          "version": "1.0.4",
+          "code": "2a0d3edce843264b",
+          "mixins": [],
+          "shared": [
+            "areas.ModMessagesShared$OfConfig",
+            "areas.ModMessagesShared$OfContexts",
+            "areas.ModMessagesShared$OfText"
+          ]
+        },
+        {
+          "mod": "spikyspikes",
+          "version": "21.10.0",
+          "code": "1865927cf896ac99",
+          "mixins": [
+            "areas.ModSpikeMixin",
+            "areas.ModSpikeRuleMixin"
+          ],
+          "shared": []
+        }
+      ]
+    },
+    {
       "name": "internet-redstone",
       "default": "on",
       "summary": "Web requests of the mod Internet Redstone change blocks on the server thread instead of the web server's own thread",

@@ -19,6 +19,7 @@ import com.google.common.collect.Iterables;
 import org.jetbrains.annotations.Nullable;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.areas.Notes;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Marker;
@@ -75,8 +76,12 @@ public final class MarkerWatch {
 		}
 	}
 
-	/** Called when a marker has moved or got other data. */
+	/** Called when a marker has moved or got other data. In the middle of a round this waits until all areas stand. */
 	public static void touch(Marker marker) {
+		Notes.make(() -> noteChange(marker));
+	}
+
+	private static void noteChange(Marker marker) {
 		State state = ((Watched) marker).weft$state();
 		if (state != null && state.place != 0 && marker.level() instanceof Watching level) level.weft$markerWatch().touch(marker, state);
 	}

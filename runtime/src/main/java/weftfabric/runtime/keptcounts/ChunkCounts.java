@@ -14,6 +14,7 @@ import java.util.function.LongPredicate;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import weftfabric.runtime.areas.Notes;
 
 import net.minecraft.world.level.ChunkPos;
 
@@ -59,15 +60,18 @@ final class ChunkCounts {
 		complete = new int[kinds];
 	}
 
-	/** Also for a new mob, and for one that is gone. */
+	/** Also for a new mob, and for one that is gone. The mob waits for the next update, in the middle of a round first of all until all areas stand. */
 	void changed(KeptMob mob) {
-		queue(mob);
-		if (changes.size() >= MOST_CHANGES) applyChanges();
+		if (mob.isQueued) return;
+
+		mob.isQueued = true;
+		Notes.make(() -> {
+			changes.add(mob);
+			if (changes.size() >= MOST_CHANGES) applyChanges();
+		});
 	}
 
 	private void queue(KeptMob mob) {
-		if (mob.isQueued) return;
-
 		mob.isQueued = true;
 		changes.add(mob);
 	}
@@ -75,7 +79,7 @@ final class ChunkCounts {
 	/** @param missed gets every mob whose number was wrong, although nobody told us */
 	void update(LongPredicate isComplete, Consumer<KeptMob> missed) {
 		for (KeptMob mob : asked) {
-			if (mob.isDifferent()) queue(mob);
+			if (!mob.isQueued && mob.isDifferent()) queue(mob);
 		}
 
 		for (int i = Math.min(mobs.size(), mobs.size() / LOOK_AGAIN + 1); i > 0; i--) {

@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -19,6 +20,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import weftfabric.runtime.areas.SideBySide;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -176,5 +179,56 @@ class ChunkCountsTest {
 		update();
 		check();
 		assertEquals(0, animal.index);
+	}
+
+	/** Every area has places and animals of its own, and the numbers belong to all of them. */
+	@Test
+	@Timeout(value = 20, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+	void areasOnSeveralThreadsCountTheSame() {
+		int areas = 4;
+
+		for (int seed = 0; seed < 10; seed++) {
+			SideBySide level = new SideBySide(areas, seed % 5 != 0);
+			List<List<Animal>> animalsOfAreas = new ArrayList<>();
+			for (int area = 0; area < areas; area++) animalsOfAreas.add(new ArrayList<>(animals.subList(area * animals.size() / areas, (area + 1) * animals.size() / areas)));
+			List<Random> luck = new ArrayList<>();
+			for (int area = 0; area < areas; area++) luck.add(new Random(seed * 10 + area));
+			for (long place = 0; place < 100; place++) complete.add(place);
+
+			for (int tick = 0; tick < 40; tick++) {
+				List<List<Runnable>> turns = new ArrayList<>();
+
+				for (int area = 0; area < areas; area++) {
+					int from = area * 30;
+					Random random = luck.get(area);
+					List<Animal> own = animalsOfAreas.get(area);
+					turns.add(Collections.nCopies(60, () -> changeOne(own, random, from)));
+				}
+
+				level.run(turns);
+				animals.clear();
+				animalsOfAreas.forEach(animals::addAll);
+				update();
+				check();
+			}
+		}
+	}
+
+	private void changeOne(List<Animal> own, Random random, int from) {
+		Animal animal = own.isEmpty() || random.nextInt(4) == 0 ? null : own.get(random.nextInt(own.size()));
+
+		if (animal == null) {
+			animal = new Animal(random.nextInt(KINDS), random.nextInt(4) == 0, from + random.nextInt(25));
+			own.add(animal);
+		} else if (random.nextInt(4) == 0) {
+			own.remove(animal);
+			animal.isGone = true;
+		} else if (random.nextBoolean()) {
+			animal.place = from + random.nextInt(25);
+		} else {
+			animal.isNamed = !animal.isNamed;
+		}
+
+		counts.changed(animal);
 	}
 }

@@ -19,6 +19,8 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import org.jetbrains.annotations.Nullable;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.areas.Here;
+import weftfabric.runtime.areas.Notes;
 
 import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.entity.Entity;
@@ -103,7 +105,14 @@ public final class EntityIndex {
 		}
 	}
 
+	/** In the middle of a round this waits until all areas stand, because the answers belong to the whole level. */
 	void tagChanged(Entity entity, ObservedTags tags, String tag) {
+		Notes.make(() -> follow(entity, tags, tag));
+	}
+
+	private void follow(Entity entity, ObservedTags tags, String tag) {
+		if (tags.index != this) return; // it has left the level meanwhile
+
 		for (Answer answer : byTag.getOrDefault(tag, List.of())) {
 			if (!answer.wanted.fitsType(entity.getType())) continue;
 
@@ -117,7 +126,9 @@ public final class EntityIndex {
 
 	/** Null if every entity has to be looked at. */
 	private @Nullable Answer find(EntityTypeTest<?, ?> test, Collection<? extends EntityAccess> all) {
-		if (unreliable || Thread.currentThread() != owner) return null;
+		Here here = Here.get();
+		boolean isBehind = here != null && !here.isAtRest(); // what has changed in this round is only noted
+		if (unreliable || isBehind || Thread.currentThread() != owner) return null;
 
 		if (seenGroupVersion != groupVersion) {
 			seenGroupVersion = groupVersion;

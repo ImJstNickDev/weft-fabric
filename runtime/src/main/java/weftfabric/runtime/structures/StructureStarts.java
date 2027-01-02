@@ -19,6 +19,8 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import org.jetbrains.annotations.Nullable;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.areas.AreaThread;
+import weftfabric.runtime.areas.Here;
 import weftfabric.runtime.templates.StructureTemplates;
 
 import net.minecraft.core.registries.Registries;
@@ -89,6 +91,7 @@ public final class StructureStarts {
 	private final ServerLevel level;
 	/** An invalid start stands for none. */
 	private final Map<Key, StructureStart> starts = new Limited<>(MOST_STARTS);
+	/** What the disk says about all starts of a chunk. It becomes a start when somebody asks. */
 	private final Map<Long, Saved> readAhead = new Limited<>(MOST_READ_AHEAD);
 	private final LongOpenHashSet reading = new LongOpenHashSet();
 	private final Set<Structure> asked = new HashSet<>();
@@ -99,7 +102,7 @@ public final class StructureStarts {
 
 	/** Returns null if the chunk has to be asked. */
 	public @Nullable StructureStart find(Structure structure, long chunk) {
-		if (!level.getServer().isSameThread() || isThere(chunk)) return null;
+		if (!isInGame() || isThere(chunk)) return null;
 
 		Key key = new Key(structure, chunk);
 		Saved saved;
@@ -112,7 +115,14 @@ public final class StructureStarts {
 			saved = readAhead.get(chunk);
 		}
 
-		if (saved == null || !saved.points.load(level, chunk)) return null;
+		if (saved == null) return null;
+		Here here = Here.get();
+		return here == null ? begin(structure, chunk, saved) : here.callAtRest(() -> begin(structure, chunk, saved));
+	}
+
+	/** Waits for the disk and changes points of interest far away, so areas have to stand. */
+	private @Nullable StructureStart begin(Structure structure, long chunk, Saved saved) {
+		if (!saved.points.load(level, chunk)) return null;
 
 		StructureStart start = load(structure, saved.starts);
 		keep(structure, chunk, start);
@@ -127,7 +137,7 @@ public final class StructureStarts {
 
 	/** Called with the answer of a complete chunk. In an incomplete one the structure can still move, when its blocks are placed. */
 	public synchronized void keep(Structure structure, long chunk, @Nullable StructureStart start) {
-		if (level.getServer().isSameThread()) starts.put(new Key(structure, chunk), start == null ? StructureStart.INVALID_START : start);
+		if (isInGame()) starts.put(new Key(structure, chunk), start == null ? StructureStart.INVALID_START : start);
 	}
 
 	/** Called when somebody gives a chunk another start. */
@@ -135,6 +145,11 @@ public final class StructureStarts {
 		starts.keySet().removeIf(key -> key.chunk == chunk);
 		readAhead.remove(chunk);
 		reading.remove(chunk);
+	}
+
+	/** Whether the calling thread runs the game. The others make new chunks and may see unfinished ones. */
+	private boolean isInGame() {
+		return AreaThread.isInGame(level.getServer());
 	}
 
 	private boolean isThere(long chunk) {

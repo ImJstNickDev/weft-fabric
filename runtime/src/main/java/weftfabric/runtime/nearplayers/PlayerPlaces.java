@@ -17,7 +17,8 @@ import net.minecraft.core.Position;
  * Where the players of a level are, in the order of its list and in flat arrays. A search looks at the distance first and asks
  * only those who are near enough, so most of the time nobody.
  *
- * <p>The list of the level tells when it has changed, and every player tells when he moves. A search changes nothing.
+ * <p>The list of the level tells when it has changed, and every player tells when he moves. Both only happen while
+ * no areas run, because whatever moves a player has its turn alone. A search changes nothing, so areas may do it side by side.
  * Adapted from Weft (weft/entity/PlayerIndex.java, GPL-3.0).
  */
 public final class PlayerPlaces<P> {

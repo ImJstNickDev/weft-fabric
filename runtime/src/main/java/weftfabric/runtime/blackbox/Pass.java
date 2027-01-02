@@ -5,6 +5,8 @@
 
 package weftfabric.runtime.blackbox;
 
+import weftfabric.runtime.areas.AreaThread;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -62,6 +64,8 @@ public final class Pass {
 	}
 
 	public void ticks(Entity newEntity) {
+		if (Thread.currentThread() instanceof AreaThread) return; // it knows its own turn
+
 		startsStep(newEntity, null, null, null);
 	}
 

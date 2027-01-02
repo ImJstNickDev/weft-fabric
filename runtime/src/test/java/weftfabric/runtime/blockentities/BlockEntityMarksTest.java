@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
@@ -17,7 +18,9 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.areas.SideBySide;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -314,5 +317,52 @@ class BlockEntityMarksTest {
 				return "turn";
 			}
 		};
+	}
+
+	/** Entities of several areas wake and change block entities side by side. */
+	@Test
+	@Timeout(value = 20, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+	void areasOnSeveralThreadsWakeTheSame() {
+		for (int seed = 0; seed < 5; seed++) {
+			List<Integer> expected = turnsAfterAreas(seed, false);
+			assertEquals(expected, turnsAfterAreas(seed, true));
+			assertTrue(expected.size() > 1000, "not much has happened");
+		}
+	}
+
+	private static List<Integer> turnsAfterAreas(int seed, boolean onThreads) {
+		int areas = 4;
+		World world = new World(seed, true, null);
+		for (int i = 0; i < 400; i++) world.add(1 + i % 8, i % 3 == 0, world.list);
+		SideBySide level = new SideBySide(areas, onThreads);
+		List<Random> luck = new ArrayList<>();
+		for (int area = 0; area < areas; area++) luck.add(new Random(seed * 10 + area));
+
+		for (int tick = 0; tick < 60; tick++) {
+			List<List<Runnable>> turns = new ArrayList<>();
+
+			for (int area = 0; area < areas; area++) {
+				Random random = luck.get(area);
+				int first = area;
+
+				turns.add(Collections.nCopies(50, () -> {
+					Block block = world.all.get(random.nextInt(100) * areas + first); // neighbours in the list belong to different areas
+
+					switch (random.nextInt(4)) {
+					case 0 -> block.rebind(SLEEP);
+					case 1 -> block.vibrate();
+					default -> {
+						if (block.ticker == SLEEP) block.rebind(new Turn(block));
+					}
+					}
+				}));
+			}
+
+			world.tick(true);
+			level.run(turns);
+		}
+
+		world.tick(true);
+		return world.turns;
 	}
 }

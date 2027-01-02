@@ -1,8 +1,9 @@
 # Seeing what the server does
 
-Two features only watch: the **black box** explains a tick that does not end, and the **census** shows where the time
-of normal ticks goes. A third one, **internet-redstone**, repairs another mod. None of them changes what the game
-does. All are on by default, and each has a switch, see [architecture.md](architecture.md#features).
+Three features only watch: the **black box** explains a tick that does not end, the **census** shows where the time of
+normal ticks goes, and the **area count** finds out what the engine for [areas on several threads](threads.md) would meet.
+A fourth one, **internet-redstone**, repairs another mod. None of them changes what the game does. Each has a switch, see
+[architecture.md](architecture.md#features). The area count is off by default, the others are on.
 
 ## Black box
 
@@ -88,7 +89,44 @@ many mods do extra work every 20 ticks, and would be in all samples or in none. 
 chunks in which blocks tick and the two distances in `server.properties`; around force-loaded chunks that is up to two
 chunks too much.
 
-## What black box and census cost
+## Area count
+
+`-Dweftfabric.areas=true` turns it on. Every minute and when the server stops it writes `weft-fabric/areas.txt`: what
+was counted since the start, the same for the last minute, and the stacks of the first calls of each kind that left an area.
+`/weft areas` shows the first part. No names and no positions are in it, only distances.
+
+| Part | Meaning |
+|---|---|
+| The tick | its length, and how much of it the two loops take that the engine would share. Every 37th tick is measured |
+| Areas | how many there are in each level, with how many players and chunks, how often they had to be searched again because land came or went, and how often that happened in the middle of a loop |
+| Shares | how much of the tick the dearest area takes, the second one, and so on. The count knows exactly which chunks are loaded and only looks at the two loops, so these figures are not those of the census |
+| Turns that would be alone | how many there are in a tick, for each [reason](threads.md#questions-before-a-turn) and each kind of entity, and in how many of them something really left the area |
+| With several threads | an estimate of the tick with 2, 3, 4 and 6 threads. It is calculated from the measured time of each turn: in each round the alone turns come first, one after another, then the areas up to their next alone turn, the dearest one first. Threads that run at the same time slow each other down, by 10 to 25% on most machines. That is not in it, so add it to the part "in several areas at once" |
+| Who takes the time | the dearest kinds of entities and chunks |
+| Left the area | what reached an exit or a net, how often, and how far away it was. The list of those that no question had announced has to be empty before the engine may run, or each entry needs an answer |
+
+Exits and nets are watched in all levels except the End. Alone turns, rounds and the estimate only count where a level has
+several areas, because nothing is shared in the others.
+
+### When areas run side by side
+
+With another [form](threads.md#forms) than `count` nothing of the above is known, because nobody watches the turns. The same file and
+the same command then say what the areas did, for the loop over the entities and for the one over the chunks. `/weft areas places`
+shows where the dearest areas are at the moment, how many ms they take in a tick, and which entities are there. That is not in the
+file, because it names places.
+
+| Part | Meaning |
+|---|---|
+| The first lines | who runs the areas, or why one thread does everything, and how many [faults](threads.md#faults) there were |
+| In a tick | shared loops, rounds, stops in them, turns that were alone, late calls, changes for the tables of the level |
+| ms | the turns that were alone, the rounds, the dearest area in them, and all areas added up |
+| % of the rounds a thread only waited | at the end, because another area had more to do, or for a late call |
+| Why turns were alone | for each [reason](threads.md#questions-before-a-turn) |
+| Calls in the middle of a turn | how many of each kind |
+
+That takes two looks at the clock for each area in a round and for each turn that is alone.
+
+## What they cost
 
 Measured with 18 fake players. On a shared machine the same run can take twice as long as the one before, so these
 figures do not come from a clock on the wall:
@@ -103,8 +141,8 @@ figures do not come from a clock on the wall:
 
 ## Command
 
-`/weft census` prints the last minute in readable form, `/weft features` the state of every feature. Both need
-permission level 2 and work in the server console.
+`/weft census` prints the last minute in readable form, `/weft areas` what the area count found since the start, and
+`/weft features` the state of every feature. All need permission level 2 and work in the server console.
 
 ## Internet Redstone
 
@@ -130,5 +168,12 @@ a command block, an entity and a chunk load and reads the reports, compares the 
 web requests from inside the sandbox. Then a second server without the repair answers the same requests, and the
 answers must be equal. `-Dweftfabric.internet-redstone-trace=true` logs the thread that changes the block: the web
 server's thread without the repair, the server thread with it.
+
+The area count has to leave the game alone and has to be right about the land:
+
+- `machines --arms S,O --flag=-Dweftfabric.areas=true` and `parity` with the same flag compare the game with and without
+  it, item by item and tick by tick.
+- `verify`, and `load` with `--flag=-Dweftfabric.areas=verify`, compare the land with a complete new search after every
+  change, and report a question that draws a random number or asks the level for a chunk.
 
 What can run without Minecraft has unit tests in `runtime/src/test`.

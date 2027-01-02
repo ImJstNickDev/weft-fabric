@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.areas.CollectedEntities;
 import weftfabric.runtime.farmobs.FarMobs;
 
 import net.minecraft.server.level.ServerLevel;
@@ -80,7 +81,9 @@ public final class ReadAhead {
 	 * @param entities the same that {@code loop} walks through, in the same order
 	 */
 	public void run(ServerLevel level, Collection<Entity> entities, Consumer<Entity> turn, Consumer<Consumer<Entity>> loop) {
-		if (!ON || entities.size() < LEAST) {
+		boolean isShared = turn instanceof CollectedEntities; // nobody has his turn here, and the areas do not read ahead
+
+		if (!ON || isShared || entities.size() < LEAST) {
 			loop.accept(turn);
 			return;
 		}

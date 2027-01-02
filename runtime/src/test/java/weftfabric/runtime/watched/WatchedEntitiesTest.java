@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -20,6 +21,8 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import weftfabric.runtime.areas.SideBySide;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.network.protocol.Packet;
@@ -286,5 +289,80 @@ class WatchedEntitiesTest {
 
 	private static int random(int[] values, Random random) {
 		return values[random.nextInt(values.length)];
+	}
+
+	@Test
+	@Timeout(value = 20, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+	void areasOnSeveralThreadsLeaveTheSameBehind() {
+		for (int seed = 0; seed < 5; seed++) {
+			List<Object> expected = new WatchedEntitiesTest().play(seed, false);
+			assertEquals(expected, new WatchedEntitiesTest().play(seed, true));
+			assertTrue(expected.size() > 1000, "not much has happened");
+		}
+	}
+
+	/** Things come, walk and go in their areas, and a player looks at one of them after each round. Returns the places of what he was told to look at. */
+	private List<Object> play(int seed, boolean onThreads) {
+		int areas = 4, width = SideBySide.CHUNKS_APART * 16;
+		SideBySide level = new SideBySide(areas, onThreads);
+		List<Random> luck = new ArrayList<>();
+		List<List<Thing>> things = new ArrayList<>();
+
+		for (int area = 0; area < areas; area++) {
+			luck.add(new Random(seed * 10 + area));
+			things.add(new ArrayList<>());
+		}
+
+		List<Object> ret = new ArrayList<>();
+
+		for (int tick = 0; tick < 200; tick++) {
+			List<List<Runnable>> turns = new ArrayList<>();
+
+			for (int area = 0; area < areas; area++) {
+				int from = area * width;
+				Random random = luck.get(area);
+				List<Thing> own = things.get(area);
+				turns.add(Collections.nCopies(50, () -> changeOne(own, random, from)));
+			}
+
+			level.run(turns);
+			all.clear();
+			things.forEach(own -> own.forEach(thing -> all.put(all.size(), thing)));
+			player.x = tick % areas * width + tick % 90;
+			List<Watched> chosen = entities.findChanges(player, all.values());
+			Set<Object> changed = new ReferenceOpenHashSet<>();
+
+			for (Thing thing : all.values()) {
+				assertEquals(thing.place(), thing.chunk);
+				if (ask(thing)) changed.add(thing);
+			}
+
+			assertEquals(changed, new ReferenceOpenHashSet<Object>(chosen));
+			for (Watched watched : chosen) ret.add(watched.weft$chunk());
+		}
+
+		return ret;
+	}
+
+	private void changeOne(List<Thing> own, Random random, int from) {
+		if (own.size() < 30 || random.nextInt(10) == 0) {
+			Thing thing = new Thing();
+			thing.x = from + random.nextInt(100);
+			thing.z = random.nextInt(100) - 50;
+			own.add(thing);
+			entities.add(thing, thing.place());
+			if (random.nextBoolean() && thing.seenBy.add(player)) entities.noteChange(thing, player, true);
+			return;
+		}
+
+		Thing thing = own.get(random.nextInt(own.size()));
+
+		if (random.nextInt(10) == 0) {
+			own.remove(thing);
+			entities.remove(thing);
+		} else {
+			thing.x = from + random.nextInt(100);
+			entities.move(thing, thing.place());
+		}
 	}
 }

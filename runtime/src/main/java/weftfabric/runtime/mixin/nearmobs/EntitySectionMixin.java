@@ -21,24 +21,20 @@ import net.minecraft.world.level.entity.EntitySection;
 @Mixin(EntitySection.class)
 abstract class EntitySectionMixin implements ClassCounts.Counted {
 	@Unique
-	private @Nullable ClassCounts weft$classCounts;
-
-	@Unique
-	private long weft$countedSection;
+	private ClassCounts.@Nullable Cell weft$cell;
 
 	@Override
-	public void weft$countIn(ClassCounts counts, long section) {
-		weft$classCounts = counts;
-		weft$countedSection = section;
+	public void weft$countIn(ClassCounts.Cell cell) {
+		weft$cell = cell;
 	}
 
 	@Inject(method = "add", at = @At("RETURN"))
 	private void weft$countAdded(EntityAccess entity, CallbackInfo info) {
-		if (weft$classCounts != null) weft$classCounts.added(entity, weft$countedSection);
+		if (weft$cell != null) weft$cell.added(entity);
 	}
 
 	@Inject(method = "remove", at = @At("RETURN"))
 	private void weft$countRemoved(EntityAccess entity, CallbackInfoReturnable<Boolean> info) {
-		if (weft$classCounts != null && info.getReturnValueZ()) weft$classCounts.removed(entity, weft$countedSection);
+		if (weft$cell != null && info.getReturnValueZ()) weft$cell.removed(entity);
 	}
 }

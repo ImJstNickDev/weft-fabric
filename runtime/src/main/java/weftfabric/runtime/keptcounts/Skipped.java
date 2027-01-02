@@ -10,6 +10,7 @@ import weftfabric.runtime.mixin.keptcounts.NaturalSpawnerInvoker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.animal.Bucketable;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.level.LocalMobCapCalculator;
@@ -24,6 +25,7 @@ final class Skipped {
 		NaturalSpawner.createState(0, all, chunks, caps);
 		NaturalSpawnerInvoker.weft$getRoughBiome(BlockPos.ZERO, chunk);
 		chunk.getNoiseBiome(0, 0, 0);
+		caps.addMob(chunk.getPos(), MobCategory.MONSTER);
 		// does it count
 		mob.isPersistenceRequired();
 		mob.requiresCustomPersistence();

@@ -5,21 +5,24 @@
 
 package weftfabric.runtime.keptcounts;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2DoubleMap;
 import it.unimi.dsi.fastutil.objects.Reference2DoubleOpenHashMap;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import weftfabric.launch.Features;
 import weftfabric.runtime.Verify;
+import weftfabric.runtime.areas.Slices;
 import weftfabric.runtime.mixin.keptcounts.LocalMobCapCalculatorAccessor;
 import weftfabric.runtime.mixin.keptcounts.MobCountsAccessor;
 import weftfabric.runtime.mixin.keptcounts.NaturalSpawnerInvoker;
@@ -50,6 +53,10 @@ public final class KeptCounts {
 	private static final @Nullable Verify VERIFY = Features.isVerified(FEATURE) ? Verify.of(FEATURE) : null;
 	private static final Logger LOGGER = LogUtils.getLogger();
 	private static final MobCategory[] CATEGORIES = MobCategory.values();
+	/** So many mobs of which a biome wants to know the charge take the server thread about 0.15 ms alone. */
+	private static final int FEWEST = 500;
+
+	private record Charge(Entity entity, double charge) { }
 
 	/** An entity that remembers how it is counted. */
 	public interface Counted {
@@ -81,7 +88,8 @@ public final class KeptCounts {
 
 	/** For the game an entity with a category that is not a mob counts for the level, but not for a player. Those are behind the others. */
 	private final ChunkCounts counts = new ChunkCounts(2 * CATEGORIES.length);
-	private final Reference2BooleanOpenHashMap<EntityType<?>> charging = new Reference2BooleanOpenHashMap<>();
+	/** Filled when needed, also by areas. */
+	private final Map<EntityType<?>, Boolean> charging = new ConcurrentHashMap<>();
 	private boolean hasWarned;
 
 	public void added(Entity entity) {
@@ -111,8 +119,15 @@ public final class KeptCounts {
 	}
 
 	private boolean mayCharge(Entity entity) {
-		return charging.computeIfAbsent(entity.getType(), (EntityType<?> type) -> entity.registryAccess().lookupOrThrow(Registries.BIOME).stream()
-				.anyMatch(biome -> biome.getMobSettings().getMobSpawnCost(type) != null));
+		EntityType<?> type = entity.getType();
+		Boolean known = charging.get(type);
+
+		if (known == null) {
+			known = entity.registryAccess().lookupOrThrow(Registries.BIOME).stream().anyMatch(biome -> biome.getMobSettings().getMobSpawnCost(type) != null);
+			charging.put(type, known);
+		}
+
+		return known;
 	}
 
 	/** In verify mode the game counts as well, and its result is used. */
@@ -136,11 +151,7 @@ public final class KeptCounts {
 		}
 
 		for (ChunkCounts.Cell cell : counts.cells()) {
-			if (!cell.isComplete()) continue;
-
-			for (MobCategory category : CATEGORIES) {
-				for (int i = cell.mobs[category.ordinal()]; i > 0; i--) caps.addMob(cell.pos, category);
-			}
+			if (cell.isComplete()) addMobs(cell, caps);
 		}
 
 		PotentialCalculator charges = new PotentialCalculator();
@@ -148,19 +159,31 @@ public final class KeptCounts {
 		return SpawnStateAccessor.weft$create(spawnableChunks, totals, charges, caps);
 	}
 
+	/** The first one of a kind goes the way of the game, which makes what is missing. The others only change its numbers. */
+	private static void addMobs(ChunkCounts.Cell cell, LocalMobCapCalculator caps) {
+		LocalMobCapCalculatorAccessor access = (LocalMobCapCalculatorAccessor) caps;
+		List<ServerPlayer> near = access.weft$getPlayersNear(cell.pos);
+		if (near.isEmpty()) return;
+
+		for (MobCategory category : CATEGORIES) {
+			int others = cell.mobs[category.ordinal()] - 1;
+			if (others < 0) continue;
+
+			caps.addMob(cell.pos, category);
+			if (others == 0) continue;
+			for (ServerPlayer player : near) ((MobCountsAccessor) access.weft$playerMobCounts().get(player)).weft$counts().mergeInt(category, others, Integer::sum);
+		}
+	}
+
 	/** The last digits of a sum depend on the order, so it has to be the one of {@code all}. */
 	private void addCharges(PotentialCalculator charges, Iterable<Entity> all, NaturalSpawner.ChunkGetter chunks) {
+		KeptMob[] charging = counts.charging().toArray(KeptMob[]::new);
+		List<?>[] costs = new List<?>[Slices.count(charging.length, FEWEST)];
+		Slices.run(charging.length, costs.length, (slice, from, to) -> costs[slice] = findCharges(charging, from, to, chunks));
 		Reference2DoubleMap<Entity> found = new Reference2DoubleOpenHashMap<>();
 
-		for (KeptMob mob : counts.charging()) {
-			if (!mob.counts) continue;
-
-			LevelChunk chunk = find(chunks, mob.chunk);
-			if (chunk == null) continue;
-
-			Entity entity = ((Kept) mob).entity;
-			MobSpawnSettings.MobSpawnCost cost = NaturalSpawnerInvoker.weft$getRoughBiome(entity.blockPosition(), chunk).getMobSettings().getMobSpawnCost(entity.getType());
-			if (cost != null) found.put(entity, cost.charge());
+		for (List<?> some : costs) {
+			for (Object charge : some) found.put(((Charge) charge).entity, ((Charge) charge).charge);
 		}
 
 		if (found.isEmpty()) return;
@@ -173,6 +196,23 @@ public final class KeptCounts {
 			charges.addCharge(entity.blockPosition(), found.getDouble(entity));
 			if (--left == 0) return;
 		}
+	}
+
+	private static List<Charge> findCharges(KeptMob[] mobs, int from, int to, NaturalSpawner.ChunkGetter chunks) {
+		List<Charge> ret = new ArrayList<>();
+
+		for (int i = from; i < to; i++) {
+			if (!mobs[i].counts) continue;
+
+			LevelChunk chunk = find(chunks, mobs[i].chunk);
+			if (chunk == null) continue;
+
+			Entity entity = ((Kept) mobs[i]).entity;
+			MobSpawnSettings.MobSpawnCost cost = NaturalSpawnerInvoker.weft$getRoughBiome(entity.blockPosition(), chunk).getMobSettings().getMobSpawnCost(entity.getType());
+			if (cost != null) ret.add(new Charge(entity, cost.charge()));
+		}
+
+		return ret;
 	}
 
 	/** Null if the chunk is not complete. */

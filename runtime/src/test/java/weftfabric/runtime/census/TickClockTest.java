@@ -79,6 +79,18 @@ class TickClockTest {
 	}
 
 	@Test
+	void afterATurnTheTimeBelongsToNoPlace() {
+		clock.change(TickClock.slot(0, LevelPart.ENTITIES), 0);
+		clock.startSample();
+		clock.enterCell(7, 1);
+		clock.leaveCell(4);
+		clock.enterCell(7, 20); // in between an area thread waited for the others
+		clock.leaveCell(22);
+
+		assertEquals(Map.of(7L, 3L + 2L), clock.endSample());
+	}
+
+	@Test
 	void outsideOfASampleNoPlaceIsKept() {
 		clock.change(TickClock.slot(0, LevelPart.ENTITIES), 0);
 		clock.startSample();
