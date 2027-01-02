@@ -199,6 +199,30 @@
       "skips": "weftfabric.runtime.watched.Skipped"
     },
     {
+      "name": "near-mobs",
+      "default": "on",
+      "summary": "Counts the living entities of each class that somebody looks for, so a search where there are none ends at once",
+      "mixins": [
+        "nearmobs.EntitySectionMixin",
+        "nearmobs.EntitySectionStorageMixin",
+        "nearmobs.SectionManagerAccessor",
+        "nearmobs.ServerLevelMixin"
+      ],
+      "skips": "weftfabric.runtime.nearmobs.Skipped"
+    },
+    {
+      "name": "near-players",
+      "default": "on",
+      "summary": "Keeps the places of the players together, so whoever looks for a near player asks only those within reach",
+      "mixins": [
+        "nearplayers.EnderManInvoker",
+        "nearplayers.EntityMixin",
+        "nearplayers.ServerLevelMixin",
+        "nearplayers.TargetingConditionsAccessor"
+      ],
+      "skips": "weftfabric.runtime.nearplayers.Skipped"
+    },
+    {
       "name": "player-distance",
       "default": "on",
       "summary": "Works out the distance to the nearest player only for chunks inside the view distance",
@@ -349,7 +373,9 @@
       "name": "command",
       "default": "on",
       "summary": "The command /weft: the last minute of the census and the state of all features",
-      "mixins": ["census.CommandsMixin"]
+      "mixins": [
+        "census.CommandsMixin"
+      ]
     },
     {
       "name": "internet-redstone",
@@ -367,7 +393,9 @@
       "name": "internet-redstone-trace",
       "default": "off",
       "summary": "For tests: logs which thread changes a block for a web request, also without the repair",
-      "mixins": ["internetredstone.TraceMixin"],
+      "mixins": [
+        "internetredstone.TraceMixin"
+      ],
       "needsMod": "internetredstone",
       "needsVersion": "1.2.0"
     }
