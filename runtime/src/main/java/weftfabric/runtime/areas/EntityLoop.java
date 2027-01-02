@@ -35,12 +35,12 @@ record EntityLoop(LevelAreas areas, Land land, Consumer<Entity> turn, long draw)
 	}
 
 	@Override
-	public boolean hasToBeAlone(Entity entity, Area area) {
+	public Fork.When ask(Entity entity, Area area) {
 		Reason reason = areas.whyAlone(entity, area);
-		if (reason == null) return false;
+		if (reason == null) return Fork.When.BESIDE;
 
-		Here.get().tally.addAlone(reason); // the fork does not ask again after a yes
-		return true;
+		Here.get().tally.addAlone(reason); // the fork asks again only after BESIDE
+		return reason.when;
 	}
 
 	@Override

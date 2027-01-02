@@ -19,10 +19,21 @@ import org.jetbrains.annotations.Nullable;
  * <p>A turn that might reach something outside of its area is done by the server thread while all areas stand. An area that
  * begins with such turns has them before the others start. Later ones come as soon as a thread has nothing else to do.
  *
- * <p>So how far the other areas are in that moment depends on how fast the threads were. As long as no turn reaches another area,
- * any number of threads ends in the same world.
+ * <p>So how far the other areas are in that moment depends on how fast the threads were. A turn that reaches into other areas
+ * therefore waits until none of them can go on. So any number of threads ends in the same world, as long as no land comes or
+ * goes in the middle of the loop.
  */
 final class Fork<T> implements Round.Rest {
+	/** When a turn may come. */
+	enum When {
+		/** While other areas run. */
+		BESIDE,
+		/** As soon as all stand. No other area notices how early that is. */
+		ALONE,
+		/** When no other area can go on. In the game, too, what came last into the world is the last in the loop. */
+		LAST
+	}
+
 	/** The loop of the game. */
 	interface Loop<T> {
 		/** The area on whose land the member stands, null if there is none. */
@@ -32,7 +43,7 @@ final class Fork<T> implements Round.Rest {
 		boolean isUnknown(T member);
 
 		/** The question before the turn. Asked by the thread that would do the turn, while other areas may run. */
-		boolean hasToBeAlone(T member, Area area);
+		When ask(T member, Area area);
 
 		void turn(T member);
 
@@ -140,7 +151,7 @@ final class Fork<T> implements Round.Rest {
 		List<Part> parts = cut();
 
 		while (!parts.isEmpty()) {
-			for (Part part : parts) part.doAloneTurns();
+			runAlone(parts);
 
 			if (!ground.isStopped() && !ground.land().hasChanged()) {
 				parts.removeIf(Part::isDone);
@@ -154,6 +165,15 @@ final class Fork<T> implements Round.Rest {
 
 			if (ground.land().hasChanged()) parts = cut();
 		}
+	}
+
+	/** All stand, and nobody has to come back to his area. */
+	private void runAlone(List<Part> parts) {
+		boolean canOneGoOn = false;
+		for (Part part : parts) canOneGoOn |= part.doAloneTurns(When.ALONE);
+		if (canOneGoOn || ground.land().hasChanged()) return;
+
+		for (Part part : parts) part.doAloneTurns(When.LAST);
 	}
 
 	/** Gives each member that had no turn yet to the area on whose land it stands. In the order of the areas. */
@@ -229,7 +249,7 @@ final class Fork<T> implements Round.Rest {
 		ground.open(null);
 
 		try {
-			for (Round.Part part : blocked) ((Fork<?>.Part) part).doAloneTurns();
+			for (Round.Part part : blocked) ((Fork<?>.Part) part).doAloneTurns(When.ALONE);
 		} finally {
 			ground.open(round);
 		}
@@ -268,8 +288,8 @@ final class Fork<T> implements Round.Rest {
 		private int next;
 		/** Everything in here runs alone. */
 		private boolean isSolo;
-		/** The answer for the next turn. Only yes is kept: until the turn really starts, others may change what was a no. */
-		private boolean isNextAlone;
+		/** For the next turn. Only {@code BESIDE} is asked again: until the turn really starts, others may change that. */
+		private When answer = When.BESIDE;
 
 		private Part(@Nullable Area area) {
 			this.area = area;
@@ -294,35 +314,43 @@ final class Fork<T> implements Round.Rest {
 
 		@Override
 		public boolean isBlocked() {
-			return !isDone() && form.makesRoom();
+			return !isDone() && answer == When.ALONE && form.makesRoom();
 		}
 
-		private boolean isNextAlone() {
-			if (!isNextAlone) {
+		private When ask() {
+			if (answer == When.BESIDE) {
 				T member = members.get(indexes[next]);
-				isNextAlone = isSolo || loop.areaOf(member) != area || loop.hasToBeAlone(member, area);
+				Area there = loop.areaOf(member);
+
+				if (there == null) {
+					answer = When.ALONE; // nobody lives there
+				} else {
+					answer = isSolo || there != area ? When.LAST : loop.ask(member, area);
+				}
 			}
 
-			return isNextAlone;
+			return answer;
 		}
 
-		/** On the server thread and at rest. Goes on until a turn may run beside other areas. */
-		private void doAloneTurns() {
-			if (isDone()) return;
+		/** On the server thread and at rest. Returns whether the next turn may run beside other areas. */
+		private boolean doAloneTurns(When latest) {
+			if (isDone()) return false;
 			enter();
 
 			try {
-				while (!isDone() && isNextAlone() && !ground.isStopped()) {
+				while (!isDone() && ask() != When.BESIDE && answer.compareTo(latest) <= 0 && !ground.isStopped()) {
 					aloneTurns++;
 					takeNext();
 				}
 			} finally {
 				leave();
 			}
+
+			return !isDone() && answer == When.BESIDE;
 		}
 
 		private void takeNext() {
-			isNextAlone = false;
+			answer = When.BESIDE;
 			takeTurn(indexes[next++]);
 		}
 
@@ -333,7 +361,7 @@ final class Fork<T> implements Round.Rest {
 
 		@Override
 		public boolean turn() {
-			if (isDone() || isNextAlone()) return false;
+			if (isDone() || ask() != When.BESIDE) return false;
 
 			takeNext();
 			return true;

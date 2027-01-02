@@ -179,8 +179,8 @@ final class Crowd implements Fork.Loop<Crowd.Member> {
 	}
 
 	@Override
-	public boolean hasToBeAlone(Member member, Area area) {
-		return member.isAlone;
+	public Fork.When ask(Member member, Area area) {
+		return member.isAlone ? Fork.When.LAST : Fork.When.BESIDE;
 	}
 
 	@Override

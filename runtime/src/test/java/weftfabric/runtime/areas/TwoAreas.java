@@ -44,8 +44,8 @@ final class TwoAreas {
 			}
 
 			@Override
-			public boolean hasToBeAlone(Member member, Area area) {
-				return false;
+			public Fork.When ask(Member member, Area area) {
+				return Fork.When.BESIDE;
 			}
 
 			@Override

@@ -20,6 +20,7 @@ import java.util.Queue;
 import java.util.Random;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Supplier;
 
 import org.jetbrains.annotations.Nullable;
@@ -115,7 +116,8 @@ class ForkTest {
 		/** In chunks. */
 		private int x, z;
 		private long purse;
-		private boolean wantsToTravel, isGone;
+		/** The first two need a turn alone. A shy one stays at home. */
+		private boolean wantsToTravel, isShy, isGone;
 		private int turns;
 
 		private Mob(int id) {
@@ -133,11 +135,12 @@ class ForkTest {
 		private final Map<Integer, List<Integer>> table = new HashMap<>();
 		private final Random luck;
 		private final boolean isPeaceful;
+		private boolean isLandFixed;
 		private @Nullable Round round;
 		private boolean isFrozen;
 		private boolean isStopped;
 		private long draw;
-		private int tick, rounds, aloneTurns, lateCalls, grown;
+		private int tick, rounds, aloneTurns, lateCalls, grown, visits;
 		private final Queue<String> faults = new ConcurrentLinkedQueue<>();
 		private int stopAtCall = -1;
 		private int unknownId = -1, badId = -1;
@@ -237,9 +240,10 @@ class ForkTest {
 		}
 
 		@Override
-		public boolean hasToBeAlone(Mob mob, Area area) {
+		public Fork.When ask(Mob mob, Area area) {
 			if (isFrozen) assertSame(area, here.get());
-			return mob.wantsToTravel;
+			if (mob.wantsToTravel) return Fork.When.LAST;
+			return mob.isShy ? Fork.When.ALONE : Fork.When.BESIDE;
 		}
 
 		@Override
@@ -265,6 +269,8 @@ class ForkTest {
 				return;
 			}
 
+			if (mob.isShy) assertFalse(isFrozen);
+
 			switch (turnLuck.nextInt(12)) {
 			case 0 -> mob.x = village.number * DISTANCE + turnLuck.nextInt(village.landWidth);
 			case 1 -> other.x = village.number * DISTANCE + turnLuck.nextInt(village.landWidth);
@@ -276,7 +282,9 @@ class ForkTest {
 			default -> { }
 			}
 
-			mob.wantsToTravel = !isPeaceful && turnLuck.nextInt(25) == 0;
+			int wish = isPeaceful ? 4 : turnLuck.nextInt(25);
+			mob.wantsToTravel = wish == 0;
+			mob.isShy = wish == 1 || wish == 2;
 		}
 
 		/** Nobody finds a mob in a chunk that is not loaded. */
@@ -287,13 +295,25 @@ class ForkTest {
 		/** From the chest to a mob, the way a hopper moves an item. */
 		private long move(Village village, Mob mob, int coins) {
 			long found = village.chest;
-			if (ThreadLocalRandom.current().nextInt(200) == 0) Thread.yield();
+			int delay = ThreadLocalRandom.current().nextInt(400);
+
+			if (delay < 2) {
+				Thread.yield();
+			} else if (delay == 2) {
+				LockSupport.parkNanos(20_000);
+			}
+
 			village.chest = found - coins;
 			mob.purse += coins;
 			return found;
 		}
 
 		private void visit(Mob mob, Random turnLuck) {
+			if (isPeaceful) { // then nobody else travels
+				for (Mob other : mobs) assertTrue(other.turns == tick || other.village == mob.village, "mob " + other.id + " still has to have its turn");
+				visits++;
+			}
+
 			Village other = villages.get(turnLuck.nextInt(villages.size()));
 			move(other, mob, 500);
 			other.history = other.history * 31 + mob.id;
@@ -332,7 +352,7 @@ class ForkTest {
 		}
 
 		private int grow(Village village) {
-			if (village.landWidth > DISTANCE / 4) return 0;
+			if (isLandFixed || village.landWidth > DISTANCE / 4) return 0;
 
 			grown++;
 			Cell cell = join(village, village.landWidth++);
@@ -389,13 +409,14 @@ class ForkTest {
 		return List.of(new Shuffled(new Random(seed), 1), new Shuffled(new Random(seed), 7), new Threads(1), new Threads(2 + seed % 3), new Threads(2 + seed % 3, false));
 	}
 
-	/** With several threads, nobody knows how far the other villages are when somebody travels there. */
 	@Test
 	void everyFormEndsInTheSameWorld() {
 		int rounds = 0, aloneTurns = 0, lateCalls = 0, grown = 0;
 
-		for (int seed = 0; seed < SEEDS; seed++) {
+		for (int seed = 0; seed < 2 * SEEDS; seed++) {
+			boolean isLandFixed = seed % 2 == 0;
 			World expected = new World(seed, false);
+			expected.isLandFixed = isLandFixed;
 
 			for (int tick = 0; tick < 12; tick++) expected.run(AreaForm.ONE);
 			expected.check();
@@ -406,15 +427,30 @@ class ForkTest {
 
 			for (Fork.Form form : forms(seed)) {
 				World world = new World(seed, false);
+				world.isLandFixed = isLandFixed;
 				for (int tick = 0; tick < 12; tick++) world.run(form);
 				world.check();
-				if (form instanceof Threads threads && threads.most > 1 && threads.makesRoom) continue;
+				// New land divides the rest of the loop again, and how much is left by then depends on the threads.
+				if (!isLandFixed && form instanceof Threads threads && threads.most > 1 && threads.makesRoom) continue;
 				assertEquals(expected.state(), world.state(), "seed " + seed + ", " + form);
 				assertEquals(expected.aloneTurns, world.aloneTurns);
 			}
 		}
 
 		assertTrue(rounds > 2 * 12 * SEEDS && aloneTurns > 100 * SEEDS && lateCalls > 100 * SEEDS && grown > 10 * SEEDS, rounds + " rounds, " + aloneTurns + " turns alone, " + lateCalls + " late calls, " + grown + " chunks");
+	}
+
+	@Test
+	void whoTravelsFindsEverybodyThereAfterTheirTurns() {
+		for (int seed = 0; seed < SEEDS; seed++) {
+			for (Fork.Form form : List.of(AreaForm.ONE, new Threads(1), new Threads(3), new Threads(3, false))) {
+				World world = new World(seed, true);
+				world.mobs.get(seed % world.mobs.size()).wantsToTravel = true;
+				world.run(form);
+				world.check();
+				assertEquals(1, world.visits);
+			}
+		}
 	}
 
 	@Test

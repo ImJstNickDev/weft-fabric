@@ -66,8 +66,8 @@ class HereTest {
 			}
 
 			@Override
-			public boolean hasToBeAlone(Member member, Area area) {
-				return member.equals(alone);
+			public Fork.When ask(Member member, Area area) {
+				return member.equals(alone) ? Fork.When.ALONE : Fork.When.BESIDE;
 			}
 
 			@Override

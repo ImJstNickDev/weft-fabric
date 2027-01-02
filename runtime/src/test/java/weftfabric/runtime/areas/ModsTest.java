@@ -67,8 +67,8 @@ class ModsTest {
 			}
 
 			@Override
-			public boolean hasToBeAlone(Integer number, Area area) {
-				return false;
+			public Fork.When ask(Integer number, Area area) {
+				return Fork.When.BESIDE;
 			}
 
 			@Override

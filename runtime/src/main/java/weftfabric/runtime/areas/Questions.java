@@ -309,7 +309,7 @@ final class Questions {
 		if (willHit(pearl, from, to)) return Reason.PEARL;
 
 		boolean isNoted = ((ThrownEnderpearlAccessor) pearl).weft$ticketTimer() <= 1 || !pearl.chunkPosition().equals(new ChunkPos(BlockPos.containing(to)));
-		return isNoted && isOutside(find(((ProjectileAccessor) pearl).weft$owner()), own) ? Reason.PEARL : null;
+		return isNoted && isOutside(find(((ProjectileAccessor) pearl).weft$owner()), own) ? Reason.PEARL_LIST : null;
 	}
 
 	private boolean willHit(ThrownEnderpearl pearl, Vec3 from, Vec3 to) {

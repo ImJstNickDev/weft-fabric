@@ -55,11 +55,11 @@ class RunReportTest {
 			}
 
 			@Override
-			public boolean hasToBeAlone(Integer member, Area area) {
-				if (member != 4 && member != 5) return false;
+			public Fork.When ask(Integer member, Area area) {
+				if (member != 4 && member != 5) return Fork.When.BESIDE;
 
 				Here.get().tally.addAlone(Reason.DYING); // as in EntityLoop
-				return true;
+				return Reason.DYING.when;
 			}
 
 			@Override

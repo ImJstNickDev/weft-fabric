@@ -5,9 +5,14 @@
 
 package weftfabric.runtime.areas;
 
+import weftfabric.runtime.areas.Fork.When;
+
 /**
  * Why a turn has to be alone: no other area may run while it does. Each constant names the code of the game that reaches
  * out of the area in such a turn. {@link Questions} finds the reason before the turn starts.
+ *
+ * <p>Some of these turns change somebody in another area who has his own turn in the same loop, or empty a chest that others
+ * share. Those are the last ones. The others only read there, or they reach something that belongs to no area.
  */
 enum Reason {
 	/**
@@ -29,13 +34,13 @@ enum Reason {
 	PORTAL_AHEAD("a portal lies on its way"),
 
 	/** {@code Entity.move} can lead into the next area, which is at least 64 blocks away. Slime blocks and TNT make that fast. */
-	FAST("it moves more than 30 blocks"),
+	FAST("it moves more than 30 blocks", When.LAST),
 
-	/**
-	 * {@code ThrownEnderpearl.onHit} brings its thrower here, from wherever he is. {@code ThrownEnderpearl.tick} writes into
-	 * the list of pearls of its thrower when it comes into another chunk, and every two seconds.
-	 */
-	PEARL("an ender pearl that hits something, or whose thrower is outside"),
+	/** {@code ThrownEnderpearl.onHit} brings its thrower here, from wherever he is. */
+	PEARL("an ender pearl that hits something", When.LAST),
+
+	/** {@code ThrownEnderpearl.tick} writes into the list of pearls of its thrower when it comes into another chunk, and every two seconds. */
+	PEARL_LIST("an ender pearl whose thrower is outside"),
 
 	/**
 	 * Somebody that the turn writes to, or walks to, is in another area or another level. {@code Projectile.getOwner}: what
@@ -44,7 +49,7 @@ enum Reason {
 	 * the player. {@code FollowOwnerGoal} and {@code TamableAnimalPanicGoal} bring a pet to its owner.
 	 * {@code Leashable.tickLeash} pulls at both ends. {@code Raider.aiStep} and {@code Raider.die} change the raid.
 	 */
-	PARTNER_OUTSIDE("its owner, its leash holder or its raid is outside"),
+	PARTNER_OUTSIDE("its owner, its leash holder or its raid is outside", When.LAST),
 
 	/**
 	 * {@code LivingEntity.die} calls {@code ServerPlayer.awardKillScore}: advancements, scoreboards and with them functions.
@@ -59,10 +64,10 @@ enum Reason {
 	 * {@code MinecartCommandBlock.activateMinecart} runs a command, {@code LightningBolt.tick} tells all players near it,
 	 * {@code EnderDragon.aiStep} and {@code tickDeath} change the fight of the End. Of a class that nobody has read nothing is known.
 	 */
-	CLASS("its class has to be alone, or nobody has read it"),
+	CLASS("its class has to be alone, or nobody has read it", When.LAST),
 
 	/** {@code RunFunction.apply}, which {@code EnchantmentHelper} calls for what somebody wears and for what he was shot with. */
-	FUNCTION_ITEM("an item that it wears or was shot with calls a function"),
+	FUNCTION_ITEM("an item that it wears or was shot with calls a function", When.LAST),
 
 	/**
 	 * Somebody else has brought it here, for example with a pearl. {@code Entity.getOnPos} keeps the block that carries an
@@ -84,14 +89,20 @@ enum Reason {
 	 * {@code HopperBlockEntity.suckInItems} and {@code entityInside} at a chest of the mod Linked Chests: the same items lie in
 	 * chests of other areas.
 	 */
-	LINKED_CHEST("a cart with a hopper or an item at a linked chest"),
+	LINKED_CHEST("a cart with a hopper or an item at a linked chest", When.LAST),
 
 	/** Nothing is loaded where it is, so no area owns the place. */
 	NO_LAND("there is no land under it");
 
 	final String text;
+	final When when;
 
 	Reason(String text) {
+		this(text, When.ALONE);
+	}
+
+	Reason(String text, When when) {
 		this.text = text;
+		this.when = when;
 	}
 }

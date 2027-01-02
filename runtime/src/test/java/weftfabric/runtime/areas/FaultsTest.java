@@ -124,8 +124,8 @@ class FaultsTest {
 			}
 
 			@Override
-			public boolean hasToBeAlone(Integer member, Area area) {
-				return false;
+			public Fork.When ask(Integer member, Area area) {
+				return Fork.When.BESIDE;
 			}
 
 			@Override

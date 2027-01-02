@@ -107,8 +107,9 @@ final class ChunkLoop implements Fork.Loop<Object> {
 
 	/** What a chunk does stays close to it, but lightning looks for a target far around. The game draws its first number for that. */
 	@Override
-	public boolean hasToBeAlone(Object member, Area area) {
-		return mayThunder && member instanceof Spawning turn && new LegacyRandomSource(seedOf(turn.chunk, 0)).nextInt(LIGHTNING) == 0;
+	public Fork.When ask(Object member, Area area) {
+		boolean isStruck = mayThunder && member instanceof Spawning turn && new LegacyRandomSource(seedOf(turn.chunk, 0)).nextInt(LIGHTNING) == 0;
+		return isStruck ? Fork.When.LAST : Fork.When.BESIDE;
 	}
 
 	private long seedOf(LevelChunk chunk, int loop) {

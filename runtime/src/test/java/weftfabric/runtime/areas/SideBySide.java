@@ -48,8 +48,8 @@ public final class SideBySide {
 			}
 
 			@Override
-			public boolean hasToBeAlone(Turn turn, Area area) {
-				return false;
+			public Fork.When ask(Turn turn, Area area) {
+				return Fork.When.BESIDE;
 			}
 
 			@Override

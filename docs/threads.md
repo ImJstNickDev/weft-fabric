@@ -80,8 +80,9 @@ both are one fork: an area lets mobs spawn in all its chunks and then ticks its 
    dispenser leaves a shulker box in the world and in its slot.
 8. **Unknown means alone.** A hook of a mod that nobody has read on a common method: the whole server runs on one thread.
    An entity of an unknown class: its whole area runs as alone turns. After an update of a mod its hooks are unknown again.
-9. **Inside an area nothing depends on time.** Who runs a part may, and how far the other areas are at a stop. So with the same
-   seeds areas that do not reach each other end in the same world with one thread and with four.
+9. **Inside an area nothing depends on time.** Who runs a part may, and how far the other areas are at a stop. What reaches from
+   one area into another waits for a moment that does not depend on time either, see below. So with the same seeds a loop ends in
+   the same world with one thread and with four, unless land comes or goes in the middle of it.
 
 ### Who runs what, and when
 
@@ -93,6 +94,10 @@ A round should take as long as its dearest area or, if that is more, as the turn
 - An area that comes to an alone turn makes room for another one. A thread that finds no other area asks for a stop, and there the
   server thread does the alone turns of all areas that wait for one, in the order of their places. If a turn stands in the middle
   because of a late call, they come with the next stop.
+- An alone turn that changes somebody in another area, or a chest that areas share, does not come with a stop. It waits until no
+  other area can go on: they are done, or wait for the same. A pearl brings its thrower, and it must not depend on the speed of the
+  threads whether he has had his turn by then. These turns are marked in the table below. Most of them belong to entities that are
+  new in the world, so in the game they come late in the loop too.
 - If the land has changed, the round ends with the next such stop, and the areas are cut again.
 
 ## Tables of a level
@@ -121,24 +126,26 @@ again, or the feature stays off. They are right for all mods of the real server,
 ## Questions before a turn
 
 `Questions` asks before the first instruction of a turn, for the vehicle and everybody who rides on it. "Outside" means on
-the land of another area, on no land, or in another level. A turn is alone if:
+the land of another area, on no land, or in another level. A turn is alone if one of these is true. Those with "last" in the
+second column wait until no other area can go on.
 
-| Reason | When |
-|---|---|
-| `PLAYER` | a player takes part in it |
-| `PORTAL` | it stands in a portal |
-| `PORTAL_AHEAD` | a falling block, a projectile or a crystal has a portal on its way: these move first and ask the portal afterwards |
-| `FAST` | it moves more than 30 blocks |
-| `PEARL` | an ender pearl that will hit something, or that has to be written down with its thrower while he is outside. Its first turn is always alone |
-| `PARTNER_OUTSIDE` | somebody that it writes to or comes to is outside: the owner of a projectile, a cloud, TNT or a pet, whoever holds its leash, the centre of its raid |
-| `DYING` | something can hurt it now, and a player would get the kill |
-| `KILLING` | it can kill somebody for a player |
-| `CLASS` | a cart with a command block, lightning, the dragon, or a class that nobody has read |
-| `FUNCTION_ITEM` | an item that it wears, or that it was shot with, calls a function of a data pack |
-| `TELEPORTED` | somebody else has brought it here from far away, and the block that it stood on there is outside. A mob also remembers its way and where it wanted to go, so its turns are alone for three minutes |
-| `FAR_SEARCH` | it searches or reads a block far away: a cartographer about to get new offers, a dolphin with a fish, an allay whose note block is outside, a villager at night whose bed is outside, a bee whose flower is on the land of another area, a vex that was called there |
-| `LINKED_CHEST` | a cart with a hopper at a chest of the mod Linked Chests, or an item that may touch a hopper or a chute that leads into one: it sets the hopper to work in its own turn |
-| `NO_LAND` | nothing is loaded where it is |
+| Reason | | When |
+|---|---|---|
+| `PLAYER` |  | a player takes part in it |
+| `PORTAL` |  | it stands in a portal |
+| `PORTAL_AHEAD` |  | a falling block, a projectile or a crystal has a portal on its way: these move first and ask the portal afterwards |
+| `FAST` | last | it moves more than 30 blocks |
+| `PEARL` | last | an ender pearl that will hit something. Its first turn counts as well |
+| `PEARL_LIST` |  | an ender pearl that has to be written down with its thrower while he is outside |
+| `PARTNER_OUTSIDE` | last | somebody that it writes to or comes to is outside: the owner of a projectile, a cloud, TNT or a pet, whoever holds its leash, the centre of its raid |
+| `DYING` |  | something can hurt it now, and a player would get the kill |
+| `KILLING` |  | it can kill somebody for a player |
+| `CLASS` | last | a cart with a command block, lightning, the dragon, or a class that nobody has read |
+| `FUNCTION_ITEM` | last | an item that it wears, or that it was shot with, calls a function of a data pack |
+| `TELEPORTED` |  | somebody else has brought it here from far away, and the block that it stood on there is outside. A mob also remembers its way and where it wanted to go, so its turns are alone for three minutes |
+| `FAR_SEARCH` |  | it searches or reads a block far away: a cartographer about to get new offers, a dolphin with a fish, an allay whose note block is outside, a villager at night whose bed is outside, a bee whose flower is on the land of another area, a vex that was called there |
+| `LINKED_CHEST` | last | a cart with a hopper at a chest of the mod Linked Chests, or an item that may touch a hopper or a chute that leads into one: it sets the hopper to work in its own turn |
+| `NO_LAND` |  | nothing is loaded where it is |
 
 The constants of `Reason` name the code of the game that makes each one necessary. A question must not change the game: it
 loads no chunk and does not keep one loaded, draws no random number, and fills no cache whose content depends on the moment.

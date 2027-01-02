@@ -174,8 +174,8 @@ class ContextsTest {
 				}
 
 				@Override
-				public boolean hasToBeAlone(Member member, Area area) {
-					return !isCalm && (member.number + member.area) % 50 == 7;
+				public Fork.When ask(Member member, Area area) {
+					return !isCalm && (member.number + member.area) % 50 == 7 ? Fork.When.ALONE : Fork.When.BESIDE;
 				}
 
 				@Override
