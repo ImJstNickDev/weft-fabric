@@ -33,6 +33,7 @@ public final class Governance extends LaunchHooks {
 	private static final int INVALID_CODE = 70, UNKNOWN_WORLD = 78;
 
 	private Path server;
+	private World world;
 	/** Null if something went wrong before we could decide anything. Then we change nothing. */
 	private Plan plan;
 	private Gate gate;
@@ -53,7 +54,8 @@ public final class Governance extends LaunchHooks {
 		this.server = server;
 
 		try {
-			String refusal = World.find(game, gameArguments).check(server);
+			world = World.find(game, gameArguments);
+			String refusal = world.check(server);
 			if (refusal != null) stop(UNKNOWN_WORLD, refusal, null);
 
 			Plan plan = Plan.make(server, mods);
@@ -80,6 +82,8 @@ public final class Governance extends LaunchHooks {
 		for (Config config : Mixins.getConfigs()) {
 			if (config.getName().equals(RUNTIME_MIXINS)) gate.setConfig(config.getConfig());
 		}
+
+		gate.checkLoaded(FabricLauncherBase.getLauncher()::isClassLoaded);
 	}
 
 	@Override
@@ -93,8 +97,8 @@ public final class Governance extends LaunchHooks {
 		if (plan == null) return super.applyMixins(transformer, name, beforeMixins);
 		if (gate.isNeededFor(transformer, name)) runGate();
 
-		byte[] ready = gate.take(name);
-		byte[] ret = ready != null ? ready : FinalPass.applyAll(transformer, name, beforeMixins);
+		byte[] ready = gate.get(name);
+		byte[] ret = ready != null ? ready : transformer.transformClassBytes(name, name, beforeMixins);
 		if (ret != null) plan.required().check(name, ret).forEach(Governance::reportMissing);
 		return ret;
 	}
@@ -113,6 +117,15 @@ public final class Governance extends LaunchHooks {
 		}
 
 		missingClasses = MissingClasses.create(gameClassLoader);
+	}
+
+	@Override
+	public String checkWorldForAreas() {
+		try {
+			return world.checkForAreas(server);
+		} catch (IOException e) {
+			return "weft-fabric could not find out whether areas may run side by side in this world: " + e;
+		}
 	}
 
 	@Override

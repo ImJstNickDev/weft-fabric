@@ -30,16 +30,22 @@ final class TestClass {
 		return this;
 	}
 
-	/** The calls are written as {@code Owner.name}, or as {@code lambda Owner.name} for a method that becomes a lambda. */
+	/** The calls are written as {@code Owner.name}, or as {@code lambda Owner.name} for a method that becomes a lambda. {@code get Owner.name} reads a static int and {@code put Owner.name} writes it. */
 	TestClass method(int access, String name, String... calls) {
 		MethodNode method = (MethodNode) node.visitMethod(access, name, "()V", null, null);
 
 		for (String call : calls) {
-			String[] parts = call.replace("lambda ", "").split("\\.");
+			String[] parts = call.replaceFirst("^(lambda|get|put) ", "").split("\\.");
 
 			if (call.startsWith("lambda ")) {
 				method.visitInvokeDynamicInsn("run", "()Ljava/lang/Runnable;", new Handle(Opcodes.H_INVOKESTATIC, "Bootstrap", "make", "()V", false), new Handle(Opcodes.H_INVOKESTATIC, parts[0], parts[1], "()V", false));
 				method.visitInsn(Opcodes.POP);
+			} else if (call.startsWith("get ")) {
+				method.visitFieldInsn(Opcodes.GETSTATIC, parts[0], parts[1], "I");
+				method.visitInsn(Opcodes.POP);
+			} else if (call.startsWith("put ")) {
+				method.visitInsn(Opcodes.ICONST_0);
+				method.visitFieldInsn(Opcodes.PUTSTATIC, parts[0], parts[1], "I");
 			} else {
 				method.visitMethodInsn(Opcodes.INVOKESTATIC, parts[0], parts[1], "()V", false);
 			}

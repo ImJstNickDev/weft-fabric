@@ -21,12 +21,15 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
+import weftfabric.governance.SharedMember.Treatment;
 import weftfabric.launch.Features.State;
 
 public class GateTest {
@@ -53,7 +56,7 @@ public class GateTest {
 	/** Adds a feature with one mixin for each target. */
 	private FeatureSwitch feature(String name, String skips, String... targets) {
 		List<String> mixins = List.of(targets).stream().map(target -> name + target).toList();
-		FeatureSwitch ret = new FeatureSwitch(new FeatureList.Feature(name, true, "", mixins, skips, null, null), new FeatureSwitch.Choice(State.ON, "default", false));
+		FeatureSwitch ret = new FeatureSwitch(new FeatureList.Feature(name, true, "", mixins, List.of(), skips, null, null, List.of()), new FeatureSwitch.Choice(State.ON, "default", false));
 		for (String target : targets) ret.add(TestClass.mixin(PACKAGE + name + target, target, "on" + name, "tick()V"));
 		features.add(ret);
 		return ret;
@@ -80,16 +83,25 @@ public class GateTest {
 		return ((TestClass) result).bytes();
 	});
 
-	private void decide(String... reviewed) {
+	private void start(String... reviewed) {
 		plan = new Plan(inventory, Rules.NONE, features, Set.of(reviewed), null);
 		gate = new Gate(plan);
-		ClassFiles.Source source = name -> game.containsKey(name.replace('/', '.')) ? game.get(name.replace('/', '.')).bytes() : null;
+	}
+
+	private void decide(String... reviewed) {
+		if (gate == null) start(reviewed);
+
+		ClassFiles.Source source = name -> {
+			if (name.equals("OnlyForClients")) throw new IllegalStateException("the loader refuses it");
+
+			return game.containsKey(name.replace('/', '.')) ? game.get(name.replace('/', '.')).bytes() : null;
+		};
 		refused = gate.decide(transformer, source, source, states -> decided = states);
 		assertEquals(List.of(), gate.decide(transformer, source, source, states -> fail("decided twice")));
 	}
 
 	@Test
-	public void handsOutPreparedClassesOnce() {
+	public void handsOutTheClassesItPrepared() {
 		feature("Fast", null, "A", "B");
 		transformed.put("A", List.of(with("A", "Fast")));
 		transformed.put("B", List.of(with("B", "Fast")));
@@ -98,9 +110,9 @@ public class GateTest {
 		assertEquals(Map.of("Fast", State.ON), decided);
 		assertEquals(List.of(), refused);
 		assertEquals(List.of("A", "B"), made);
-		assertArrayEquals(with("A", "Fast").bytes(), gate.take("A"));
-		assertNull(gate.take("A"));
-		assertNull(gate.take("C"));
+		assertArrayEquals(with("A", "Fast").bytes(), gate.get("A"));
+		assertArrayEquals(with("A", "Fast").bytes(), gate.get("A"), "loading a class can fail and be tried again");
+		assertNull(gate.get("C"));
 	}
 
 	@Test
@@ -114,8 +126,8 @@ public class GateTest {
 		assertEquals(Map.of("Good", State.ON, "Bad", State.OFF), decided);
 		assertEquals(PACKAGE + "BadB was not applied to B", bad.choice().reason());
 		assertEquals(List.of("A", "B", "A"), made);
-		assertArrayEquals(with("A", "Good").bytes(), gate.take("A"));
-		assertNull(gate.take("B"), "no feature changes it any more, so the game makes it");
+		assertArrayEquals(with("A", "Good").bytes(), gate.get("A"));
+		assertNull(gate.get("B"), "no feature changes it any more, so the game makes it");
 	}
 
 	@Test
@@ -135,7 +147,7 @@ public class GateTest {
 		transformed.put("B", List.of(with("B", "Three")));
 		decide();
 		assertEquals(Map.of("One", State.OFF, "Two", State.OFF, "Three", State.ON), decided);
-		assertNull(gate.take("A"));
+		assertNull(gate.get("A"));
 	}
 
 	@Test
@@ -160,6 +172,7 @@ public class GateTest {
 		assertEquals(List.of(), made);
 
 		features.clear();
+		gate = null;
 		feature("Fast", "Skipped", "B");
 		decide("Fast mod mod.AMixin#onRare 0123456789abcdef");
 		assertEquals(Map.of("Fast", State.ON), decided);
@@ -177,7 +190,7 @@ public class GateTest {
 	public void runsBeforeTheFirstChangedClassIsLoaded() {
 		FeatureSwitch feature = feature("Fast", null, "A");
 		transformed.put("A", List.of(with("A", "Fast")));
-		gate = new Gate(new Plan(inventory, Rules.NONE, features, Set.of(), null));
+		start();
 		assertFalse(gate.isNeededFor(transformer, "B"));
 		assertTrue(gate.isNeededFor(transformer, "A"));
 
@@ -189,7 +202,7 @@ public class GateTest {
 	@Test
 	public void givesUpAFeatureWhoseClassAPluginLoads() {
 		FeatureSwitch feature = feature("Fast", null, "A");
-		gate = new Gate(new Plan(inventory, Rules.NONE, features, Set.of(), null));
+		start();
 
 		synchronized (transformer) {
 			assertFalse(gate.isNeededFor(transformer, "A"));
@@ -227,8 +240,8 @@ public class GateTest {
 		assertEquals(Map.of("Good", State.ON, "Bad", State.OFF, "Worse", State.OFF), decided);
 		assertEquals("the JVM refuses C with its changes", worse.choice().reason());
 		assertEquals(List.of("A", "B", "C", "A"), made);
-		assertArrayEquals(with("A", "Good").bytes(), gate.take("A"));
-		assertNull(gate.take("B"));
+		assertArrayEquals(with("A", "Good").bytes(), gate.get("A"));
+		assertNull(gate.get("B"));
 	}
 
 	@Test
@@ -244,6 +257,150 @@ public class GateTest {
 		transformed.put("A", List.of(broken));
 		decide();
 		assertEquals("A", refused.get(0).className());
+	}
+
+	/** Wants every read of the static field A.ticks to become a call of a method of ours, and that there are no writes. */
+	private FeatureSwitch context(String name, int reads, String... users) {
+		FeatureSwitch ret = feature(name, null);
+		for (String user : users) ret.add(new SharedMember(Treatment.CONTEXT, PACKAGE + name + "Shared", new Member("A", "ticks", "I"), true, reads, new Member(name, "ticks", "()I"), 0, null), user);
+		return ret;
+	}
+
+	/** The class A of the game, with its field. */
+	private static TestClass owner(String... calls) {
+		TestClass ret = new TestClass("A", "java/lang/Object").method(PUBLIC, "tick", calls);
+		ret.node.visitField(Opcodes.ACC_STATIC, "ticks", "I", null, null);
+		return ret;
+	}
+
+	private static List<String> calls(byte[] bytes) {
+		return ModMixin.parse(new ClassReader(bytes)).methods.stream().flatMap(method -> Bypassed.calls(method).stream()).map(call -> call.owner() + '.' + call.name()).toList();
+	}
+
+	@Test
+	public void changesTheFinalCode() {
+		FeatureSwitch feature = context("Context", 3, "A", "B", "C");
+		game.put("C", new TestClass("C", "java/lang/Object"));
+		transformed.put("A", List.of(owner("get A.ticks", "A.handler$abc000$mod$x").merged("mod.AMixin", "handler$abc000$mod$x", "get A.ticks")));
+		transformed.put("B", List.of(new TestClass("B", "java/lang/Object").method(PUBLIC, "tick", "get A.ticks")));
+		transformed.put("C", List.of(game.get("C")));
+		decide();
+
+		assertEquals(new FeatureSwitch.Choice(State.ON, "default", false), feature.choice());
+		assertEquals(List.of("Context.ticks", "A.handler$abc000$mod$x", "Context.ticks"), calls(gate.get("A")));
+		assertEquals(List.of("Context.ticks"), calls(gate.get("B")));
+		assertNull(gate.get("C"), "there is nothing to change, so the game makes it");
+		assertEquals(List.of("CONTEXT of A.ticks in " + PACKAGE + "ContextShared", "\treads: A.tick", "\treads: A.handler$abc000$mod$x of mod.AMixin", "\treads: B.tick"), feature.shared.lines());
+	}
+
+	@Test
+	public void takesBackAFeatureThatCountsSomethingElse() {
+		FeatureSwitch bad = context("Bad", 1, "A", "B"), good = feature("Good", null, "A");
+		TestClass both = with("A", "Good");
+		both.node.visitField(Opcodes.ACC_STATIC, "ticks", "I", null, null);
+		both.method(PUBLIC, "rare", "get A.ticks");
+		transformed.put("A", List.of(both));
+		transformed.put("B", List.of(new TestClass("B", "java/lang/Object").method(PUBLIC, "tick", "get A.ticks")));
+		decide();
+
+		assertEquals("CONTEXT of A.ticks in " + PACKAGE + "BadShared: reads: 2 instead of 1, in A.rare, B.tick", bad.choice().reason());
+		assertTrue(good.isOn());
+		assertEquals(List.of("A", "B", "A"), made);
+		assertArrayEquals(both.bytes(), gate.get("A"));
+		assertNull(gate.get("B"));
+	}
+
+	@Test
+	public void countsAgainInAClassThatIsMadeAgain() {
+		FeatureSwitch feature = context("Context", 1, "A", "B"), bad = feature("Bad", null, "B");
+		transformed.put("A", List.of(owner("get A.ticks")));
+		// what a mixin puts into a constructor looks like code of the game, and here it goes away with its feature
+		transformed.put("B", new ArrayList<>(List.of(new TestClass("B", "java/lang/Object").method(PUBLIC, "tick", "get A.ticks"), game.get("B"))));
+		decide();
+
+		assertFalse(bad.isOn());
+		assertEquals(new FeatureSwitch.Choice(State.ON, "default", false), feature.choice());
+		assertEquals(List.of("CONTEXT of A.ticks in " + PACKAGE + "ContextShared", "\treads: A.tick"), feature.shared.lines());
+	}
+
+	@Test
+	public void namesTheDeclarationOfAMissingMember() {
+		FeatureSwitch feature = context("Context", 0, "A");
+		transformed.put("A", List.of(game.get("A")));
+		decide();
+		assertEquals("CONTEXT of A.ticks in " + PACKAGE + "ContextShared: there is no such field", feature.choice().reason());
+		assertNull(gate.get("A"));
+	}
+
+	@Test
+	public void needsTheClassOfTheMemberButNotItsUsers() {
+		FeatureSwitch user = context("User", 0, "A", "OnlyForClients", "Missing"), owner = feature("Owner", null);
+		owner.add(new SharedMember(Treatment.LOCK, PACKAGE + "Tables", new Member("OnlyForClients", "put", "()V"), false, 0, null, 0, null), "OnlyForClients");
+		transformed.put("A", List.of(owner()));
+		decide();
+		assertEquals(new FeatureSwitch.Choice(State.ON, "default", false), user.choice());
+		assertEquals("there is no class OnlyForClients (LOCK of OnlyForClients.put()V in " + PACKAGE + "Tables)", owner.choice().reason());
+	}
+
+	@Test
+	public void givesUpAFeatureWhoseClassIsThereAlready() {
+		FeatureSwitch early = context("Early", 1, "A", "B"), good = feature("Good", null, "A");
+		start();
+		gate.checkLoaded("B"::equals);
+		assertEquals("B was loaded too early (CONTEXT of A.ticks in " + PACKAGE + "EarlyShared)", early.choice().reason());
+		assertTrue(good.isOn());
+	}
+
+	/** A mixin of B that a plugin adds. It reads the field of A. */
+	private void addLateMixin() {
+		inventory.mixins.put("mod.LateMixin", TestClass.mixin("mod.LateMixin", "B", "onTick", "tick"));
+		inventory.late.put("mod.LateMixin", new TestClass("mod/LateMixin", "java/lang/Object").method(PUBLIC, "onTick", "get A.ticks").bytes());
+		transformed.put("A", List.of(owner()));
+		transformed.put("B", List.of(new TestClass("B", "java/lang/Object").method(PUBLIC, "tick", "B.handler$abc000$mod$onTick").merged("mod.LateMixin", "handler$abc000$mod$onTick", "get A.ticks")));
+	}
+
+	@Test
+	public void looksIntoMixinsThatPluginsAdd() {
+		FeatureSwitch feature = context("Context", 1, "A");
+		addLateMixin();
+		decide();
+		assertEquals(new FeatureSwitch.Choice(State.ON, "default", false), feature.choice());
+		assertEquals(List.of("B.handler$abc000$mod$onTick", "Context.ticks"), calls(gate.get("B")));
+	}
+
+	@Test
+	public void givesUpAFeatureIfTheTargetOfALateMixinIsThereAlready() {
+		FeatureSwitch feature = context("Context", 1, "A");
+		start();
+		assertFalse(gate.isNeededFor(transformer, "B"), "nobody knows yet that B will use the field");
+		addLateMixin();
+		decide();
+		assertEquals("B was loaded too early (CONTEXT of A.ticks in " + PACKAGE + "ContextShared)", feature.choice().reason());
+	}
+
+	@Test
+	public void namesTheDeclarationIfTheJvmRefusesTheCode() {
+		FeatureSwitch bad = feature("Bad", null), good = context("Good", 1, "A");
+		bad.add(new SharedMember(Treatment.CHECK, PACKAGE + "BadShared", new Member("A", "depth", "I"), false, 1, new Member("Bad", "check", "(LA;)V"), 0, null), "A");
+
+		// like classes inside of a method: the field is set before the constructor calls super(), and nobody else may see the object yet
+		TestClass early = owner("get A.ticks");
+		early.node.visitField(PUBLIC, "depth", "I", null, null);
+		MethodVisitor constructor = early.node.visitMethod(PUBLIC, "<init>", "()V", null, null);
+		constructor.visitVarInsn(Opcodes.ALOAD, 0);
+		constructor.visitInsn(Opcodes.ICONST_1);
+		constructor.visitFieldInsn(Opcodes.PUTFIELD, "A", "depth", "I");
+		constructor.visitVarInsn(Opcodes.ALOAD, 0);
+		constructor.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+		constructor.visitInsn(Opcodes.RETURN);
+		transformed.put("A", List.of(early));
+		decide();
+
+		// both changed the class, so it is not clear whose fault it is
+		String refuses = "the JVM refuses A with its changes (";
+		assertEquals(refuses + "CHECK of A.depth in " + PACKAGE + "BadShared)", bad.choice().reason());
+		assertEquals(refuses + "CONTEXT of A.ticks in " + PACKAGE + "GoodShared)", good.choice().reason());
+		assertNull(gate.get("A"));
 	}
 
 	static ClassLoader loader(Map<String, byte[]> classes) {

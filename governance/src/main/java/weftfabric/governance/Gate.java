@@ -8,12 +8,15 @@ package weftfabric.governance;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.ClassNode;
@@ -39,10 +42,12 @@ final class Gate {
 	record Invalid(String className, List<FeatureSwitch> features, LinkageError error) { }
 
 	private final Plan plan;
-	/** The final bytes until somebody loads the class. */
+	/** The final bytes of every class that a feature changes. */
 	private final Map<String, byte[]> prepared = new ConcurrentHashMap<>();
 	/** Classes that have to be made, some of them again. */
 	private final TreeSet<String> open = new TreeSet<>();
+	/** Classes that were loaded before the decision. Its lock also guards the targets of the features. */
+	private final Set<String> loaded = new HashSet<>();
 	private volatile IMixinConfig config;
 	private volatile boolean decided;
 	/** How long the decision took. */
@@ -57,22 +62,38 @@ final class Gate {
 		this.config = config;
 	}
 
+	/** Gives up every feature that comes too late for one of its classes. The language adapter of a mod, for example, runs before there are any mixins. */
+	void checkLoaded(Predicate<String> isLoaded) {
+		for (FeatureSwitch feature : plan.features()) {
+			feature.targets.stream().filter(name -> feature.isOn() && isLoaded.test(name)).findFirst()
+					.ifPresent(name -> switchOff(feature, name + " was loaded too early" + feature.shared.about(name)));
+		}
+	}
+
 	/** True if this class can only be loaded after the decision. Many mods load classes before the game starts. */
 	boolean isNeededFor(IMixinTransformer transformer, String className) {
 		if (decided) return false;
 
-		List<FeatureSwitch> changing = changing(className);
-		if (changing.isEmpty()) return false;
-		if (!Thread.holdsLock(transformer)) return true;
+		List<FeatureSwitch> changing;
+
+		synchronized (loaded) {
+			changing = changing(className);
+			if (!changing.isEmpty() && !Thread.holdsLock(transformer)) return true;
+
+			loaded.add(className);
+		}
 
 		// a mixin plugin loads it while Mixin or we are at work, so nothing can be decided now
-		changing.forEach(feature -> switchOff(feature, "a mixin plugin loaded " + className + " too early"));
+		changing.forEach(feature -> switchOff(feature, "a mixin plugin loaded " + className + " too early" + feature.shared.about(className)));
 		return false;
 	}
 
-	/** Returns the final bytes if they are ready. They are handed out once, because a class is only defined once. */
-	byte[] take(String className) {
-		return prepared.remove(className);
+	/**
+	 * Returns the final bytes if they are ready. They stay here: loading a class can fail, for example with a full stack, and
+	 * when it is tried again nobody else could make the same bytes.
+	 */
+	byte[] get(String className) {
+		return prepared.get(className);
 	}
 
 	private List<FeatureSwitch> changing(String className) {
@@ -103,12 +124,14 @@ final class Gate {
 			List<Invalid> refused = new ArrayList<>();
 
 			try {
-				checkBypassed(new ClassFiles(files));
+				ClassFiles classes = new ClassFiles(files);
+				checkBypassed(classes);
+				addLateUsers();
 				plan.features().stream().filter(FeatureSwitch::isOn).forEach(feature -> open.addAll(feature.targets));
 
 				do {
-					makeOpen(transformer, beforeMixins);
-				} while (dropInvalid(transformer, beforeMixins, refused));
+					makeOpen(transformer, beforeMixins, classes);
+				} while (dropWrong() || dropInvalid(transformer, beforeMixins, refused));
 			} catch (IOException | RuntimeException | LinkageError e) {
 				Log.error(Governance.LOG, "weft-fabric could not check its features, so all of them stay off", e);
 				plan.features().forEach(feature -> switchOff(feature, "the check failed: " + e));
@@ -150,39 +173,73 @@ final class Gate {
 		}
 	}
 
-	private void makeOpen(IMixinTransformer transformer, ClassFiles.Source beforeMixins) throws IOException {
+	/** Mixins that were added late can make a feature change more classes, and these may be loaded already. */
+	private void addLateUsers() {
+		Set<String> tooEarly;
+
+		synchronized (loaded) {
+			plan.addLateUsers();
+			tooEarly = Set.copyOf(loaded);
+		}
+
+		checkLoaded(tooEarly::contains);
+	}
+
+	private void makeOpen(IMixinTransformer transformer, ClassFiles.Source beforeMixins, ClassFiles files) throws IOException {
 		while (!open.isEmpty()) {
 			String className = open.pollFirst();
 			prepared.remove(className);
 			List<FeatureSwitch> changing = changing(className);
-			if (!changing.isEmpty()) make(className, changing, transformer, beforeMixins.read(className));
+			if (!changing.isEmpty()) make(className, changing, transformer, readForServer(beforeMixins, className), files);
 		}
 	}
 
-	private void make(String className, List<FeatureSwitch> changing, IMixinTransformer transformer, byte[] beforeMixins) {
+	/** Returns null if a server cannot have the class. The loader refuses those that only clients have. */
+	private static byte[] readForServer(ClassFiles.Source beforeMixins, String className) throws IOException {
+		try {
+			return beforeMixins.read(className);
+		} catch (RuntimeException e) {
+			Log.debug(Governance.LOG, "weft-fabric gets no class " + className, e);
+			return null;
+		}
+	}
+
+	private void make(String className, List<FeatureSwitch> changing, IMixinTransformer transformer, byte[] beforeMixins, ClassFiles files) {
 		if (beforeMixins == null) {
-			changing.forEach(feature -> switchOff(feature, "there is no class " + className));
+			changing.stream().filter(feature -> feature.needs(className)).forEach(feature -> switchOff(feature, "there is no class " + className + feature.shared.about(className)));
 			return;
 		}
 
 		byte[] after;
 
 		try {
-			after = FinalPass.applyAll(transformer, className, beforeMixins);
+			after = transformer.transformClassBytes(className, className, beforeMixins);
 		} catch (RuntimeException | LinkageError | MixinError e) {
 			// what is wrong with one of ours is usually only logged, but one of another mod can fail because of what ours did before it
 			Log.error(Governance.LOG, "weft-fabric: the mixins of " + className + " could not be applied", e);
-			changing.forEach(feature -> switchOff(feature, "the mixins of " + className + " could not be applied, see the error above"));
+			changing.forEach(feature -> switchOff(feature, "the mixins of " + className + " could not be applied, see the error above" + feature.shared.about(className)));
 			return;
 		}
 
-		prepared.put(className, after);
+		byte[] changed = SharedStatePass.apply(after, changing, files);
+		List<ModMixin> mixins = changing.stream().flatMap(feature -> feature.mixins.stream()).filter(mixin -> mixin.targets().contains(className)).toList();
+		if (changed != after || !mixins.isEmpty()) prepared.put(className, changed);
 		FinalClass result = new FinalClass(ModMixin.parse(new ClassReader(after)));
 
 		for (FeatureSwitch feature : changing) {
-			List<String> problems = feature.mixins.stream().filter(mixin -> mixin.targets().contains(className)).flatMap(mixin -> result.problems(mixin).stream()).toList();
+			List<String> problems = feature.mixins.stream().filter(mixins::contains).flatMap(mixin -> result.problems(mixin).stream()).toList();
 			if (!problems.isEmpty()) switchOff(feature, String.join("; ", problems));
 		}
+	}
+
+	/** Returns true if the final code is not as a feature declared it. All classes are made by now, so one start shows everything that is wrong. */
+	private boolean dropWrong() {
+		for (FeatureSwitch feature : plan.features()) {
+			List<String> problems = feature.isOn() ? feature.shared.problems() : List.of();
+			if (!problems.isEmpty()) switchOff(feature, String.join("; ", problems));
+		}
+
+		return !open.isEmpty();
 	}
 
 	/** Returns true if a class was invalid. The others have to be checked again then, because some of them are made again. */
@@ -205,7 +262,7 @@ final class Gate {
 			if (error instanceof VerifyError || error instanceof ClassFormatError) {
 				Invalid invalid = new Invalid(name, changing(name), error);
 				refused.add(invalid);
-				invalid.features.forEach(feature -> switchOff(feature, "the JVM refuses " + name + " with its changes"));
+				invalid.features.forEach(feature -> switchOff(feature, "the JVM refuses " + name + " with its changes" + feature.shared.about(name)));
 				return true;
 			}
 

@@ -8,10 +8,7 @@ package weftfabric.governance;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
@@ -19,26 +16,9 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
-import org.objectweb.asm.tree.MethodNode;
 
 public class FinalPassTest {
-	private static FinalPass pass(String target, boolean changes) {
-		return new FinalPass() {
-			@Override
-			public Set<String> targets() {
-				return Set.of(target);
-			}
-
-			@Override
-			public boolean apply(ClassNode node) {
-				for (MethodNode method : node.methods) method.instructions.insert(new InsnNode(Opcodes.NOP));
-				return changes;
-			}
-		};
-	}
-
 	/** Its method creates one of two classes and calls a method of their parent, so its frame needs their common superclass. */
 	private static byte[] classWithFrames() {
 		ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES) {
@@ -78,22 +58,20 @@ public class FinalPassTest {
 
 	@Test
 	public void keepsTheFramesValid() throws Exception {
-		Map<String, byte[]> classes = new HashMap<>(Map.of("Parent", classWithConstructor("Parent", "java/lang/Object"), "Left", classWithConstructor("Left", "Parent"), "Right", classWithConstructor("Right", "Parent")));
-		GovernanceTest.startMixin(name -> classes.get(name.replace('/', '.')));
+		byte[] changed = FinalPass.run(classWithFrames(), node -> {
+			node.methods.forEach(method -> method.instructions.insert(new InsnNode(Opcodes.NOP)));
+			return true;
+		});
+		assertEquals(Opcodes.NOP, ModMixin.parse(new ClassReader(changed)).methods.get(0).instructions.getFirst().getOpcode());
 
-		byte[] changed = FinalPass.run(List.of(pass("Chooser", true)), this, "Chooser", classWithFrames());
-		ClassNode node = ModMixin.parse(new ClassReader(changed));
-		assertEquals(Opcodes.NOP, node.methods.get(0).instructions.getFirst().getOpcode());
-
-		classes.put("Chooser", changed);
+		Map<String, byte[]> classes = Map.of("Chooser", changed, "Parent", classWithConstructor("Parent", "java/lang/Object"), "Left", classWithConstructor("Left", "Parent"), "Right", classWithConstructor("Right", "Parent"));
 		Class<?> chooser = GateTest.loader(classes).loadClass("Chooser");
 		assertEquals("Right", chooser.getMethod("choose", boolean.class).invoke(null, false).getClass().getName());
 	}
 
 	@Test
-	public void leavesOtherClassesAlone() {
+	public void leavesAClassAloneIfNothingChanges() {
 		byte[] bytes = classWithFrames();
-		assertSame(bytes, FinalPass.run(List.of(pass("Other", true)), this, "Chooser", bytes));
-		assertSame(bytes, FinalPass.run(List.of(pass("Chooser", false)), this, "Chooser", bytes));
+		assertSame(bytes, FinalPass.run(bytes, node -> false));
 	}
 }

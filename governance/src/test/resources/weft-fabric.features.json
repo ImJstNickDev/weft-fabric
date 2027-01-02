@@ -3,6 +3,14 @@
     {"name": "good", "default": "on", "summary": "Works", "mixins": ["GoodMixin"]},
     {"name": "unwanted", "default": "on", "summary": "Is off in rules.toml", "mixins": ["UnwantedMixin"]},
     {"name": "bypassing", "default": "on", "summary": "Leaves out a method that another mod changed", "mixins": ["BypassingMixin"], "skips": "weftfabric.testgame.Skipped"},
-    {"name": "incomplete", "default": "on", "summary": "Has a handler without a target", "mixins": ["IncompleteMixin"]}
+    {"name": "incomplete", "default": "on", "summary": "Has a handler without a target", "mixins": ["IncompleteMixin"]},
+    {"name": "shared", "default": "on", "summary": "Keeps the number of runs in another place", "shared": ["BlockShared"]},
+    {"name": "miscounted", "default": "on", "summary": "Knows only one of the two handlers that are in a method", "shared": ["WrongShared$Miscounted"]},
+    {"name": "late", "default": "on", "summary": "Changes a class that is loaded before there are any mixins", "shared": ["WrongShared$Late"]},
+    {"name": "nested", "default": "on", "summary": "Changes a field that a class inside of a mixin uses", "shared": ["WrongShared$Nested"]},
+    {"name": "nested-shadow", "default": "on", "summary": "The same for a field of the class that the mixin changes", "shared": ["WrongShared$NestedShadow"]},
+    {"name": "no-class", "default": "on", "summary": "Changes a mod that is not installed", "shared": ["WrongShared$NoClass"]},
+    {"name": "missing-mod", "default": "on", "summary": "Has something for a mod that is not installed", "mods": [{"mod": "missing", "version": "1.0", "code": "0000000000000000", "mixins": ["MissingModMixin"], "shared": ["WrongShared$NoClass"]}]},
+    {"name": "other-code", "default": "on", "summary": "Was made for other classes of the mod", "mixins": [], "mods": [{"mod": "testmod", "version": "0.9", "code": "0000000000000000"}]}
   ]
 }

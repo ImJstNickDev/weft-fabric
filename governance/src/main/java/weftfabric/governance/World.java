@@ -20,15 +20,17 @@ import net.fabricmc.loader.impl.util.log.Log;
  * The world that the server is going to open. An existing one stays closed until its owner agreed.
  *
  * @param game where the game runs, which is not always the folder of the mods
+ * @param isNew whether it was not there yet when the server started
  */
-record World(Path game, Path folder) {
+record World(Path game, Path folder, boolean isNew) {
 	/** Finds it in the same way as the game. */
 	static World find(Path game, List<String> gameArguments) throws IOException {
 		String name = option(gameArguments, "world");
 		if (name == null) name = readProperties(game.resolve("server.properties")).getProperty("level-name", "world");
 
 		String universe = option(gameArguments, "universe");
-		return new World(game, absolute((universe == null ? game : game.resolve(universe)).resolve(name)));
+		Path folder = absolute((universe == null ? game : game.resolve(universe)).resolve(name));
+		return new World(game, folder, !exists(folder));
 	}
 
 	private static Path absolute(Path path) {
@@ -71,16 +73,20 @@ record World(Path game, Path folder) {
 		return ret;
 	}
 
-	private boolean exists() {
+	private static boolean exists(Path folder) {
 		return Files.exists(folder.resolve("level.dat")) || Files.exists(folder.resolve("level.dat_old"));
+	}
+
+	private boolean isIn(ListFile accepted) throws IOException {
+		return accepted.entries().stream().anyMatch(line -> absolute(game.resolve(line)).equals(folder));
 	}
 
 	/** Returns what the owner has to do before the server may start, or null if there is nothing to do. */
 	String check(Path server) throws IOException {
 		ListFile accepted = new ListFile(server.resolve("config/weft-fabric/accepted-worlds.txt"), "Worlds that weft-fabric may open. Make a backup of a world before you add it.");
-		if (accepted.entries().stream().anyMatch(line -> absolute(game.resolve(line)).equals(folder))) return null;
+		if (isIn(accepted)) return null;
 
-		if (!exists()) {
+		if (!exists(folder)) {
 			Thread watcher = new Thread(() -> acceptWhenCreated(accepted), "weft-fabric new world");
 			watcher.setDaemon(true);
 			watcher.start();
@@ -96,10 +102,31 @@ record World(Path game, Path folder) {
 				To start without weft-fabric, use -Dweftfabric.mode=off.""".formatted(entry(), folder, accepted.path(), entry());
 	}
 
+	/**
+	 * The same for areas that run side by side. They are newer than the rest, so the owner is asked for another backup. Only asked
+	 * if they are on, and the server starts in any case.
+	 */
+	String checkForAreas(Path server) throws IOException {
+		ListFile accepted = new ListFile(server.resolve("config/weft-fabric/accepted-worlds-areas.txt"), "Worlds in which areas may run side by side. Make a new backup of a world before you add it.");
+		if (isIn(accepted)) return null;
+
+		if (isNew) {
+			accepted.add(entry(), "created by this server");
+			return null;
+		}
+
+		return """
+				weft-fabric does everything on one thread, because nobody agreed yet that areas run side by side in the world "%s".
+				1. Stop the server and make a new backup of the folder %s
+				2. Add the next line to %s (create the file if it does not exist)
+				%s
+				3. Start the server again.""".formatted(entry(), folder, accepted.path(), entry());
+	}
+
 	/** Not earlier: a new server stops at first to ask for the EULA, and that is when old worlds are copied into it. */
 	private void acceptWhenCreated(ListFile accepted) {
 		try {
-			while (!exists()) Thread.sleep(500);
+			while (!exists(folder)) Thread.sleep(500);
 			accepted.add(entry(), "created by this server");
 		} catch (IOException | InterruptedException e) {
 			Log.error(Governance.LOG, "weft-fabric could not add the new world to " + accepted.path(), e);

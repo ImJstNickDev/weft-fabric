@@ -7,8 +7,12 @@ package weftfabric.testgame;
 
 /** A class of the test game. Mods and we change it. */
 public class Block implements Runnable {
+	static boolean isQuiet;
+	int runs;
+
 	@Override
 	public void run() {
+		runs++;
 		Log.LINES.add("run");
 		hidden();
 	}

@@ -85,6 +85,11 @@ public class LaunchHooks {
 	/** Classes that were missing may be there now. */
 	public void classPathChanged() { }
 
+	/** Areas of a level are about to run side by side. Returns what the owner has to do before they may do that in his world, or null. */
+	public String checkWorldForAreas() {
+		return null;
+	}
+
 	/** The pre-launch entrypoints are done and the game is about to start. */
 	public void beforeGame(ClassLoader gameClassLoader) { }
 }

@@ -17,7 +17,7 @@ import weftfabric.launch.Features.State;
 
 public class FeatureSwitchTest {
 	static FeatureList.Feature feature(boolean onByDefault, String needsMod) {
-		return new FeatureList.Feature("fast", onByDefault, "summary", List.of("FastMixin"), null, needsMod, null);
+		return new FeatureList.Feature("fast", onByDefault, "summary", List.of("FastMixin"), List.of(), null, needsMod, null, List.of());
 	}
 
 	private static FeatureSwitch.Choice wanted(boolean onByDefault, List<String> quarantined, Map<String, String> properties, Map<String, String> rules) {
@@ -58,7 +58,7 @@ public class FeatureSwitchTest {
 
 	@Test
 	public void isOffWithAVersionThatNobodyHasRead() {
-		FeatureList.Feature feature = new FeatureList.Feature("fast", true, "summary", List.of("FastMixin"), null, "mod", "1.0");
+		FeatureList.Feature feature = new FeatureList.Feature("fast", true, "summary", List.of("FastMixin"), List.of(), null, "mod", "1.0", List.of());
 		Map<String, String> forced = Map.of("weftfabric.fast", "on");
 
 		assertEquals(State.ON, FeatureSwitch.wanted(feature, Map.of("mod", "1.0"), List.of(), forced::get, Map.of()).state());

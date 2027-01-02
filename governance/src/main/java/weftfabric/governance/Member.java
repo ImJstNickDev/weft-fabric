@@ -5,7 +5,7 @@
 
 package weftfabric.governance;
 
-/** A method of one class. The owner is written with slashes, as in bytecode. */
+/** A method or field of one class. The owner is written with slashes, as in bytecode. */
 record Member(String owner, String name, String desc) {
 	@Override
 	public String toString() {

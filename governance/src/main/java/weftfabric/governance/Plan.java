@@ -36,19 +36,27 @@ record Plan(Inventory inventory, Rules rules, List<FeatureSwitch> features, Set<
 		Map<String, String> versions = new HashMap<>();
 		for (ModFiles mod : mods) versions.put(mod.id(), mod.version());
 		List<FeatureSwitch> features = new ArrayList<>();
-		Set<String> reviewed = new HashSet<>();
+		Set<String> reviewed = new HashSet<>(), forMissingMods = new HashSet<>();
 		ModFiles runtime = mods.stream().filter(mod -> mod.id().equals(RUNTIME_MOD)).findFirst().orElse(null);
 
 		if (runtime != null) {
 			List<String> quarantined = quarantine(server).entries();
 
-			for (FeatureList.Feature feature : FeatureList.read(new InputStreamReader(new ByteArrayInputStream(runtime.read(FeatureList.FILE)), StandardCharsets.UTF_8)).features()) {
+			for (FeatureList.Feature listed : FeatureList.read(new InputStreamReader(new ByteArrayInputStream(runtime.read(FeatureList.FILE)), StandardCharsets.UTF_8)).features()) {
+				FeatureList.Feature feature = listed.with(versions.keySet());
 				FeatureSwitch.Choice wanted = FeatureSwitch.wanted(feature, versions, quarantined, System::getProperty, rules.features());
 				features.add(withMixins(new FeatureSwitch(feature, wanted), inventory, rules));
+				listed.parts().stream().filter(part -> !feature.parts().contains(part)).forEach(part -> forMissingMods.addAll(part.mixins()));
 			}
+
+			checkParts(features, mods);
+
+			readShared(features, runtime, inventory);
+			addUsers(features, new FieldUsers(shared(features), inventory).find());
 
 			inventory.mixins.values().stream().filter(mixin -> mixin.mod().equals(RUNTIME_MOD)).map(ModMixin::name)
 					.filter(name -> features.stream().noneMatch(feature -> feature.mixinNames().contains(name)))
+					.filter(name -> !forMissingMods.contains(name.substring(FeatureSwitch.MIXIN_PACKAGE.length())))
 					.forEach(name -> inventory.problems.add(name + " belongs to no feature, so it is not applied"));
 
 			byte[] text = runtime.read(REVIEWED_FILE);
@@ -69,6 +77,61 @@ record Plan(Inventory inventory, Rules rules, List<FeatureSwitch> features, Set<
 		rules.apply(node);
 		boolean ours = inventory.mixins.get(name).mod().equals(RUNTIME_MOD);
 		if (ours && features.stream().noneMatch(feature -> feature.isOn() && feature.mixinNames().contains(name))) MixinEdits.leaveOut(node);
+	}
+
+	/** What a feature changes in a mod is right for the code that somebody has read, and only for that. */
+	private static void checkParts(List<FeatureSwitch> features, List<ModFiles> mods) throws IOException {
+		for (FeatureSwitch feature : features) {
+			for (ModFiles mod : mods) {
+				for (FeatureList.Part part : feature.feature.parts()) {
+					if (!feature.isOn() || !part.mod().equals(mod.id())) continue;
+
+					String code = mod.code();
+					if (!code.equals(part.code())) feature.switchOff("it is made for " + mod.id() + " " + part.version() + " with the code " + part.code() + ", not for " + mod.version() + " with the code " + code);
+				}
+			}
+		}
+	}
+
+	/** Reads what the features declare about the final code. */
+	private static void readShared(List<FeatureSwitch> features, ModFiles runtime, Inventory inventory) throws IOException {
+		Map<String, Map<String, String>> names = inventory.names(RUNTIME_MOD);
+		ClassFiles ours = new ClassFiles(runtime::readClass);
+
+		for (FeatureSwitch feature : features) {
+			for (String name : feature.sharedNames()) {
+				try {
+					ClassNode node = ours.find(name.replace('.', '/'));
+					ModMixin mixin = node == null ? null : ModMixin.read(MixinConfigFile.UNKNOWN, names, node);
+					if (mixin == null) throw new IllegalArgumentException("there is no such class with @Mixin");
+
+					List<SharedMember> members = SharedReader.read(node, mixin.targets(), ours);
+					String target = mixin.targets().get(0);
+					// the search for users of a field does not look into the libraries of the game
+					if (inventory.readClass(target) == null) throw new IllegalArgumentException("there is no class " + target + " in the game or in a mod");
+
+					members.forEach(member -> feature.add(member, target));
+				} catch (IllegalArgumentException e) {
+					feature.switchOff(name + ": " + e.getMessage());
+				}
+			}
+		}
+	}
+
+	/** What the features that are on want changed after all mixins. */
+	private static List<SharedMember> shared(List<FeatureSwitch> features) {
+		return features.stream().filter(FeatureSwitch::isOn).flatMap(feature -> feature.shared.members().stream()).toList();
+	}
+
+	private static void addUsers(List<FeatureSwitch> features, Map<SharedMember, Set<String>> users) {
+		for (FeatureSwitch feature : features) {
+			for (SharedMember member : feature.shared.members()) users.getOrDefault(member, Set.of()).forEach(name -> feature.add(member, name));
+		}
+	}
+
+	/** Mixins that were added late can use these fields too. Nothing else may ask for the targets of the features meanwhile. */
+	void addLateUsers() {
+		addUsers(features, new FieldUsers(shared(features), inventory).findLate());
 	}
 
 	boolean isReviewed(FeatureSwitch feature, Bypassed.Conflict conflict) {

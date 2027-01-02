@@ -18,7 +18,7 @@ import weftfabric.launch.Features;
 
 /** One feature on this server. It starts as the owner wants it, after that it can only go off. */
 final class FeatureSwitch {
-	private static final String MIXIN_PACKAGE = "weftfabric.runtime.mixin.";
+	static final String MIXIN_PACKAGE = "weftfabric.runtime.mixin.";
 
 	/**
 	 * What the feature does and why.
@@ -30,7 +30,9 @@ final class FeatureSwitch {
 
 	final FeatureList.Feature feature;
 	final List<ModMixin> mixins = new ArrayList<>();
-	/** The classes that the mixins change. */
+	/** What it wants changed after all mixins. */
+	final SharedChanges shared = new SharedChanges();
+	/** All classes that it changes. */
 	final Set<String> targets = new TreeSet<>();
 	/** What the feature leaves out and who changed it, null if nobody looked yet or if there is nothing to look at. */
 	Bypassed bypassed;
@@ -74,6 +76,17 @@ final class FeatureSwitch {
 		targets.addAll(mixin.targets());
 	}
 
+	/** The class has the member or uses it. */
+	void add(SharedMember member, String className) {
+		shared.add(member, className);
+		targets.add(className);
+	}
+
+	/** True if the feature makes no sense without the class. One that only uses a field may be missing. */
+	boolean needs(String className) {
+		return mixins.stream().anyMatch(mixin -> mixin.targets().contains(className)) || shared.members().stream().anyMatch(member -> member.member().owner().equals(className.replace('.', '/')));
+	}
+
 	Choice choice() {
 		return choice;
 	}
@@ -90,5 +103,10 @@ final class FeatureSwitch {
 	/** The class names of all its mixins, even of those that do not exist. */
 	Set<String> mixinNames() {
 		return feature.mixins().stream().map(name -> MIXIN_PACKAGE + name).collect(Collectors.toSet());
+	}
+
+	/** The classes that declare changes of the final code. They look like mixins, so they are in the same package. */
+	List<String> sharedNames() {
+		return feature.shared().stream().map(name -> MIXIN_PACKAGE + name).toList();
 	}
 }

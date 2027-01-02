@@ -3,7 +3,7 @@
   "minVersion": "0.8.7",
   "package": "weftfabric.runtime.mixin",
   "compatibilityLevel": "JAVA_21",
-  "server": ["GoodMixin", "UnwantedMixin", "BypassingMixin", "IncompleteMixin", "ForgottenMixin"],
+  "server": ["GoodMixin", "UnwantedMixin", "BypassingMixin", "IncompleteMixin", "ForgottenMixin", "MissingModMixin"],
   "injectors": {
     "defaultRequire": 0
   }

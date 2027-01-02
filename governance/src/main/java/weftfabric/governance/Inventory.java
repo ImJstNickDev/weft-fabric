@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -16,6 +17,7 @@ import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InnerClassNode;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.util.Annotations;
 
@@ -29,8 +31,9 @@ final class Inventory {
 	final Map<String, ModMixin> mixins = new ConcurrentSkipListMap<>();
 	/** What could not be read. Mixin will complain about it too. */
 	final List<String> problems = new CopyOnWriteArrayList<>();
+	/** The code of the mixins that were added later and of the classes inside of them, by class name. */
+	final Map<String, byte[]> late = new ConcurrentHashMap<>();
 	private final List<ModFiles> mods;
-	private volatile boolean changed;
 
 	Inventory(List<ModFiles> mods) {
 		this.mods = mods;
@@ -67,6 +70,20 @@ final class Inventory {
 		}
 	}
 
+	List<ModFiles> mods() {
+		return mods;
+	}
+
+	/** Returns null if neither a mod nor the game has such a class. */
+	byte[] readClass(String className) throws IOException {
+		for (ModFiles mod : mods) {
+			byte[] ret = mod.readClass(className);
+			if (ret != null) return ret;
+		}
+
+		return null;
+	}
+
 	/** The loader removes what only clients have before Mixin sees a class. */
 	private static ClassNode readForServer(ClassReader reader) {
 		EnvironmentStrippingData client = new EnvironmentStrippingData(Opcodes.ASM9, EnvType.SERVER.toString());
@@ -99,12 +116,27 @@ final class Inventory {
 
 		try {
 			mixins.put(name, ModMixin.read(config, names(config), ModMixin.parse(new ClassReader(bytes.toByteArray()))));
-			changed = true;
+			late.put(name, bytes.toByteArray());
+
+			for (InnerClassNode inner : node.innerClasses) {
+				byte[] file = inner.name.startsWith(node.name + '$') ? readClass(inner.name) : null;
+				if (file != null) late.put(inner.name.replace('/', '.'), file);
+			}
+
 			return true;
 		} catch (IOException | RuntimeException e) {
 			problems.add(config.mod() + ' ' + config.name() + ": " + name + ": " + e);
 			return false;
 		}
+	}
+
+	/** The names that the build gave to the mixins of a mod, see {@link MixinConfigFile#readRefmap}. */
+	Map<String, Map<String, String>> names(String mod) throws IOException {
+		for (MixinConfigFile config : configs) {
+			if (config.mod().equals(mod)) return names(config);
+		}
+
+		return Map.of();
 	}
 
 	/** Often there are none: many build tools change the classes instead. */
@@ -121,7 +153,7 @@ final class Inventory {
 
 	/** True if a mixin was added after the first report. */
 	boolean isChanged() {
-		return changed;
+		return !late.isEmpty();
 	}
 
 	String text() {

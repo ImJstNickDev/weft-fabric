@@ -116,4 +116,36 @@ public class WorldTest {
 		while (Files.notExists(accepted) || !Files.readString(accepted).endsWith("world\n")) Thread.sleep(20);
 		assertNull(world.check(server));
 	}
+
+	/** The list for areas is another one, because they need another backup. The server runs without the line, only on one thread. */
+	@Test
+	public void asksAgainBeforeAreasRunInAnExistingWorld() throws IOException {
+		Files.createDirectory(server.resolve("old world"));
+		Files.createFile(server.resolve("old world/level.dat"));
+		Files.createDirectories(server.resolve("config/weft-fabric"));
+		Files.writeString(server.resolve("config/weft-fabric/accepted-worlds.txt"), "old world\n");
+		World world = World.find(server, List.of("--world", "old world"));
+		assertNull(world.check(server));
+
+		String refusal = world.checkForAreas(server);
+		Path accepted = server.resolve("config/weft-fabric/accepted-worlds-areas.txt");
+		assertTrue(refusal.lines().anyMatch("old world"::equals), refusal);
+		assertTrue(refusal.contains("backup of the folder " + server.resolve("old world")) && refusal.contains(accepted.toString()), refusal);
+		assertTrue(Files.notExists(accepted));
+
+		Files.writeString(accepted, "other\n./old world\n");
+		assertNull(world.checkForAreas(server));
+	}
+
+	@Test
+	public void areasMayRunInAWorldThatThisServerMakes() throws IOException {
+		World world = World.find(server, List.of());
+		Files.createDirectory(server.resolve("world"));
+		Files.createFile(server.resolve("world/level.dat")); // the game makes it before it asks
+		assertNull(world.checkForAreas(server));
+
+		Path accepted = server.resolve("config/weft-fabric/accepted-worlds-areas.txt");
+		assertTrue(Files.readString(accepted).endsWith("world\n"));
+		assertNull(World.find(server, List.of()).checkForAreas(server), "and after the next start");
+	}
 }

@@ -9,6 +9,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -86,6 +87,12 @@ final class FinalClass {
 		return mark != null && mixin.name().equals(Annotations.getValue(mark, "mixin"));
 	}
 
+	/** The class name of the mixin that brought the method, or an empty text. */
+	static String mixinOf(MethodNode method) {
+		AnnotationNode mark = Annotations.get(method.visibleAnnotations, MARK);
+		return mark == null ? "" : Annotations.getValue(mark, "mixin");
+	}
+
 	/** Many mods bring the same accessor or the same bridge of the compiler. Mixin keeps one and makes sure that it fits all. */
 	private static boolean isShared(MethodNode method, ModMixin.Change change) {
 		boolean bridge = (method.access & Opcodes.ACC_BRIDGE) != 0;
@@ -102,20 +109,23 @@ final class FinalClass {
 		return merged.equals(original) || ('$' + merged + '$').contains('$' + (repeatsMod ? original.substring(mod.length() + 1) : original) + '$');
 	}
 
-	/** Counts the calls in the given methods and in the parts that mixins and the compiler split off from them. */
+	/** Counts the calls in the given methods and in all their parts. */
 	private int countCalls(List<Member> from, Set<Member> wanted) {
+		return (int) withParts(from).stream().flatMap(method -> Bypassed.calls(method).stream()).filter(wanted::contains).count();
+	}
+
+	/** The given methods, followed by the parts that mixins and the compiler split off from them. */
+	List<MethodNode> withParts(List<Member> from) {
 		Deque<Member> open = new ArrayDeque<>(from);
-		Set<Member> seen = new HashSet<>(from);
-		int ret = 0;
+		Set<Member> seen = new LinkedHashSet<>(from);
 
 		while (!open.isEmpty()) {
 			for (Member called : Bypassed.calls(methods.get(open.remove()))) {
-				if (wanted.contains(called)) ret++;
 				if (isPart(methods.get(called)) && seen.add(called)) open.add(called);
 			}
 		}
 
-		return ret;
+		return seen.stream().map(methods::get).toList();
 	}
 
 	private static boolean isPart(MethodNode method) {

@@ -59,6 +59,7 @@ final class Report {
 		for (FeatureSwitch feature : plan.features()) {
 			ret.append('\n').append(state(feature)).append("\n\t").append(feature.feature.summary()).append('\n');
 			for (ModMixin mixin : feature.mixins) ret.append("\tchanges ").append(String.join(", ", mixin.targets())).append(" with ").append(mixin.name()).append('\n');
+			for (String line : feature.shared.lines()) ret.append('\t').append(line).append('\n');
 			if (feature.bypassed == null) continue;
 
 			for (Member method : feature.bypassed.methods()) {
